@@ -1,0 +1,23 @@
+{
+  "name": "AU Soccer League",
+  "short_name": "AU League",
+  "description": "Run your club in the AU Soccer League: lineups, results, deals and your AI coach.",
+  "id": "/spm261-spring27/",
+  "start_url": "/spm261-spring27/team/?source=app",
+  "scope": "/spm261-spring27/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0a1124",
+  "theme_color": "#0a1124",
+  "categories": ["education", "sports", "games"],
+  "icons": [
+    { "src": "/spm261-spring27/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/spm261-spring27/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/spm261-spring27/assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Submit lineup", "url": "/spm261-spring27/dashboard/#lineup", "icons": [{ "src": "/spm261-spring27/assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "League table", "url": "/spm261-spring27/scoreboard/", "icons": [{ "src": "/spm261-spring27/assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "AI Coach", "url": "/spm261-spring27/coach/", "icons": [{ "src": "/spm261-spring27/assets/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -18,24 +18,52 @@ let EXISTING_TRADE_PROPOSALS = []; // full proposal objects, status: pending/acc
 async function loadPlayers() {
   // no-store: a tab left open (or a cached copy) must never show a roster
   // from before a trade -- one player can only ever be on one club.
-  const res = await fetch('../players.json', { cache: 'no-store' });
-  PLAYERS = await res.json();
+  try {
+    const res = await fetch('../players.json', { cache: 'no-store' });
+    PLAYERS = await res.json();
+  } catch (e) { /* offline with nothing cached: forms show an empty roster */ }
+}
+
+// The backend is "connected" once assets/config.js holds the real Apps
+// Script /exec URL (https://...). Until then (placeholder URL) the forms
+// show the friendly not-connected note instead of failing requests.
+function backendOk() {
+  return typeof BACKEND_URL === 'string' && /^https:\/\//.test(BACKEND_URL);
+}
+
+// Signed in through the app (team + PIN once -> session token): forms use
+// the token instead of asking for the PIN again. See assets/app.js.
+function hasToken() {
+  return !!(window.AUL && window.AUL.hasToken && window.AUL.hasToken());
 }
 
 async function loadTeams() {
-  if (!BACKEND_URL) {
-    document.querySelectorAll('.sub-backend-warning').forEach(el => el.hidden = false);
+  if (!backendOk()) {
+    document.querySelectorAll('.sub-backend-warning').forEach(el => {
+      el.hidden = false;
+      el.textContent = 'League opens soon -- team submissions switch on as soon as your instructor connects the league server.';
+    });
     return;
   }
-  const res = await fetch(BACKEND_URL);
-  const data = await res.json();
-  if (data.ok) TEAMS = data.teams;
+  try {
+    const res = await fetch(BACKEND_URL);
+    const data = await res.json();
+    if (data.ok) TEAMS = data.teams;
+  } catch (e) {
+    document.querySelectorAll('.sub-backend-warning').forEach(el => {
+      el.hidden = false;
+      el.textContent = 'Could not reach the league server right now. Your entries are kept on this device; try again in a minute.';
+    });
+  }
 }
 
 async function loadCatalog() {
-  if (!BACKEND_URL) return;
-  const res = await fetch(BACKEND_URL + '?catalog=1');
-  const data = await res.json();
+  if (!backendOk()) return;
+  let data;
+  try {
+    const res = await fetch(BACKEND_URL + '?catalog=1');
+    data = await res.json();
+  } catch (e) { return; }
   if (data.ok) {
     SPONSOR_CATALOG = data.sponsor_catalog;
     LOCAL_TV_BASE = data.local_tv_base;
@@ -60,7 +88,7 @@ async function postSubmission(body) {
     // request from a cross-origin page well; text/plain avoids the
     // CORS preflight and Apps Script still reads e.postData.contents fine.
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(body),
+    body: JSON.stringify(window.aulAuth ? window.aulAuth(body) : body),
   });
   return res.json();
 }
@@ -77,7 +105,7 @@ function initRenameForm() {
     const teamId = teamSel.value;
     const pin = pinInput.value.trim();
     const newName = nameInput.value.trim();
-    if (!pin || pin.length !== 4) { msg.textContent = 'Enter your 4-digit PIN.'; msg.className = 'sub-msg'; return; }
+    if (!hasToken() && (!pin || pin.length !== 4)) { msg.textContent = 'Enter your 4-digit PIN.'; msg.className = 'sub-msg'; return; }
     if (!newName) { msg.textContent = 'Type your new team name.'; msg.className = 'sub-msg'; return; }
 
     btn.disabled = true;
@@ -184,7 +212,7 @@ function initDraftBoardForm() {
     const btn = document.getElementById('db-submit');
     const pin = pinInput.value.trim();
 
-    if (!pin || pin.length !== 4) { msg.textContent = 'Enter your 4-digit PIN.'; msg.className = 'sub-msg'; return; }
+    if (!hasToken() && (!pin || pin.length !== 4)) { msg.textContent = 'Enter your 4-digit PIN.'; msg.className = 'sub-msg'; return; }
     if (boardPicks.length === 0) { msg.textContent = 'Add at least one player to your board first.'; msg.className = 'sub-msg'; return; }
 
     btn.disabled = true;
@@ -242,7 +270,7 @@ function initTvForm() {
 
   btn.addEventListener('click', async () => {
     const pin = pinInput.value.trim();
-    if (!pin || pin.length !== 4) { msg.textContent = 'Enter your 4-digit PIN.'; msg.className = 'sub-msg'; return; }
+    if (!hasToken() && (!pin || pin.length !== 4)) { msg.textContent = 'Enter your 4-digit PIN.'; msg.className = 'sub-msg'; return; }
     const body = { type: 'local_tv_deal', team_id: teamSel.value, pin, mode: modeSel.value };
     if (modeSel.value === 'negotiate') {
       const revenue = parseInt(document.getElementById('tv-revenue').value, 10);
@@ -330,7 +358,7 @@ function initSponsorshipForm() {
 
   btn.addEventListener('click', async () => {
     const pin = pinInput.value.trim();
-    if (!pin || pin.length !== 4) { msg.textContent = 'Enter your 4-digit PIN.'; msg.className = 'sub-msg'; return; }
+    if (!hasToken() && (!pin || pin.length !== 4)) { msg.textContent = 'Enter your 4-digit PIN.'; msg.className = 'sub-msg'; return; }
     const body = { type: 'sponsorship_deal', team_id: teamSel.value, pin, brand: brandSel.value, mode: modeSel.value };
     if (modeSel.value === 'negotiate') {
       const revenue = parseInt(document.getElementById('sp-revenue').value, 10);
@@ -409,15 +437,62 @@ function initLineupForm() {
       return `<div class="sub-slot-group"><h4>${pos} (${n})</h4>${selects}</div>`;
     }).join('');
   }
-  teamSel.addEventListener('change', rebuildSlots);
-  formationSel.addEventListener('change', rebuildSlots);
+  // Visual player cards: tap a card to put him in the XI (he replaces a
+  // duplicate pick or the lowest-rated starter at his position); tap a
+  // starter to swap in the best player on the bench at that position.
+  // The select boxes below stay the real (and accessible) form fields, so
+  // the submitted payload is exactly the same as before.
+  const cardsHost = document.createElement('div');
+  cardsHost.id = 'lu-cards';
+  slotsEl.parentNode.insertBefore(cardsHost, slotsEl);
+  const ORDER = ['GK', 'DF', 'MF', 'FW'];
+  const attr = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  function renderCards() {
+    const roster = teamRoster().slice().sort((a, b) => ORDER.indexOf(a.position) - ORDER.indexOf(b.position) || b.ovr - a.ovr);
+    if (!roster.length) { cardsHost.innerHTML = ''; return; }
+    const chosen = new Set(Array.from(slotsEl.querySelectorAll('.sub-lineup-slot')).map(x => x.value));
+    cardsHost.innerHTML = `<div class="aul-pcards-head"><b>Tap players to pick your XI</b><span aria-live="polite">${chosen.size} of 11 picked &middot; tap a starter to swap him for the best bench player</span></div>` +
+      '<div class="aul-pcards" role="group" aria-label="Your squad">' + roster.map(p =>
+        `<button type="button" class="aul-pcard" data-name="${attr(p.name)}" data-pos="${p.position}" aria-pressed="${chosen.has(p.name)}">` +
+        `<span class="aul-pos aul-pos-${p.position}">${p.position}</span><span class="aul-ovr">${p.ovr}</span><span class="aul-nm">${attr(p.name)}</span>` +
+        `<span class="aul-sal">$${(p.salary / 1e6).toFixed(2)}M</span></button>`).join('') + '</div>';
+  }
+  function setSlot(sel, name) {
+    sel.value = name;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  cardsHost.addEventListener('click', e => {
+    const card = e.target.closest('.aul-pcard');
+    if (!card) return;
+    const name = card.dataset.name, pos = card.dataset.pos;
+    const slots = Array.from(slotsEl.querySelectorAll(`.sub-lineup-slot[data-pos="${pos}"]`));
+    if (!slots.length) return;
+    const ovrOf = n => (PLAYERS.find(p => p.name === n) || { ovr: 0 }).ovr;
+    const taken = slots.map(x => x.value);
+    if (taken.includes(name)) {
+      const bench = teamRoster().filter(p => p.position === pos && !taken.includes(p.name)).sort((a, b) => b.ovr - a.ovr)[0];
+      if (bench) setSlot(slots[taken.indexOf(name)], bench.name);
+    } else {
+      const dup = slots.find((x, i) => taken.indexOf(x.value) !== i);
+      const target = dup || slots.slice().sort((a, b) => ovrOf(a.value) - ovrOf(b.value))[0];
+      setSlot(target, name);
+    }
+    renderCards();
+    const again = cardsHost.querySelector(`.aul-pcard[data-name="${CSS.escape(name)}"]`);
+    if (again) again.focus();
+  });
+  slotsEl.addEventListener('change', renderCards);
+
+  teamSel.addEventListener('change', () => { rebuildSlots(); renderCards(); });
+  formationSel.addEventListener('change', () => { rebuildSlots(); renderCards(); });
   rebuildSlots();
+  renderCards();
 
   btn.addEventListener('click', async () => {
     const pinInput = document.getElementById('lu-pin');
     const pin = pinInput.value.trim();
     const round = parseInt(document.getElementById('lu-round').value, 10);
-    if (!pin || pin.length !== 4) { msg.textContent = 'Enter your 4-digit PIN.'; msg.className = 'sub-msg'; return; }
+    if (!hasToken() && (!pin || pin.length !== 4)) { msg.textContent = 'Enter your 4-digit PIN.'; msg.className = 'sub-msg'; return; }
     if (!round || round < 1 || round > 17) { msg.textContent = 'Enter a valid round number (1-17).'; msg.className = 'sub-msg'; return; }
 
     const slots = Array.from(document.querySelectorAll('.sub-lineup-slot'));
@@ -433,6 +508,7 @@ function initLineupForm() {
     const gone = names.filter(n => !rosterNow.has(n));
     if (gone.length) {
       rebuildSlots();
+      renderCards();
       msg.textContent = `Not submitted: ${gone.join(', ')} ${gone.length > 1 ? 'are' : 'is'} no longer on your roster (traded or released). Your lineup slots have been refreshed with your current roster -- pick again and resubmit.`;
       msg.className = 'sub-msg';
       return;
@@ -637,7 +713,7 @@ function initTradeProposeForm() {
 
   btn.addEventListener('click', async () => {
     const pin = pinInput.value.trim();
-    if (!pin || pin.length !== 4) { msg.textContent = 'Enter your 4-digit PIN.'; msg.className = 'sub-msg'; return; }
+    if (!hasToken() && (!pin || pin.length !== 4)) { msg.textContent = 'Enter your 4-digit PIN.'; msg.className = 'sub-msg'; return; }
     if (teamSel.value === partnerSel.value) { msg.textContent = 'Pick a different team to trade with.'; msg.className = 'sub-msg'; return; }
     if (!partnerSel.value) tradeGivePicks.forEach(p => { p.release = true; });
     if (tradeGivePicks.length === 0 || tradeGivePicks.length !== tradeWantPicks.length) {
@@ -721,7 +797,7 @@ function renderTradeInbox() {
     const pinInput = document.getElementById('tr-pin');
     const msg = document.getElementById('tr-msg');
     const pin = pinInput.value.trim();
-    if (!pin || pin.length !== 4) { msg.textContent = 'Enter your 4-digit PIN first.'; msg.className = 'sub-msg'; return; }
+    if (!hasToken() && (!pin || pin.length !== 4)) { msg.textContent = 'Enter your 4-digit PIN first.'; msg.className = 'sub-msg'; return; }
     const decision = b.classList.contains('sub-trade-accept') ? 'accept' : 'reject';
     list.querySelectorAll('button').forEach(x => x.disabled = true);
     msg.textContent = 'Submitting...';
@@ -760,7 +836,7 @@ function initTradeRespondForm() {
   // pull the latest offers from the Sheet on every click, so nothing is stale
   showBtn.addEventListener('click', async () => {
     const pin = document.getElementById('tr-pin').value.trim();
-    if (pin.length !== 4) { msg.textContent = 'Enter your 4-digit PIN first.'; msg.className = 'sub-msg'; return; }
+    if (!hasToken() && pin.length !== 4) { msg.textContent = 'Enter your 4-digit PIN first.'; msg.className = 'sub-msg'; return; }
     showBtn.disabled = true;
     msg.textContent = '';
     list.innerHTML = '<li class="sub-empty">Loading the latest trade offers...</li>';

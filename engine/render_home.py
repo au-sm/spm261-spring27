@@ -140,6 +140,7 @@ footer{{max-width:1080px;margin:0 auto;padding:20px clamp(16px,4vw,48px) 56px;co
       <div class="stat"><span class="num">{money(config["salary_cap"])}</span><span class="label">Salary Cap</span></div>
       <div class="stat"><span class="num">{calendar["season_end"]}</span><span class="label">Season Ends</span></div>
     </div>
+    <p style="margin:28px 0 0"><a class="aul-btn" href="team/" style="background:var(--aul-gold);color:#14110a">Open My Team &rarr;</a></p>
   </div>
 </div>
 

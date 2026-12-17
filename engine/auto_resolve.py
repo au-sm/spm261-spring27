@@ -74,6 +74,7 @@ def regenerate_all_pages():
     run(["python3", "engine/render_negotiate_site.py"])
     run(["python3", "engine/render_tvrep_site.py"])
     run(["python3", "engine/generate_players_json.py"])
+    run(["python3", "engine/render_app_pages.py"])  # team/ (My Team + login) and admin/
     # dashboard has no __main__ CLI entry -- render inline exactly like every
     # manual regenerate this project has done all along
     script = '''
@@ -131,16 +132,20 @@ print("dashboard OK")
         with open(dst_path, "w") as f:
             f.write(content)
 
-    # walkthrough/ is hand-authored (no generator), so only its nav is
-    # rewritten here, keeping its menu in step with site_nav.PAGES
     sys.path.insert(0, os.path.join(BASE, "engine"))
     import site_nav
-    wt = os.path.join(BASE, "walkthrough", "index.html")
-    with open(wt) as f:
-        page = f.read()
-    start, end = page.index('<nav class="sm-nav">'), page.index("</nav>") + len("</nav>")
-    with open(wt, "w") as f:
-        f.write(page[:start] + site_nav.render_nav("walkthrough") + page[end:])
+    # hand-authored pages: refresh the shared head tags + header between
+    # their <!--AUL_HEAD--> / <!--AUL_NAV--> markers
+    for folder, key in (("walkthrough", "walkthrough"), ("submit", "dashboard")):
+        wt = os.path.join(BASE, folder, "index.html")
+        with open(wt) as f:
+            page = f.read()
+        for tag, html in (("AUL_HEAD", site_nav.HEAD_TAGS), ("AUL_NAV", site_nav.render_nav(key))):
+            start = page.index(f"<!--{tag}-->") + len(f"<!--{tag}-->")
+            end = page.index(f"<!--/{tag}-->")
+            page = page[:start] + html + page[end:]
+        with open(wt, "w") as f:
+            f.write(page)
 
 
 def find_date_for_round(calendar, round_num):

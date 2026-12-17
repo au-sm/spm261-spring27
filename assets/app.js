@@ -1,0 +1,407 @@
+/* AU Soccer League app shell (every page). Loaded from the shared header
+   (engine/site_nav.py), BEFORE each page's own scripts, so it only defines
+   things up front and touches the DOM after it is parsed.
+
+   - session: team + session token from the login (backend.gs "login").
+     The PIN is never stored; only the random token is, in localStorage.
+   - aulAuth(body): adds the token to a submission body (used by every form)
+   - logged-in forms: team select + PIN field are filled/hidden automatically
+   - nav: desktop dropdown groups, phone bottom-sheet groups
+   - service worker, install prompt (Android/desktop) and iOS hint
+   - notification centre (bell) + browser Notification API while open
+   - polls data/*.json every few minutes for new results / deadlines
+   No trackers, no third-party code. */
+(function () {
+  'use strict';
+  var BASE = '/spm261-spring27/';
+  var SKEY = 'aul-session', NKEY = 'aul-notes', SEEN = 'aul-seen-round', STKEY = 'aul-status';
+  var POLL_MS = 3 * 60 * 1000;
+  var AUL = window.AUL = window.AUL || {};
+  AUL.base = BASE;
+
+  function ls(k, v) {
+    try {
+      if (arguments.length === 1) return JSON.parse(localStorage.getItem(k) || 'null');
+      if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v));
+    } catch (e) { return null; }
+  }
+  var esc = AUL.esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+
+  /* ---------------- backend ---------------- */
+  // BACKEND_URL comes from assets/config.js (loaded later on most pages).
+  // Until the instructor pastes the real Apps Script /exec URL it is a
+  // placeholder, and the whole app shows a calm "League opens soon" state.
+  AUL.backendUrl = function () {
+    var u = (typeof BACKEND_URL !== 'undefined') ? BACKEND_URL : (window.AUL_BACKEND_URL || '');
+    return /^https:\/\//.test(u || '') ? u : '';
+  };
+  AUL.backendReady = function () { return !!AUL.backendUrl(); };
+  AUL.post = function (body) {
+    var u = AUL.backendUrl();
+    if (!u) return Promise.reject(new Error('backend not connected'));
+    return fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); });
+  };
+
+  /* ---------------- session ---------------- */
+  AUL.session = function () {
+    var s = ls(SKEY);
+    if (!s || !s.token) return null;
+    if (s.expires && Date.parse(s.expires) < Date.now()) { ls(SKEY, null); return null; }
+    return s;
+  };
+  AUL.setSession = function (s) { ls(SKEY, s); };
+  AUL.logout = function (opts) {
+    var s = AUL.session();
+    ls(SKEY, null); ls(STKEY, null);
+    if (s && AUL.backendReady()) AUL.post({ type: 'logout', token: s.token }).catch(function () {});
+    if (!opts || opts.redirect !== false) location.href = BASE + 'team/';
+  };
+  // Adds the session token to a submission body. Same payload as before,
+  // plus "token"; when the token is used, the (empty) PIN is left out.
+  window.aulAuth = AUL.auth = function (body) {
+    var s = AUL.session();
+    if (!s || !body) return body;
+    if (body.team_id === undefined || body.team_id === null || body.team_id === '') body.team_id = s.team_id;
+    if (String(body.team_id) !== String(s.team_id)) return body; // a different team: PIN path only
+    body.token = s.token;
+    if (!body.pin) delete body.pin;
+    return body;
+  };
+  AUL.hasToken = function () { return !!AUL.session(); };
+
+  /* ---------------- team badge ---------------- */
+  function initials(name, id) {
+    var w = String(name || ('Team ' + (Number(id) + 1))).replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/);
+    var num = w[w.length - 1];
+    if (w.length > 1 && /^\d+$/.test(num)) return (w[0][0] + num).toUpperCase().slice(0, 3); // "Team 14" -> T14
+    if (w.length === 1) return w[0].slice(0, 2).toUpperCase();
+    return (w[0][0] + w[1][0] + (w[2] && w.length === 3 && w[2].length > 2 ? w[2][0] : '')).toUpperCase().slice(0, 3);
+  }
+  AUL.teamColors = function (id) {
+    var n = Number(id) || 0, h = (n * 137.508 + 210) % 360;
+    return { a: 'hsl(' + h.toFixed(0) + ' 62% 34%)', b: 'hsl(' + ((h + 150) % 360).toFixed(0) + ' 85% 58%)' };
+  };
+  AUL.badge = function (id, name, size) {
+    size = size || 40;
+    var c = AUL.teamColors(id), v = (Number(id) || 0) % 3, ini = esc(initials(name, id));
+    var pat = v === 0 ? '<path d="M6 46 58 18v10L8 56z" fill="' + c.b + '"/>'
+      : v === 1 ? '<path d="M6 30 32 44 58 30v9L32 53 6 39z" fill="' + c.b + '"/>'
+        : '<path d="M32 4h0V68C48 62 58 50 58 34V12z" fill="' + c.b + '" opacity=".9"/>';
+    var fs = ini.length > 2 ? 17 : 21;
+    return '<svg class="aul-badge-svg" width="' + size + '" height="' + Math.round(size * 1.125) + '" viewBox="0 0 64 72" role="img" aria-label="' + esc(name || 'Team') + ' badge">' +
+      '<clipPath id="aulb' + id + '"><path d="M32 3 59 11v23c0 18-11 29-27 35C16 63 5 52 5 34V11z"/></clipPath>' +
+      '<g clip-path="url(#aulb' + id + ')"><rect width="64" height="72" fill="' + c.a + '"/>' + pat + '</g>' +
+      '<path d="M32 3 59 11v23c0 18-11 29-27 35C16 63 5 52 5 34V11z" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3"/>' +
+      '<text x="32" y="' + (ini.length > 2 ? 41 : 43) + '" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="' + fs +
+      '" fill="#fff" stroke="rgba(0,0,0,.35)" stroke-width="1" paint-order="stroke">' + ini + '</text></svg>';
+  };
+
+  /* ---------------- data helpers ---------------- */
+  AUL.json = function (path) {
+    return fetch(BASE + path, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error(path + ' ' + r.status);
+      return r.json();
+    });
+  };
+  // Lineup deadline = the start of each match day at the calendar's
+  // lineup_deadline_time (local time, "HH:MM"; default 08:00).
+  AUL.nextDeadline = function (cal, now) {
+    now = now || Date.now();
+    if (!cal || !cal.match_day_schedule) return null;
+    var hm = String(cal.lineup_deadline_time || '08:00').split(':');
+    for (var i = 0; i < cal.match_day_schedule.length; i++) {
+      var md = cal.match_day_schedule[i], p = String(md.date).split('-');
+      var t = new Date(+p[0], +p[1] - 1, +p[2], +hm[0] || 0, +hm[1] || 0).getTime();
+      if (t > now) return { at: t, date: md.date, rounds: md.rounds || [], round: (md.rounds || [])[0] };
+    }
+    return null;
+  };
+  AUL.latestRound = function (matches) {
+    var r = 0;
+    (matches || []).forEach(function (m) { if ((m.stage || 'regular') === 'regular' && m.round > r) r = m.round; });
+    return r;
+  };
+  AUL.fetchStatus = function (round) {
+    var s = AUL.session();
+    if (!s || !AUL.backendReady()) return Promise.resolve(null);
+    return AUL.post({ type: 'my_status', token: s.token, round: round || null }).then(function (r) {
+      if (r && r.ok) { ls(STKEY, { at: Date.now(), round: round, data: r }); return r; }
+      if (r && /session/i.test(r.error || '')) { ls(SKEY, null); }
+      return null;
+    }).catch(function () { return null; });
+  };
+  AUL.cachedStatus = function () { var s = ls(STKEY); return s && s.data; };
+
+  /* ---------------- notifications ---------------- */
+  function notes() { return ls(NKEY) || []; }
+  function saveNotes(n) { ls(NKEY, n.slice(0, 40)); renderBadge(); }
+  function renderBadge() {
+    var n = notes().filter(function (x) { return !x.read; }).length;
+    document.querySelectorAll('.aul-badge').forEach(function (b) {
+      b.hidden = !n; b.textContent = n > 9 ? '9+' : String(n);
+    });
+    var bell = document.querySelector('.aul-bell');
+    if (bell) bell.setAttribute('aria-label', 'Notifications' + (n ? ', ' + n + ' unread' : ''));
+  }
+  AUL.notify = function (id, title, body, href) {
+    var list = notes();
+    if (list.some(function (x) { return x.id === id; })) return false;
+    list.unshift({ id: id, title: title, body: body || '', href: href || '', t: Date.now(), read: false });
+    saveNotes(list);
+    var bell = document.querySelector('.aul-bell');
+    if (bell) { bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring'); }
+    // system notification only while the app is open / just foregrounded
+    try {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        var opts = { body: body || '', icon: BASE + 'assets/icons/icon-192.png', badge: BASE + 'assets/icons/icon-192.png', tag: id, data: { href: href } };
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.ready.then(function (reg) { reg.showNotification(title, opts); }).catch(function () {});
+        } else { new Notification(title, opts); }
+      }
+    } catch (e) { /* not supported here */ }
+    return true;
+  };
+  function openNotes(bell) {
+    var p = document.getElementById('aul-notes');
+    if (p) { p.remove(); bell.setAttribute('aria-expanded', 'false'); return; }
+    p = document.createElement('div');
+    p.id = 'aul-notes'; p.className = 'aul-notes'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Notifications');
+    var list = notes();
+    var canAsk = ('Notification' in window) && Notification.permission === 'default';
+    p.innerHTML = '<header><b>Alerts</b><span>' +
+      (canAsk ? '<button type="button" class="aul-mini" data-act="perm">Turn on alerts</button> ' : '') +
+      '<button type="button" class="aul-mini" data-act="read">Mark read</button></span></header>' +
+      (list.length ? list.map(function (n) {
+        return '<div class="aul-note' + (n.read ? '' : ' unread') + '"><i></i><div><b>' + esc(n.title) + '</b><span>' + esc(n.body) +
+          (n.href ? ' <a href="' + esc(n.href) + '">Open</a>' : '') + '</span><br><span>' + new Date(n.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '</span></div></div>';
+      }).join('') : '<p class="aul-empty">No alerts yet. Round results, deadlines and lineup reminders show up here while the app is open.</p>');
+    document.body.appendChild(p);
+    bell.setAttribute('aria-expanded', 'true');
+    p.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-act]');
+      if (!a) return;
+      if (a.dataset.act === 'read') { saveNotes(notes().map(function (n) { n.read = true; return n; })); p.remove(); openNotes(bell); }
+      if (a.dataset.act === 'perm') Notification.requestPermission().then(function () { p.remove(); openNotes(bell); });
+    });
+  }
+
+  /* ---------------- polling: new results + deadlines ---------------- */
+  var polling = false;
+  AUL.poll = function () {
+    if (polling || document.hidden) return Promise.resolve();
+    polling = true;
+    return Promise.all([AUL.json('data/matches.json'), AUL.json('data/season_calendar.json')]).then(function (res) {
+      var matches = res[0], cal = res[1];
+      var latest = AUL.latestRound(matches), seen = ls(SEEN);
+      if (seen === null) ls(SEEN, latest);           // first visit: no back-catalogue of alerts
+      else if (latest > seen) {
+        AUL.notify('round-' + latest, 'Round ' + latest + ' results are in', 'Tap to watch the match-day reveal.', BASE + 'team/?reveal=' + latest);
+        ls(SEEN, latest);
+      }
+      var dl = AUL.nextDeadline(cal);
+      var s = AUL.session();
+      if (dl && s) {
+        var hrs = (dl.at - Date.now()) / 36e5;
+        var st = AUL.cachedStatus();
+        var submitted = st && st.round === dl.round && st.lineup_submitted;
+        if (hrs <= 6 && hrs > 0 && !submitted) {
+          AUL.notify('due6-' + dl.date, 'Lineup due in ' + Math.max(1, Math.round(hrs)) + ' h', 'Round ' + dl.round + ' lineup deadline. Submit it before kick-off.', BASE + 'dashboard/#lineup');
+        } else if (hrs <= 24 && hrs > 6 && !submitted) {
+          AUL.notify('due24-' + dl.date, 'Lineup due tomorrow', 'Round ' + dl.round + ' lineup is not in yet.', BASE + 'dashboard/#lineup');
+        }
+        if (hrs <= 48) AUL.fetchStatus(dl.round);
+      }
+      document.dispatchEvent(new CustomEvent('aul:data', { detail: { matches: matches, calendar: cal } }));
+    }).catch(function () { /* offline: keep the cached view */ }).then(function () { polling = false; });
+  };
+
+  /* ---------------- logged-in forms ---------------- */
+  // own-team selects and PIN inputs on every form page
+  var TEAM_SEL = '.sub-team-select:not(#tp-partner),#co-team,#ng-team,#tr-team,#hh-team';
+  var PIN_SEL = 'input.sub-pin,#co-pin,#ng-pin,#tr-pin,#hh-pin,input[id$="-pin"]';
+  // the element(s) to hide for a field: its .sub-field / small wrapper div,
+  // else the control plus its <label for=...>
+  function wrap(el) {
+    var w = el.closest('.sub-field') || el.closest('label');
+    if (w) return [w];
+    var p = el.parentElement, lab = el.id ? document.querySelector('label[for="' + el.id + '"]') : null;
+    if (p && p.tagName === 'DIV' && p.children.length <= 2 && lab && lab.parentElement === p) return [p];
+    return lab ? [el, lab] : [el];
+  }
+  AUL.applySession = function () {
+    var s = AUL.session();
+    if (!s) return;
+    document.querySelectorAll(TEAM_SEL).forEach(function (sel) {
+      var has = [].some.call(sel.options, function (o) { return o.value === String(s.team_id); });
+      if (!has) return;
+      if (sel.value !== String(s.team_id)) {
+        sel.value = String(s.team_id);
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      var ws = wrap(sel), w = ws[0];
+      ws.forEach(function (x) { x.classList.add('aul-session-field'); });
+      var host = sel.closest('.sub-card,.signin,section,form') || w.parentElement;
+      if (host && !host.querySelector('.aul-session-chip')) {
+        var chip = document.createElement('div');
+        chip.className = 'aul-session-chip';
+        chip.innerHTML = AUL.badge(s.team_id, s.team, 28) + '<span>Submitting as <b>' + esc(s.team) + '</b> (signed in)</span>';
+        var anchor = w.closest('.sub-row') || w;
+        anchor.parentNode.insertBefore(chip, anchor);
+      }
+    });
+    document.querySelectorAll(PIN_SEL).forEach(function (pin) {
+      wrap(pin).forEach(function (x) { x.classList.add('aul-session-field'); });
+    });
+    // AI pages: sign in automatically with the session
+    if (!AUL.backendReady()) return;
+    [['co-start', 'co-team'], ['ng-signin-btn', 'ng-team'], ['tr-signin-btn', 'tr-team']].forEach(function (p) {
+      var b = document.getElementById(p[0]), sel = document.getElementById(p[1]);
+      if (b && sel && !b.dataset.aulAuto && !b.closest('[hidden]') && sel.value === String(s.team_id)) {
+        b.dataset.aulAuto = '1'; b.click();
+      }
+    });
+  };
+
+  /* ---------------- UI wiring ---------------- */
+  function toast(msg) {
+    var t = document.createElement('div');
+    t.className = 'aul-toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    document.body.appendChild(t);
+    requestAnimationFrame(function () { t.classList.add('show'); });
+    setTimeout(function () { t.classList.remove('show'); setTimeout(function () { t.remove(); }, 300); }, 3200);
+  }
+  AUL.toast = toast;
+
+  function wrapTables(root) {
+    (root || document).querySelectorAll('table').forEach(function (t) {
+      if (t.closest('.aul-tscroll,.aul-notes,details.aul-data')) return;
+      var p = t.parentElement, cs = p && getComputedStyle(p);
+      if (cs && /(auto|scroll)/.test(cs.overflowX)) return;
+      var w = document.createElement('div');
+      w.className = 'aul-tscroll';
+      p.insertBefore(w, t); w.appendChild(t);
+    });
+  }
+
+  function openSheet(grp) {
+    var menu = document.getElementById('aul-m-' + grp);
+    if (!menu) return;
+    var scrim = document.createElement('div'), sheet = document.createElement('div');
+    scrim.className = 'aul-scrim'; sheet.className = 'aul-sheet';
+    sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', menu.dataset.title);
+    sheet.innerHTML = '<h2>' + esc(menu.dataset.title) + '</h2>' + menu.innerHTML;
+    document.body.appendChild(scrim); document.body.appendChild(sheet);
+    requestAnimationFrame(function () { scrim.classList.add('show'); sheet.classList.add('show'); });
+    var first = sheet.querySelector('a'); if (first) first.focus();
+    function close() {
+      scrim.classList.remove('show'); sheet.classList.remove('show');
+      setTimeout(function () { scrim.remove(); sheet.remove(); }, 260);
+      document.removeEventListener('keydown', key);
+    }
+    function key(e) { if (e.key === 'Escape') close(); }
+    scrim.addEventListener('click', close);
+    document.addEventListener('keydown', key);
+  }
+
+  function renderAccount() {
+    var a = document.querySelector('.aul-acct');
+    if (!a) return;
+    var s = AUL.session();
+    if (s) {
+      a.classList.add('in');
+      a.innerHTML = AUL.badge(s.team_id, s.team, 26) + '<span class="aul-acct-name">' + esc(s.team) + '</span>';
+      a.setAttribute('aria-label', 'My Team: ' + s.team);
+    } else {
+      a.classList.remove('in');
+      a.textContent = AUL.backendReady() ? 'Sign in' : 'Sign in';
+    }
+  }
+
+  function isStandalone() {
+    try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; }
+  }
+  AUL.isStandalone = isStandalone;
+
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferredPrompt = e;
+    document.querySelectorAll('.aul-install,[data-aul-install]').forEach(function (b) { b.hidden = false; });
+  });
+  window.addEventListener('appinstalled', function () {
+    deferredPrompt = null;
+    document.querySelectorAll('.aul-install,[data-aul-install]').forEach(function (b) { b.hidden = true; });
+    toast('AU League installed. Open it from your home screen.');
+  });
+  AUL.install = function () {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.finally(function () { deferredPrompt = null; });
+  };
+
+  function iosHint() {
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios || isStandalone()) return;
+    var d = ls('aul-ios-hint');
+    if (d && Date.now() - d < 14 * 864e5) return;
+    var h = document.createElement('div');
+    h.className = 'aul-ios-hint'; h.setAttribute('role', 'note');
+    h.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12M8 7l4-4 4 4"/><rect x="5" y="10" width="14" height="11" rx="2"/></svg>' +
+      '<p><b>Install AU League:</b> tap the Share button, then <b>Add to Home Screen</b>. It opens like an app and keeps you signed in.</p>' +
+      '<button type="button" aria-label="Dismiss">&times;</button>';
+    document.body.appendChild(h);
+    h.querySelector('button').addEventListener('click', function () { ls('aul-ios-hint', Date.now()); h.remove(); });
+  }
+
+  function init() {
+    renderAccount();
+    renderBadge();
+    wrapTables();
+    // desktop dropdown groups
+    document.querySelectorAll('.aul-grp').forEach(function (g) {
+      var b = g.querySelector('button');
+      function set(o) { g.classList.toggle('open', o); b.setAttribute('aria-expanded', o ? 'true' : 'false'); }
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var o = !g.classList.contains('open');
+        document.querySelectorAll('.aul-grp.open').forEach(function (x) { x.classList.remove('open'); x.querySelector('button').setAttribute('aria-expanded', 'false'); });
+        set(o);
+      });
+      g.addEventListener('keydown', function (e) { if (e.key === 'Escape') { set(false); b.focus(); } });
+      g.addEventListener('focusout', function (e) { if (!g.contains(e.relatedTarget)) set(false); });
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.aul-grp')) document.querySelectorAll('.aul-grp.open').forEach(function (x) { x.classList.remove('open'); x.querySelector('button').setAttribute('aria-expanded', 'false'); });
+      if (!e.target.closest('.aul-notes,.aul-bell')) { var p = document.getElementById('aul-notes'); if (p) { p.remove(); var bl = document.querySelector('.aul-bell'); if (bl) bl.setAttribute('aria-expanded', 'false'); } }
+    });
+    document.querySelectorAll('.aul-tab[data-sheet]').forEach(function (b) {
+      b.addEventListener('click', function () { openSheet(b.dataset.sheet); });
+    });
+    var bell = document.querySelector('.aul-bell');
+    if (bell) bell.addEventListener('click', function (e) { e.stopPropagation(); openNotes(bell); });
+    document.querySelectorAll('.aul-install,[data-aul-install]').forEach(function (b) { b.addEventListener('click', AUL.install); });
+    AUL.applySession();
+    var pend;
+    new MutationObserver(function () { clearTimeout(pend); pend = setTimeout(AUL.applySession, 60); })
+      .observe(document.body, { childList: true, subtree: true });
+    setTimeout(iosHint, 1500);
+    AUL.poll();
+    setInterval(AUL.poll, POLL_MS);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) AUL.poll(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+  /* ---------------- service worker ---------------- */
+  if ('serviceWorker' in navigator && location.pathname.indexOf(BASE) === 0) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE }).catch(function () {});
+    });
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'open' && e.data.href) location.href = e.data.href;
+    });
+  }
+})();

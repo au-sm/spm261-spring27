@@ -48,6 +48,8 @@ def rulebook_text():
         return ""
     t = open(path).read()
     t = re.sub(r"<nav[\s\S]*?</nav>", " ", t)
+    t = re.sub(r"<header[\s\S]*?</header>", " ", t)  # app header (site_nav.render_nav)
+    t = re.sub(r'<a class="aul-skip"[\s\S]*?</a>', " ", t)
     t = re.sub(r"<(script|style)[\s\S]*?</\1>", " ", t)
     t = re.sub(r"</(p|li|tr|h[1-6]|div|section)>", "\n", t)
     t = re.sub(r"<[^>]+>", " ", t)

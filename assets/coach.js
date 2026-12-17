@@ -47,7 +47,8 @@
   async function post(body) {
     const res = await fetch(BACKEND_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(Object.assign({ type: 'coach_chat', team_id: session ? session.team_id : teamSel.value,
+      body: JSON.stringify(window.aulAuth ? aulAuth(Object.assign({ type: 'coach_chat', team_id: session ? session.team_id : teamSel.value,
+                                           pin: session ? session.pin : pinIn.value.trim() }, body)) : Object.assign({ type: 'coach_chat', team_id: session ? session.team_id : teamSel.value,
                                            pin: session ? session.pin : pinIn.value.trim() }, body)),
     });
     return res.json();
@@ -59,7 +60,7 @@
   }
 
   startBtn.addEventListener('click', async () => {
-    if (!teamSel.value || !pinIn.value.trim()) { signMsg.textContent = 'Choose your team and enter your PIN.'; signMsg.className = 'co-msg err'; return; }
+    if (!teamSel.value || (!pinIn.value.trim() && !(window.AUL && AUL.hasToken()))) { signMsg.textContent = 'Choose your team and enter your PIN.'; signMsg.className = 'co-msg err'; return; }
     startBtn.disabled = true; signMsg.textContent = 'Checking…'; signMsg.className = 'co-msg';
     try {
       const r = await post({ hello: true });

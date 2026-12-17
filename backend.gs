@@ -24,6 +24,9 @@
  * actually rejected, not just a client-side hash comparison a student
  * could bypass with devtools.
  *
+ * APP LOGIN (Spring 2027): see the "APP LOGIN" block above doGet() --
+ *   Script Properties ADMIN_PIN (+ optional SEMESTER_END), Sessions tab.
+ *
  * Sheets used (auto-created + seeded on first request if missing):
  *   Teams        -- id | name | owner | pin   (seeded from SEED_TEAMS, then
  *                    "name" is the live, renameable value)
@@ -38,6 +41,7 @@
  *                    private ceiling -- instructor-only, never sent to students
  *                    (AI Coach exchanges, see handleCoachChat_; needs the
  *                    GEMINI_API_KEY script property)
+ *   Sessions     -- token | team_id | created | expires | revoked (app login)
  *   HealthTreatments -- team_id | round | player_id | player_name | treatment | submitted_at
  *                    (Player Health Hub requests; engine/health.py applies or voids them)
  *                    (one row per team, ever -- a Local TV Deal is negotiated once)
@@ -52,7 +56,8 @@
  * good enough for anything more sensitive than "who ranked which
  * players."
  */
-var ADMIN_KEY = "afkib6IOV1gCxGzR0Q16n0IBAD3HCeXi";
+// Set ADMIN_KEY in Project Settings > Script Properties (same value as the ADMIN_KEY repo secret). Never type it here: this repo is public.
+var ADMIN_KEY = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY') || '';
 
 var SEED_TEAMS = [
   // SPRING 2027: fill in real owners and give each a unique 4-digit pin before class
@@ -205,7 +210,9 @@ function checkPin_(teams, teamId, pin) {
     if (String(teams[i].id) === String(teamId)) { team = teams[i]; break; }
   }
   if (!team) return { ok: false, error: "unknown team_id" };
-  if (String(pin || "").trim() !== team.pin) return { ok: false, error: "incorrect PIN" };
+  // a team whose PIN is still blank in the Teams tab can never sign in
+  if (!String(team.pin || "").trim()) return { ok: false, error: "This team has no PIN yet. Ask your instructor." };
+  if (String(pin || "").trim() !== String(team.pin).trim()) return { ok: false, error: "incorrect PIN" };
   return { ok: true, team: team };
 }
 
@@ -978,11 +985,251 @@ function handleNegotiation_(body, team, sheets) {
   return jsonOut_({ ok: true, session: negPublic_(st), reply: voice.reply, decision: decision });
 }
 
+/* =====================================================================
+ * APP LOGIN (Spring 2027 web app)
+ *
+ * Students sign in ONCE with team + 4-digit PIN ("login"); the server
+ * answers with a random session token. The app stores only that token
+ * (never the PIN) and sends it with every submission instead of the PIN.
+ * Every submission still accepts the old team_id + pin as a fallback.
+ *
+ * Script Properties (Project Settings > Script Properties):
+ *   ADMIN_PIN     required for the instructor page (/admin/). Never put it
+ *                 in this file: the repo is public.
+ *   SEMESTER_END  optional, e.g. 2027-05-15. Student sessions expire at the
+ *                 end of that day (default DEFAULT_SEMESTER_END below).
+ *
+ * Sessions tab (auto-created): token | team_id | created | expires | revoked
+ *   Set "revoked" to TRUE (or use the instructor page) to sign a device out.
+ *   team_id ADMIN marks an instructor session (12 hours).
+ *
+ * Lockout: 5 wrong PINs for one team (login OR a PIN submission) lock that
+ * team for 15 minutes (CacheService). Same for the admin PIN.
+ * ===================================================================== */
+var LOGIN_MAX_FAILS = 5;
+var LOGIN_LOCK_SECONDS = 15 * 60;
+var DEFAULT_SEMESTER_END = "2027-05-31T23:59:59-04:00";
+var ADMIN_SESSION_HOURS = 12;
+var TOKEN_CACHE_SECONDS = 300;   // a revoked token stops working at once on this server; others re-check the tab every 5 min
+
+function sessionsSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName("Sessions");
+  if (!sh) {
+    sh = ss.insertSheet("Sessions");
+    sh.appendRow(["token", "team_id", "created", "expires", "revoked"]);
+    sh.setFrozenRows(1);
+    sh.getRange("A:B").setNumberFormat("@");
+  }
+  return sh;
+}
+
+function semesterEnd_() {
+  var v = PropertiesService.getScriptProperties().getProperty("SEMESTER_END");
+  var d = v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + "T23:59:59") : new Date(v || DEFAULT_SEMESTER_END);
+  if (isNaN(d.getTime())) d = new Date(DEFAULT_SEMESTER_END);
+  return d;
+}
+
+function newToken_() {
+  var raw = Utilities.getUuid() + ":" + Utilities.getUuid() + ":" + Date.now() + ":" + Math.random();
+  var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, raw);
+  return "t_" + Utilities.base64EncodeWebSafe(digest).replace(/=+$/, "");
+}
+
+function lockState_(key) {
+  var until = Number(CacheService.getScriptCache().get("lock:" + key) || 0);
+  if (until > Date.now()) return { locked: true, minutes: Math.max(1, Math.ceil((until - Date.now()) / 60000)) };
+  return { locked: false };
+}
+
+function noteFail_(key) {
+  var cache = CacheService.getScriptCache();
+  var n = Number(cache.get("fail:" + key) || 0) + 1;
+  if (n >= LOGIN_MAX_FAILS) {
+    cache.put("lock:" + key, String(Date.now() + LOGIN_LOCK_SECONDS * 1000), LOGIN_LOCK_SECONDS);
+    cache.remove("fail:" + key);
+    return { locked: true, left: 0 };
+  }
+  cache.put("fail:" + key, String(n), LOGIN_LOCK_SECONDS);
+  return { locked: false, left: LOGIN_MAX_FAILS - n };
+}
+
+function lockedOut_(minutes) {
+  return { ok: false, locked: true, retry_minutes: minutes,
+           error: "Too many wrong PINs. This team is locked for " + minutes + " minute" + (minutes === 1 ? "" : "s") +
+                  ". Try again later or ask your instructor." };
+}
+
+// PIN check with the 5-tries lockout; used by login and by every PIN submission
+function checkPinGuarded_(teams, teamId, pin) {
+  var key = "team:" + teamId;
+  var st = lockState_(key);
+  if (st.locked) return lockedOut_(st.minutes);
+  var r = checkPin_(teams, teamId, pin);
+  if (r.ok) { CacheService.getScriptCache().remove("fail:" + key); return r; }
+  if (r.error === "incorrect PIN") {
+    var f = noteFail_(key);
+    if (f.locked) return lockedOut_(Math.round(LOGIN_LOCK_SECONDS / 60));
+    return { ok: false, error: "Incorrect PIN. " + f.left + " tr" + (f.left === 1 ? "y" : "ies") + " left before a 15-minute lock.", tries_left: f.left };
+  }
+  return r;
+}
+
+function findTeam_(teams, teamId) {
+  for (var i = 0; i < teams.length; i++) if (String(teams[i].id) === String(teamId)) return teams[i];
+  return null;
+}
+
+function sessionForToken_(token) {
+  if (!token) return null;
+  token = String(token);
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get("tok:" + token);
+  if (hit) return JSON.parse(hit);
+  var rows = sessionsSheet_().getDataRange().getValues();
+  for (var i = rows.length - 1; i >= 1; i--) {
+    if (String(rows[i][0]) !== token) continue;
+    if (rows[i][4] === true || String(rows[i][4]).toUpperCase() === "TRUE") return null;
+    var exp = new Date(rows[i][3]);
+    if (isNaN(exp.getTime()) || exp.getTime() < Date.now()) return null;
+    var s = { team_id: String(rows[i][1]), expires: exp.toISOString() };
+    cache.put("tok:" + token, JSON.stringify(s), TOKEN_CACHE_SECONDS);
+    return s;
+  }
+  return null;
+}
+
+function createSession_(teamId, expires) {
+  var token = newToken_();
+  sessionsSheet_().appendRow([token, String(teamId), new Date().toISOString(), expires.toISOString(), false]);
+  return token;
+}
+
+// revoke every session matching fn(team_id, token); returns the count
+function revokeSessions_(fn) {
+  var sh = sessionsSheet_(), rows = sh.getDataRange().getValues(), cache = CacheService.getScriptCache(), n = 0;
+  for (var i = 1; i < rows.length; i++) {
+    var revoked = rows[i][4] === true || String(rows[i][4]).toUpperCase() === "TRUE";
+    if (!revoked && fn(String(rows[i][1]), String(rows[i][0]))) {
+      sh.getRange(i + 1, 5).setValue(true);
+      cache.remove("tok:" + rows[i][0]);
+      n++;
+    }
+  }
+  return n;
+}
+
+// token (preferred) or the old team_id + pin; sets body.team_id from the session
+function authorize_(teams, body) {
+  if (body.token) {
+    var s = sessionForToken_(body.token);
+    if (!s || s.team_id === "ADMIN") return { ok: false, session_expired: true, error: "Your session has ended. Please sign in again." };
+    if (body.team_id === undefined || body.team_id === null || body.team_id === "") body.team_id = s.team_id;
+    if (String(body.team_id) !== s.team_id) return { ok: false, error: "This session belongs to a different team." };
+    var team = findTeam_(teams, s.team_id);
+    if (!team) return { ok: false, error: "unknown team_id" };
+    return { ok: true, team: team };
+  }
+  return checkPinGuarded_(teams, body.team_id, body.pin);
+}
+
+function adminSession_(token) {
+  var s = sessionForToken_(token);
+  return s && s.team_id === "ADMIN";
+}
+
+function lineupStatus_(sheets, teamId, round) {
+  var rows = readLineups_(sheets.lineups), hit = null, rounds = [];
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i].team_id) !== String(teamId)) continue;
+    rounds.push(Number(rows[i].round));
+    if (round && String(rows[i].round) === String(round)) hit = rows[i];
+  }
+  return { lineup_submitted: !!hit, submitted_at: hit ? String(hit.submitted_at) : null, rounds_submitted: rounds };
+}
+
+// login / logout / my_status / admin_* ; returns null for any other type
+function handleAppAuth_(body, teams, sheets) {
+  var t = body.type;
+  if (t === "login") {
+    var team = findTeam_(teams, body.team_id);
+    if (!team) return jsonOut_({ ok: false, error: "Pick your team first." });
+    var r = checkPinGuarded_(teams, body.team_id, body.pin);
+    if (!r.ok) return jsonOut_(r);
+    var exp = semesterEnd_();
+    var token = createSession_(team.id, exp);
+    return jsonOut_({ ok: true, token: token, team_id: team.id, team_name: team.name, owner: team.owner, expires: exp.toISOString() });
+  }
+  if (t === "logout") {
+    var tok = String(body.token || "");
+    if (tok) revokeSessions_(function (_tid, tk) { return tk === tok; });
+    return jsonOut_({ ok: true });
+  }
+  if (t === "my_status") {
+    var s = sessionForToken_(body.token);
+    if (!s || s.team_id === "ADMIN") return jsonOut_({ ok: false, session_expired: true, error: "Your session has ended. Please sign in again." });
+    var me = findTeam_(teams, s.team_id);
+    if (!me) return jsonOut_({ ok: false, error: "unknown team_id" });
+    var st = lineupStatus_(sheets, me.id, body.round);
+    return jsonOut_({ ok: true, team_id: me.id, team_name: me.name, owner: me.owner, round: body.round || null,
+                      lineup_submitted: st.lineup_submitted, submitted_at: st.submitted_at,
+                      rounds_submitted: st.rounds_submitted, expires: s.expires });
+  }
+  if (t === "admin_login") {
+    var adminPin = PropertiesService.getScriptProperties().getProperty("ADMIN_PIN");
+    if (!adminPin) return jsonOut_({ ok: false, error: "ADMIN_PIN is not set in Script Properties yet." });
+    var ls = lockState_("admin");
+    if (ls.locked) return jsonOut_(lockedOut_(ls.minutes));
+    if (String(body.admin_pin || "").trim() !== String(adminPin).trim()) {
+      var f = noteFail_("admin");
+      return jsonOut_(f.locked ? lockedOut_(Math.round(LOGIN_LOCK_SECONDS / 60)) : { ok: false, error: "Incorrect admin PIN. " + f.left + " tries left." });
+    }
+    CacheService.getScriptCache().remove("fail:admin");
+    var aexp = new Date(Date.now() + ADMIN_SESSION_HOURS * 3600 * 1000);
+    return jsonOut_({ ok: true, admin_token: createSession_("ADMIN", aexp), expires: aexp.toISOString() });
+  }
+  if (t === "admin_overview" || t === "admin_reset_pin" || t === "admin_revoke") {
+    if (!adminSession_(body.admin_token)) return jsonOut_({ ok: false, session_expired: true, error: "Instructor session ended. Sign in again." });
+    if (t === "admin_reset_pin") {
+      var pin = String(body.new_pin || "").trim();
+      if (!/^\d{4}$/.test(pin)) return jsonOut_({ ok: false, error: "The new PIN must be exactly 4 digits." });
+      var row = findTeamRow_(sheets.teams, body.team_id);
+      if (row < 0) return jsonOut_({ ok: false, error: "unknown team_id" });
+      sheets.teams.getRange(row, 4).setNumberFormat("@").setValue(pin);
+      CacheService.getScriptCache().remove("lock:team:" + body.team_id);
+      CacheService.getScriptCache().remove("fail:team:" + body.team_id);
+      var nr = revokeSessions_(function (tid) { return tid === String(body.team_id); });
+      return jsonOut_({ ok: true, team_id: body.team_id, sessions_revoked: nr });
+    }
+    if (t === "admin_revoke") {
+      var target = String(body.team_id);
+      var n = revokeSessions_(function (tid) { return tid !== "ADMIN" && (target === "all" || tid === target); });
+      if (target !== "all") CacheService.getScriptCache().remove("lock:team:" + target);
+      return jsonOut_({ ok: true, sessions_revoked: n });
+    }
+    var srows = sessionsSheet_().getDataRange().getValues(), active = {};
+    for (var i = 1; i < srows.length; i++) {
+      var rv = srows[i][4] === true || String(srows[i][4]).toUpperCase() === "TRUE";
+      var ex = new Date(srows[i][3]).getTime();
+      if (!rv && ex > Date.now()) active[String(srows[i][1])] = (active[String(srows[i][1])] || 0) + 1;
+    }
+    var out = teams.map(function (tm) {
+      var st2 = lineupStatus_(sheets, tm.id, body.round);
+      return { id: tm.id, name: tm.name, owner: tm.owner, pin_set: /^\d{4}$/.test(String(tm.pin || "").trim()),
+               locked: lockState_("team:" + tm.id).locked, active_sessions: active[String(tm.id)] || 0,
+               lineup_submitted: st2.lineup_submitted, submitted_at: st2.submitted_at };
+    });
+    return jsonOut_({ ok: true, round: body.round || null, teams: out });
+  }
+  return null;
+}
+
 function doGet(e) {
   var sheets = ensureSheets_();
   var params = (e && e.parameter) || {};
 
-  if (params.admin_key && params.admin_key === ADMIN_KEY) {
+  if (ADMIN_KEY && params.admin_key && params.admin_key === ADMIN_KEY) {
     // instructor-only read of the AI log tabs (?admin_key=...&tab=Coach Log),
     // used to review or clean up conversations before rewriting via admin_tab
     if (params.tab === "Coach Log" || params.tab === "Negotiations") {
@@ -1085,8 +1332,13 @@ function doPost(e) {
     return jsonOut_({ ok: true, rows_written: rows.length });
   }
 
-  var pinCheck = checkPin_(teams, body.team_id, body.pin);
-  if (!pinCheck.ok) return jsonOut_({ ok: false, error: pinCheck.error });
+  // app login / session / instructor actions (token-based, see APP LOGIN above)
+  var authOut = handleAppAuth_(body, teams, sheets);
+  if (authOut) return authOut;
+
+  // every submission: session token (preferred) or the old team_id + pin
+  var pinCheck = authorize_(teams, body);
+  if (!pinCheck.ok) return jsonOut_({ ok: false, error: pinCheck.error, locked: !!pinCheck.locked, session_expired: !!pinCheck.session_expired });
 
   if (body.type === "coach_chat") return handleCoachChat_(body, pinCheck.team);
   if (body.type === "sponsor_negotiation" || body.type === "tv_negotiation") return handleNegotiation_(body, pinCheck.team, sheets);

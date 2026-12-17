@@ -55,15 +55,15 @@
 
   btn.addEventListener('click', async () => {
     const tid = teamSel.value, pin = pinIn.value.trim(), p = playerById(playerSel.value), treat = treatSel.value;
-    if (!tid || !pin || !p || !treat) { setMsg('Choose your team, enter your PIN, and pick a player and treatment.', 'err'); return; }
+    if (!tid || (!pin && !(window.AUL && AUL.hasToken())) || !p || !treat) { setMsg('Choose your team, enter your PIN, and pick a player and treatment.', 'err'); return; }
     const t = D.teams[tid], cost = D.catalog[treat].cost;
     if (t && t.cash < cost) { setMsg('Not enough cash on hand for this treatment.', 'err'); return; }
     btn.disabled = true; setMsg('Submitting…');
     try {
       const res = await fetch(BACKEND_URL, {
         method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ type: 'health_treatment', team_id: tid, pin, round: D.next_round,
-                               player_id: p.id, player_name: p.name, treatment: treat }),
+        body: JSON.stringify((window.aulAuth || (b => b))({ type: 'health_treatment', team_id: tid, pin, round: D.next_round,
+                               player_id: p.id, player_name: p.name, treatment: treat })),
       });
       const r = await res.json();
       if (r.ok) {
@@ -78,7 +78,7 @@
     btn.disabled = !D.open;
   });
 
-  if (typeof BACKEND_URL === 'undefined' || !BACKEND_URL) {
+  if (typeof BACKEND_URL === 'undefined' || !/^https:\/\//.test(BACKEND_URL)) {
     document.querySelectorAll('.sub-backend-warning').forEach(el => el.hidden = false);
     btn.disabled = true;
     fillTeams(Object.entries(D.teams).map(([id, t]) => ({ id, name: t.name })));

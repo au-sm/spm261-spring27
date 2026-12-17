@@ -19,7 +19,8 @@
   async function post(body) {
     const res = await fetch(BACKEND_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(Object.assign({ team_id: session ? session.team_id : teamSel.value,
+      body: JSON.stringify(window.aulAuth ? aulAuth(Object.assign({ team_id: session ? session.team_id : teamSel.value,
+                                           pin: session ? session.pin : pinIn.value.trim() }, body)) : Object.assign({ team_id: session ? session.team_id : teamSel.value,
                                            pin: session ? session.pin : pinIn.value.trim() }, body)),
     });
     return res.json();
@@ -40,7 +41,7 @@
 
   $('tr-signin-btn').addEventListener('click', async () => {
     const msg = $('tr-signin-msg');
-    if (!teamSel.value || !pinIn.value.trim()) return setMsg(msg, 'Choose your team and enter your PIN.', 'err');
+    if (!teamSel.value || (!pinIn.value.trim() && !(window.AUL && AUL.hasToken()))) return setMsg(msg, 'Choose your team and enter your PIN.', 'err');
     $('tr-signin-btn').disabled = true; setMsg(msg, 'Checking…');
     try {
       const r = await post({ type: 'coach_chat', hello: true });

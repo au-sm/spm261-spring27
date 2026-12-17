@@ -1,25 +1,31 @@
 """
-Shared top nav bar injected into every SM Owners League page (Dashboard,
-Rulebook, Sponsorship Marketplace, Match Engine Walkthrough) so the four
-separately-hosted pages read as one connected site instead of four
-unrelated links.
+Shared app shell injected into every AU Soccer League page: the PWA head
+tags + shared stylesheet (NAV_CSS), and the header / bottom tab bar / shell
+script (render_nav). Every renderer in engine/ imports this, so a change
+here reaches every page on the next regenerate_all_pages().
 
-SINGLE SOURCE OF TRUTH for the live URLs: update PAGES here and every
-page picks up the new links next time it's regenerated (Dashboard,
-Rulebook, Sponsorship Marketplace all import this; classroom-demo/index.html
-has no generator script, so its copy has to be hand-edited to match if a
-URL ever changes -- see that file's own <!-- SITE_NAV --> comment).
+SINGLE SOURCE OF TRUTH for page URLs and navigation groups. PAGES (absolute
+live URLs) is still used by render_home.py and render_rulebook.py for their
+own link cards; NAV_GROUPS drives the header and the phone tab bar.
 
-Uses each page's own --ink/--paper/--accent CSS custom properties
-(already identical across all four pages, dark-mode included) rather
-than hardcoded colors, so the bar automatically matches whichever
-page it's dropped into, light or dark.
+Look and behaviour live in assets/app.css and assets/app.js (shared by all
+pages); this file only emits markup.
 """
 
 GH_BASE = "https://au-sm.github.io/spm261-spring27"
 
+# Root-relative base path of the GitHub Pages site. Every shell link uses
+# it, so the pages work under /spm261-spring27/ and inside the installed app.
+BASE_PATH = "/spm261-spring27/"
+
+# Bump APP_VERSION whenever assets/app.css, assets/app.js or sw.js change:
+# it busts the browser cache for the shared shell files on every page.
+# Keep it equal to VERSION in sw.js.
+APP_VERSION = "2027.1.0"
+
 PAGES = [
     ("home", "Home", f"{GH_BASE}/"),
+    ("team", "My Team", f"{GH_BASE}/team/"),
     ("dashboard", "Dashboard", f"{GH_BASE}/dashboard/"),
     ("coach", "AI Coach", f"{GH_BASE}/coach/"),
     ("negotiate", "AI Sponsor Rep", f"{GH_BASE}/negotiate/"),
@@ -40,24 +46,105 @@ PAGES = [
     ("replay", "Matchday Replay", f"{GH_BASE}/matchday-replay/"),
 ]
 
-NAV_CSS = '''
-/* explicit overrides throughout -- some host pages already style bare
-   nav{} / nav a{} for their own in-page section nav, so .sm-nav can't
-   rely on defaults not leaking in from those lower-specificity rules */
-.sm-nav{position:sticky;top:0;z-index:100;background:var(--ink);display:flex;flex-direction:row;
-  align-items:center;flex-wrap:wrap;gap:clamp(10px,2vw,28px);padding:10px clamp(14px,4vw,32px);
-  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px;
-  border:none;box-shadow:0 2px 8px rgba(0,0,0,.18);}
-.sm-nav .sm-brand{color:var(--paper);font-weight:600;letter-spacing:.04em;margin-right:auto;white-space:nowrap;}
-.sm-nav a{color:color-mix(in srgb, var(--paper) 65%, transparent);text-decoration:none;letter-spacing:.02em;
-  padding:3px 0;border-bottom:2px solid transparent;white-space:nowrap;font-size:12.5px;}
-.sm-nav a:hover{color:var(--paper);}
-.sm-nav a.active{color:var(--accent);border-bottom-color:var(--accent);}
-'''
+# NAV_CSS is dropped at the END of each page's <style> block in <head> by
+# every renderer. It closes that block, adds the PWA head tags (manifest,
+# icons, theme colour) and the shared stylesheet, then reopens an empty
+# <style> so the renderer's own closing </style> stays valid. The shared
+# stylesheet therefore loads AFTER each page's own CSS and wins over it.
+HEAD_TAGS = (
+    f'<link rel="manifest" href="{BASE_PATH}manifest.webmanifest">\n'
+    '<meta name="theme-color" content="#0a1124">\n'
+    '<meta name="mobile-web-app-capable" content="yes">\n'
+    '<meta name="apple-mobile-web-app-capable" content="yes">\n'
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
+    '<meta name="apple-mobile-web-app-title" content="AU League">\n'
+    f'<link rel="apple-touch-icon" href="{BASE_PATH}assets/icons/apple-touch-icon.png">\n'
+    f'<link rel="icon" type="image/png" sizes="192x192" href="{BASE_PATH}assets/icons/icon-192.png">\n'
+    f'<link rel="stylesheet" href="{BASE_PATH}assets/app.css?v={APP_VERSION}">\n'
+)
+NAV_CSS = "/* shared app shell: assets/app.css */\n</style>\n" + HEAD_TAGS + "<style>"
+
+# Navigation groups: the same five on the phone bottom tab bar and the
+# desktop top nav. (key, label, href or None, [(page_key, label, href)])
+NAV_GROUPS = [
+    ("home", "Home", "team/", []),
+    ("lineup", "Lineup", "dashboard/#lineup", []),
+    ("league", "League", None, [
+        ("home", "League Hub", ""),
+        ("scoreboard", "Table &amp; Results", "scoreboard/"),
+        ("schedule", "Schedule", "schedule/"),
+        ("replay", "Match Day", "matchday-replay/"),
+        ("playerstats", "Player Stats", "player-stats/"),
+        ("scouting", "Scouting Report", "scouting/"),
+        ("draftboard", "Draft Board", "draftboard/"),
+        ("attendance", "Attendance", "attendance/"),
+        ("rulebook", "Rulebook", "rulebook/"),
+        ("walkthrough", "Match Engine", "walkthrough/"),
+    ]),
+    ("market", "Market", None, [
+        ("sponsorship", "Sponsorship", "sponsorship/"),
+        ("negotiate", "AI Sponsor Rep", "negotiate/"),
+        ("tv", "TV Rights", "tv/"),
+        ("tvrep", "AI TV Rep", "tv-rep/"),
+        ("trade", "Trade Center", "trade/"),
+        ("health", "Health Hub", "health/"),
+        ("budget", "Budget", "budget/"),
+    ]),
+    ("coach", "Coach", "coach/", []),
+]
+
+# original line icons for the tab bar
+_ICONS = {
+    "home": '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    "lineup": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 12h16M12 3v4M12 17v4"/><circle cx="12" cy="12" r="2.5"/>',
+    "league": '<path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/>',
+    "market": '<path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    "coach": '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+}
+
+# the league crest (original design: shield, sash, ball, AU monogram)
+CREST_SVG = (
+    '<svg class="aul-crest" viewBox="0 0 64 72" aria-hidden="true">'
+    '<path d="M32 3 59 11v23c0 18-11 29-27 35C16 63 5 52 5 34V11z" fill="#0f1d3d" stroke="#ffd23f" stroke-width="3.5"/>'
+    '<path d="M9 44 55 24v9L11 52z" fill="#e63946"/>'
+    '<circle cx="32" cy="29" r="11" fill="#fff"/>'
+    '<path d="m32 22.5 6 4.4-2.3 7h-7.4l-2.3-7z" fill="#0f1d3d"/>'
+    '<path d="M32 18v4.5M38 26.9l4.6-1.6M35.7 33.9l2.8 3.9M28.3 33.9l-2.8 3.9M26 26.9l-4.6-1.6" stroke="#0f1d3d" stroke-width="1.6"/>'
+    '<text x="32" y="64" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" '
+    'font-size="11" fill="#ffd23f" letter-spacing="1">AU</text></svg>'
+)
 
 
-# every link (menu + page content, incl. links added later) opens in a new tab
-NEWTAB_JS = r'''<script>/* every link opens in a new tab so students never lose unsaved work */(function(){function f(r){(r||document).querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';if(h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h)||a.hasAttribute('download'))return;a.target='_blank';a.rel='noopener'})}f();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){f()});new MutationObserver(function(){f()}).observe(document.documentElement,{childList:true,subtree:true})})();</script>'''
+def _group_of(active_key):
+    if active_key == "dashboard":
+        return "lineup"
+    if active_key in ("team", "admin"):
+        return "home"
+    for gkey, _label, _href, items in NAV_GROUPS:
+        if gkey == active_key or any(k == active_key for k, _l, _h in items):
+            return gkey
+    return ""
+
+
+def _icon(key):
+    return ('<svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" '
+            f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{_ICONS[key]}</svg>')
+
+
+# Links: in a normal browser tab every link opens a new tab (students never
+# lose unsent work). In the installed app (display-mode standalone, or iOS
+# navigator.standalone) internal links stay in the app window; external
+# links still open a new tab.
+NEWTAB_JS = (
+    "<script>/* links: new tab in the browser, in-app when installed */(function(){"
+    "function sa(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true}catch(e){return false}}"
+    "function internal(a){try{var u=new URL(a.href,location.href);return (u.origin===location.origin&&u.pathname.indexOf('" + BASE_PATH + "')===0)||u.href.indexOf('" + GH_BASE + "/')===0}catch(e){return false}}"
+    "function f(r){var s=sa();(r||document).querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';"
+    "if(h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h)||a.hasAttribute('download'))return;"
+    "if(s&&internal(a)){if(a.target)a.removeAttribute('target');return}a.target='_blank';a.rel='noopener'})}"
+    "f();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){f()});"
+    "new MutationObserver(function(){f()}).observe(document.documentElement,{childList:true,subtree:true})})();</script>"
+)
 
 
 # unsent form entries survive reload/close (PIN fields never stored); cleared after a successful submit
@@ -77,13 +164,53 @@ new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();addEventListener('load',tick)}catch(e){}})();</script>'''
 
 
+
+
 def render_nav(active_key):
-    parts = []
-    for key, label, url in PAGES:
-        cls = ' class="active"' if key == active_key else ""
-        parts.append(f'<a href="{url}" target="_blank" rel="noopener"{cls}>{label}</a>')
-    links = "\n    ".join(parts)
-    return f'''<nav class="sm-nav">
-    <span class="sm-brand">AU SOCCER LEAGUE</span>
-    {links}
-  </nav>''' + NEWTAB_JS + DRAFTS_JS
+    """Shared app header for one page: desktop top nav with groups, phone
+    bottom tab bar, notification bell, account chip, install button, then
+    the shell script (assets/app.js) and the link / form-draft helpers."""
+    B = BASE_PATH
+    cur = _group_of(active_key)
+    top = []
+    for gkey, label, href, items in NAV_GROUPS:
+        on = " is-active" if gkey == cur else ""
+        if href is not None:
+            cur_attr = ' aria-current="page"' if gkey == cur else ""
+            top.append(f'<a class="aul-g{on}" href="{B}{href}"{cur_attr}>{label}</a>')
+        else:
+            links = "".join(
+                f'<a href="{B}{h}"' + (' aria-current="page"' if k == active_key else "") + f'>{l}</a>'
+                for k, l, h in items)
+            top.append(f'<div class="aul-grp{on}"><button type="button" class="aul-g" aria-expanded="false" '
+                       f'aria-controls="aul-m-{gkey}" data-grp="{gkey}">{label}<span class="aul-caret" aria-hidden="true"></span></button>'
+                       f'<div class="aul-menu" id="aul-m-{gkey}" data-title="{label}">{links}</div></div>')
+    tabs = []
+    for gkey, label, href, items in NAV_GROUPS:
+        on = " is-active" if gkey == cur else ""
+        if href is None:
+            tabs.append(f'<button type="button" class="aul-tab{on}" data-sheet="{gkey}" aria-haspopup="dialog">'
+                        f'{_icon(gkey)}<span>{label}</span></button>')
+        else:
+            cur_attr = ' aria-current="page"' if gkey == cur else ""
+            tabs.append(f'<a class="aul-tab{on}" href="{B}{href}"{cur_attr}>{_icon(gkey)}<span>{label}</span></a>')
+    bell = ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" '
+            'stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/>'
+            '<path d="M10 20a2 2 0 0 0 4 0"/></svg>')
+    return (
+        f'<a class="aul-skip" href="#aul-main">Skip to content</a>\n'
+        f'<header class="aul-top" data-active="{active_key}">\n'
+        f'  <a class="aul-brand" href="{B}team/" aria-label="AU Soccer League: My Team">{CREST_SVG}'
+        f'<span class="aul-word">AU SOCCER <b>LEAGUE</b></span></a>\n'
+        f'  <nav class="aul-groups" aria-label="Main">{"".join(top)}</nav>\n'
+        f'  <div class="aul-tools">\n'
+        f'    <button type="button" class="aul-install" hidden>Install app</button>\n'
+        f'    <button type="button" class="aul-bell" aria-label="Notifications" aria-expanded="false" aria-controls="aul-notes">{bell}'
+        f'<span class="aul-badge" hidden>0</span></button>\n'
+        f'    <a class="aul-acct" href="{B}team/">Sign in</a>\n'
+        f'  </div>\n'
+        f'</header>\n'
+        f'<nav class="aul-tabbar" aria-label="App sections">{"".join(tabs)}</nav>\n'
+        f'<span id="aul-main" tabindex="-1"></span>\n'
+        f'<script src="{B}assets/app.js?v={APP_VERSION}"></script>'
+    ) + NEWTAB_JS + DRAFTS_JS

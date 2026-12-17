@@ -463,10 +463,11 @@ h1,h2,h3{{font-family:"Big Shoulders Display",sans-serif;text-transform:uppercas
 
 .layout{{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:220px 1fr;gap:40px;padding:36px clamp(16px,4vw,48px) 100px;align-items:start;}}
 @media (max-width:820px){{.layout{{grid-template-columns:1fr;}}}}
-nav{{position:sticky;top:20px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line);padding-right:16px;}}
-@media (max-width:820px){{nav{{position:static;border-right:none;border-bottom:1px solid var(--line);padding-right:0;padding-bottom:16px;flex-direction:row;flex-wrap:wrap;}}}}
-nav a{{color:var(--muted);text-decoration:none;font-family:"IBM Plex Mono",monospace;font-size:12px;padding:5px 0;}}
-nav a:hover{{color:var(--accent);}}
+.layout>*{{min-width:0;}}
+.layout>nav{{position:sticky;top:20px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line);padding-right:16px;}}
+@media (max-width:820px){{.layout>nav{{position:static;border-right:none;border-bottom:1px solid var(--line);padding-right:0;padding-bottom:16px;flex-direction:row;flex-wrap:wrap;}}}}
+.layout>nav a{{color:var(--muted);text-decoration:none;font-family:"IBM Plex Mono",monospace;font-size:12px;padding:5px 0;}}
+.layout>nav a:hover{{color:var(--accent);}}
 
 section{{margin-bottom:44px;scroll-margin-top:20px;}}
 section h2{{font-size:24px;border-bottom:2px solid var(--ink);padding-bottom:6px;margin:0 0 14px;}}

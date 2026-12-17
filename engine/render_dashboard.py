@@ -356,7 +356,7 @@ footer{{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 60px;color
     <p class="sub-msg" id="db-msg"></p>
   </div>
 
-  <div class="sub-card">
+  <div class="sub-card" id="lineup">
     <h2>Weekly Lineup</h2>
     <p class="sub-sub">{round_label} &middot; submit every round before the deadline -- resubmitting before the deadline replaces your earlier answer. Requires a drafted roster.</p>
     <div class="sub-grid">
