@@ -1,4 +1,4 @@
-# SPM261 Soccer League: Spring 2027 setup
+# AU Soccer League: Spring 2027 setup
 
 This repo is a clean copy of the Fall 2026 league (spm261.01_simul). It has no fall student data.
 It has 15 placeholder teams, a fresh player pool, a 15-team schedule, and the phase set to pre-draft.

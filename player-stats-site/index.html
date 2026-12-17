@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Player Stats &middot; SPM261 Soccer League</title>
+<title>Player Stats &middot; AU Soccer League</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 :root{--paper:#eef2ea;--ink:#16201a;--muted:#5b6b5e;--line:#d6decd;--navy:#223a5e;--surface:#f7f9f4;--accent:#b23a2c;--shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px -16px rgba(0,0,0,.25);}
@@ -49,7 +49,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 40px;color:
 </style></head>
 <body>
 <nav class="sm-nav">
-    <span class="sm-brand">SPM261 SOCCER LEAGUE</span>
+    <span class="sm-brand">AU SOCCER LEAGUE</span>
     <a href="https://au-sm.github.io/spm261-spring27/" target="_blank" rel="noopener">Home</a>
     <a href="https://au-sm.github.io/spm261-spring27/dashboard/" target="_blank" rel="noopener">Dashboard</a>
     <a href="https://au-sm.github.io/spm261-spring27/coach/" target="_blank" rel="noopener">AI Coach</a>
@@ -84,7 +84,7 @@ var pend;function tick(){clearTimeout(pend);pend=setTimeout(restore,120)}
 new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes'&&m.target.classList&&m.target.classList.contains('ok')&&m.target.classList.contains('sub-msg'))sent(m.target)});tick()}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();addEventListener('load',tick)}catch(e){}})();</script>
 <div class="masthead"><div class="masthead-inner"><h1>Player Stats</h1>
-<p>SPM261 Soccer League &middot; updated automatically after every simulated round</p></div></div>
+<p>AU Soccer League &middot; updated automatically after every simulated round</p></div></div>
 <div class="wrap">
 <span class="status">Season not started &mdash; every player at zero until Round 1 is simulated</span>
 <h2>Leaderboards</h2>

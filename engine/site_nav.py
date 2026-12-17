@@ -84,6 +84,6 @@ def render_nav(active_key):
         parts.append(f'<a href="{url}" target="_blank" rel="noopener"{cls}>{label}</a>')
     links = "\n    ".join(parts)
     return f'''<nav class="sm-nav">
-    <span class="sm-brand">SPM261 SOCCER LEAGUE</span>
+    <span class="sm-brand">AU SOCCER LEAGUE</span>
     {links}
   </nav>''' + NEWTAB_JS + DRAFTS_JS

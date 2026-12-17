@@ -1,7 +1,7 @@
 /**
- * SPM261 Soccer League -- submission backend.
+ * AU Soccer League -- submission backend.
  *
- * Bound to the "SPM261 Soccer League — Submissions" Google Sheet.
+ * Bound to the "AU Soccer League — Submissions" Google Sheet.
  * Paste this into that Sheet's Extensions > Apps Script, then Deploy >
  * New deployment > Web app (Execute as: Me, Who has access: Anyone),
  * and send the resulting /exec URL back so it can be wired into
@@ -514,7 +514,7 @@ function coachCallModel_(system, contents) {
 // answered, or the exact error if none did. Nothing is written to the Sheet.
 function testCoachKey() {
   var r = coachCallModel_("You are a test. Reply with one short sentence.",
-                          [{ role: "user", parts: [{ text: "Say hello to the SPM261 league." }] }]);
+                          [{ role: "user", parts: [{ text: "Say hello to the AU Soccer League." }] }]);
   Logger.log(r.ok ? "OK via " + r.model + ": " + r.text : "FAILED (" + r.reason + "): " + (r.detail || "GEMINI_API_KEY not set"));
 }
 

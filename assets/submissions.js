@@ -1,4 +1,4 @@
-// SPM261 Soccer League -- shared submission frontend, mounted directly
+// AU Soccer League -- shared submission frontend, mounted directly
 // on Dashboard (Rename Team / Draft Board / Weekly Lineup), Sponsorship
 // Marketplace (Sponsorship Deal), and TV Rights Marketplace (Local TV
 // Deal) -- there is no separate Submit page anymore. Talks to backend.gs
