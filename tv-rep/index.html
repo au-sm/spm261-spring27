@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI TV Rep</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --paper:#eef2ea; --ink:#16201a; --muted:#5b6b5e; --line:#d6decd;
+  --surface:#f7f9f4; --rep:#8a3b12; --rep-soft:#f6e6da; --bad:#b4472f; --good:#2f7a4f;
+  --accent:#b8811f;
+  --shadow: 0 1px 2px rgba(22,32,26,.06), 0 4px 14px rgba(22,32,26,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#111611; --ink:#e7ece1; --muted:#93a091; --line:#2a352a;
+    --surface:#171d17; --rep:#e0915e; --rep-soft:#2e2118; --bad:#e07a5c; --good:#4fae76;
+    --accent:#d9a44a;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 18px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+    --paper:#111611; --ink:#e7ece1; --muted:#93a091; --line:#2a352a;
+    --surface:#171d17; --rep:#e0915e; --rep-soft:#2e2118; --bad:#e07a5c; --good:#4fae76;
+    --accent:#d9a44a;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 18px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Source Serif 4",Georgia,serif;line-height:1.5;}
+h1,h2,h3{font-family:"Big Shoulders Display",sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0;}
+.masthead{background:var(--rep);color:#fff;padding:28px clamp(16px,4vw,48px);}
+.masthead-inner{max-width:860px;margin:0 auto;}
+.masthead h1{font-size:clamp(26px,4vw,38px);font-weight:800;}
+.masthead p{font-family:"IBM Plex Mono",monospace;font-size:12.5px;opacity:.9;margin:6px 0 0;}
+.wrap{max-width:860px;margin:0 auto;padding:24px clamp(16px,4vw,48px) 60px;}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:16px;}
+.card h2{font-size:20px;margin-bottom:8px;}
+label{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 4px;}
+select,input,textarea{width:100%;padding:9px 10px;font-size:16px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink);font-family:inherit;}
+.row{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:end;}
+.row2{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;}
+@media (max-width:600px){ .row,.row2{grid-template-columns:1fr;} }
+button{background:var(--rep);color:#fff;border:0;border-radius:4px;padding:10px 18px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;}
+button.ghost{background:transparent;color:var(--rep);border:1.5px solid var(--rep);}
+button.sign{background:var(--good);}
+button:disabled{opacity:.5;cursor:not-allowed;}
+.msg{margin-top:10px;font-size:14px;} .msg.err{color:var(--bad);} .msg.ok{color:var(--good);font-weight:600;}
+.rules{margin:0;padding-left:20px;font-size:15px;} .rules li{margin:3px 0;}
+.snap{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;}
+.snap div{border-left:4px solid var(--rep);padding:4px 10px;}
+.snap b{display:block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:500;}
+.snap span{font-size:17px;font-weight:600;}
+.filled{font-size:14px;color:var(--muted);margin-top:10px;}
+.flavor{font-style:italic;color:var(--muted);font-size:14px;margin:8px 0 0;}
+.chat{display:flex;flex-direction:column;gap:12px;min-height:120px;max-height:56vh;overflow-y:auto;padding:4px 2px 8px;}
+.bubble{max-width:86%;padding:10px 14px;border-radius:14px;font-size:15.5px;overflow-wrap:anywhere;white-space:pre-wrap;}
+.bubble.rep{align-self:flex-start;background:var(--rep-soft);border-bottom-left-radius:4px;}
+.bubble.rep::before{content:attr(data-who);display:block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--rep);margin-bottom:3px;font-weight:600;}
+.bubble.owner{align-self:flex-end;background:var(--rep);color:#fff;border-bottom-right-radius:4px;}
+.bubble.wait{color:var(--muted);font-style:italic;}
+.offerbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:10px;padding-top:12px;}
+.offerbar .now{font-size:16px;} .offerbar .now b{font-size:19px;}
+.composer{display:grid;gap:10px;margin-top:12px;}
+.composer textarea{resize:vertical;min-height:70px;}
+.fine{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);margin-top:10px;}
+[hidden]{display:none !important;}
+footer{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:var(--muted);font-size:12px;font-family:"IBM Plex Mono",monospace;}
+
+/* explicit overrides throughout -- some host pages already style bare
+   nav{} / nav a{} for their own in-page section nav, so .sm-nav can't
+   rely on defaults not leaking in from those lower-specificity rules */
+.sm-nav{position:sticky;top:0;z-index:100;background:var(--ink);display:flex;flex-direction:row;
+  align-items:center;flex-wrap:wrap;gap:clamp(10px,2vw,28px);padding:10px clamp(14px,4vw,32px);
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px;
+  border:none;box-shadow:0 2px 8px rgba(0,0,0,.18);}
+.sm-nav .sm-brand{color:var(--paper);font-weight:600;letter-spacing:.04em;margin-right:auto;white-space:nowrap;}
+.sm-nav a{color:color-mix(in srgb, var(--paper) 65%, transparent);text-decoration:none;letter-spacing:.02em;
+  padding:3px 0;border-bottom:2px solid transparent;white-space:nowrap;font-size:12.5px;}
+.sm-nav a:hover{color:var(--paper);}
+.sm-nav a.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+</style>
+</head>
+<body>
+<nav class="sm-nav">
+    <span class="sm-brand">SPM261 SOCCER LEAGUE</span>
+    <a href="https://au-sm.github.io/spm261-spring27/" target="_blank" rel="noopener">Home</a>
+    <a href="https://au-sm.github.io/spm261-spring27/dashboard/" target="_blank" rel="noopener">Dashboard</a>
+    <a href="https://au-sm.github.io/spm261-spring27/coach/" target="_blank" rel="noopener">AI Coach</a>
+    <a href="https://au-sm.github.io/spm261-spring27/negotiate/" target="_blank" rel="noopener">AI Sponsor Rep</a>
+    <a href="https://au-sm.github.io/spm261-spring27/tv-rep/" target="_blank" rel="noopener" class="active">AI TV Rep</a>
+    <a href="https://au-sm.github.io/spm261-spring27/draftboard/" target="_blank" rel="noopener">Draft Board</a>
+    <a href="https://au-sm.github.io/spm261-spring27/scoreboard/" target="_blank" rel="noopener">Scoreboard</a>
+    <a href="https://au-sm.github.io/spm261-spring27/schedule/" target="_blank" rel="noopener">Schedule</a>
+    <a href="https://au-sm.github.io/spm261-spring27/scouting/" target="_blank" rel="noopener">Scouting Report</a>
+    <a href="https://au-sm.github.io/spm261-spring27/player-stats/" target="_blank" rel="noopener">Player Stats</a>
+    <a href="https://au-sm.github.io/spm261-spring27/budget/" target="_blank" rel="noopener">Budget Dashboard</a>
+    <a href="https://au-sm.github.io/spm261-spring27/health/" target="_blank" rel="noopener">Player Health Hub</a>
+    <a href="https://au-sm.github.io/spm261-spring27/rulebook/" target="_blank" rel="noopener">Rulebook</a>
+    <a href="https://au-sm.github.io/spm261-spring27/sponsorship/" target="_blank" rel="noopener">Sponsorship Marketplace</a>
+    <a href="https://au-sm.github.io/spm261-spring27/trade/" target="_blank" rel="noopener">Trade Center</a>
+    <a href="https://au-sm.github.io/spm261-spring27/tv/" target="_blank" rel="noopener">TV Rights Marketplace</a>
+    <a href="https://au-sm.github.io/spm261-spring27/attendance/" target="_blank" rel="noopener">Attendance &amp; Ticket Sales</a>
+    <a href="https://au-sm.github.io/spm261-spring27/walkthrough/" target="_blank" rel="noopener">Match Engine Walkthrough</a>
+    <a href="https://au-sm.github.io/spm261-spring27/matchday-replay/" target="_blank" rel="noopener">Matchday Replay</a>
+  </nav><script>/* every link opens in a new tab so students never lose unsaved work */(function(){function f(r){(r||document).querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';if(h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h)||a.hasAttribute('download'))return;a.target='_blank';a.rel='noopener'})}f();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){f()});new MutationObserver(function(){f()}).observe(document.documentElement,{childList:true,subtree:true})})();</script><script>/* form drafts: unsent entries survive reload/close (PINs are never stored) */(function(){try{var K='spm-draft:'+location.pathname,W=7*864e5,S={},touched=new WeakSet(),t0=Date.now(),restoring=false;try{S=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}if(S._t&&Date.now()-S._t>W)S={};delete S._t;
+function ok(el){var ty=(el.type||'').toLowerCase();if(/^(password|hidden|file|submit|button|reset|image)$/.test(ty))return false;if(/pin|password/i.test((el.id||'')+' '+(el.name||'')+' '+(el.className||'')))return false;return true}
+function key(el){if(el.id)return '#'+el.id;var p=el.parentElement;while(p&&!p.id)p=p.parentElement;var root=p||document.body,tag=el.tagName.toLowerCase(),sel=tag+(el.name?'[name="'+el.name+'"]':'')+(el.className?'.'+String(el.className).trim().split(/\s+/)[0]:''),list=[].slice.call(root.querySelectorAll(sel));return (p?'#'+p.id:'body')+'>'+sel+'@'+list.indexOf(el)}
+function get(el){return el.type==='checkbox'||el.type==='radio'?(el.checked?'1':'0'):el.value}
+function save(){var o={_t:Date.now()},n=0;for(var k in S){o[k]=S[k];n++}try{if(n)localStorage.setItem(K,JSON.stringify(o));else localStorage.removeItem(K)}catch(e){}}
+var tm;function later(){clearTimeout(tm);tm=setTimeout(save,300)}
+document.addEventListener('input',rec,true);document.addEventListener('change',rec,true);
+function rec(e){var el=e.target;if(restoring||!el||!/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)||!ok(el))return;touched.add(el);S[key(el)]=get(el);later()}
+var shown=false;function restore(){if(Date.now()-t0>20000)return;[].slice.call(document.querySelectorAll('input,select,textarea')).forEach(function(el){if(!ok(el)||touched.has(el))return;var k=key(el);if(!(k in S))return;var v=S[k];if(get(el)===v)return;if(el.tagName==='SELECT'&&![].some.call(el.options,function(o){return o.value===v}))return;if(el.type==='checkbox'||el.type==='radio')el.checked=v==='1';else el.value=v;restoring=true;try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}finally{restoring=false}if(!shown){shown=true;note()}})}
+function note(){if(!document.body){return setTimeout(note,200)}var d=document.createElement('div');d.textContent='Your unsent entries were restored.';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:9px 16px;border-radius:8px;font:14px system-ui,sans-serif;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,.25)';document.body.appendChild(d);setTimeout(function(){d.remove()},4500)}
+function sent(m){var box=m.closest('form,.sub-card,section,article')||document.body;[].slice.call(box.querySelectorAll('input,select,textarea')).forEach(function(el){delete S[key(el)]});save()}
+var pend;function tick(){clearTimeout(pend);pend=setTimeout(restore,120)}
+new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes'&&m.target.classList&&m.target.classList.contains('ok')&&m.target.classList.contains('sub-msg'))sent(m.target)});tick()}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();addEventListener('load',tick)}catch(e){}})();</script>
+<header class="masthead"><div class="masthead-inner">
+  <h1>AI TV Rep</h1>
+  <p>SPM261 Soccer League &middot; national TV is automatic, local TV you negotiate one-on-one &middot; one deal per team</p>
+</div></header>
+<div class="wrap">
+  <div class="card">
+    <h2>How it works</h2>
+    <ul class="rules">
+      <li>Your market tier sets the rep's opening offer: a yearly rate and a performance clause. You can sign it straight away, which is guaranteed and risk-free.</li>
+      <li>Or negotiate. Every offer you make needs a pitch: why should the network pay more for <i>your</i> club? Real numbers from your season (standings, attendance, star power) persuade the rep; vague claims don't.</li>
+      <li>How far the network will go depends on your <b>Negotiating Leverage</b> (Rulebook Section 11). A weak hand can end <b>below</b> the opening offer once you start negotiating.</li>
+      <li>You get 6 offers, then the rep makes a final offer. Asking far more than the network will ever pay counts as a strike. After 3 strikes the rep walks away until tomorrow.</li>
+      <li>A looser performance clause is a separate ask. One step looser than your opening clause needs leverage 20+, two steps 50+, and strict to no clause 80+. Asking never costs you revenue.</li>
+      <li>You sign once, and the deal is final. AI-negotiated deals earn no commission. Every conversation is saved for your instructor.</li>
+      <li>National TV has nothing to negotiate. National and local TV money post to your budget together on <b>TV Revenue Day</b>, after your instructor closes negotiations. No signed deal by then means your base rate and base clause.</li>
+    </ul>
+  </div>
+
+  <div class="card" id="tr-signin">
+    <div class="row">
+      <div><label for="tr-team">Team</label><select id="tr-team"></select></div>
+      <div><label for="tr-pin">Team PIN</label><input id="tr-pin" type="password" inputmode="numeric" autocomplete="off"></div>
+      <button id="tr-signin-btn" type="button">Sign in</button>
+    </div>
+    <div class="msg" id="tr-signin-msg"></div>
+  </div>
+
+  <div id="tr-desk" hidden>
+    <div class="card">
+      <div class="snap">
+        <div><b>Team</b><span id="tr-s-name"></span></div>
+        <div><b>Position</b><span id="tr-s-pos"></span></div>
+        <div><b>Leverage</b><span id="tr-s-lev"></span></div>
+        <div><b>Market tier</b><span id="tr-s-tier"></span></div>
+        <div><b>Local TV Deal</b><span id="tr-s-deal"></span></div>
+      </div>
+      <div class="msg" id="tr-done"></div>
+    </div>
+
+    <div class="card">
+      <h2>Your TV deal has two parts</h2>
+      <div class="snap">
+        <div><b>National TV &middot; automatic</b><span>$800,000 base</span></div>
+        <div><b>Local TV &middot; you negotiate</b><span>Set with the rep below</span></div>
+      </div>
+      <p class="filled">National TV has nothing to negotiate. Every team gets the base. The top 3 teams in the standings on TV Revenue Day add $1,000,000, $600,000, $300,000, and the 3 teams with the highest starting-XI Star Power add $500,000. National and local money post to your budget together.</p>
+    </div>
+
+    <div class="card" id="tr-pick">
+      <h2>Regional Sports Network</h2>
+      <button id="tr-start" type="button">Meet the rep</button>
+      <div class="msg" id="tr-pick-msg"></div>
+    </div>
+
+    <div class="card" id="tr-table" hidden>
+      <h2>Regional Sports Network &middot; Local TV</h2>
+      <div class="chat" id="tr-chat" aria-live="polite"></div>
+      <div class="offerbar">
+        <div class="now">On the table: <b id="tr-offer"></b> &middot; <span id="tr-clause"></span> clause &middot; <span id="tr-left"></span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="sign" id="tr-accept" type="button">Sign this deal</button>
+          <button class="ghost" id="tr-leave" type="button">Leave the table</button>
+        </div>
+      </div>
+      <div class="composer" id="tr-composer">
+        <div class="row2">
+          <div><label for="tr-ask">Your ask (rate per season, $)</label><input id="tr-ask" type="number" min="0" step="10000" placeholder="e.g. 1050000"></div>
+          <div><label for="tr-clause-ask">Clause request</label>
+            <select id="tr-clause-ask"><option value="keep">Keep the current clause</option></select></div>
+          <button id="tr-send" type="button">Make offer</button>
+        </div>
+        <div><label for="tr-pitch">Your pitch</label><textarea id="tr-pitch" maxlength="800" placeholder="Why should the network pay that? Use your real numbers."></textarea></div>
+      </div>
+      <div class="msg" id="tr-msg"></div>
+      <div class="fine">The rep's offers come from the league's deal rules, not from the AI's mood. The AI only does the talking.</div>
+    </div>
+  </div>
+</div>
+<footer>SPM261 Soccer League &middot; AI TV Rep &mdash; the manual Local TV form stays on the TV Rights page as a backup</footer>
+<script>const TR_TEAMS = [{"id": "0", "name": "Team 1", "owner": "Owner 1"}, {"id": "1", "name": "Team 2", "owner": "Owner 2"}, {"id": "2", "name": "Team 3", "owner": "Owner 3"}, {"id": "3", "name": "Team 4", "owner": "Owner 4"}, {"id": "4", "name": "Team 5", "owner": "Owner 5"}, {"id": "5", "name": "Team 6", "owner": "Owner 6"}, {"id": "6", "name": "Team 7", "owner": "Owner 7"}, {"id": "7", "name": "Team 8", "owner": "Owner 8"}, {"id": "8", "name": "Team 9", "owner": "Owner 9"}, {"id": "9", "name": "Team 10", "owner": "Owner 10"}, {"id": "10", "name": "Team 11", "owner": "Owner 11"}, {"id": "11", "name": "Team 12", "owner": "Owner 12"}, {"id": "12", "name": "Team 13", "owner": "Owner 13"}, {"id": "13", "name": "Team 14", "owner": "Owner 14"}, {"id": "14", "name": "Team 15", "owner": "Owner 15"}];</script>
+<script src="../assets/config.js"></script>
+<script src="../assets/tvrep.js"></script>
+</body>
+</html>

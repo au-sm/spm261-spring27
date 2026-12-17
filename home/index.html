@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPM261 Soccer League</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --paper:#eef2ea; --ink:#16201a; --muted:#5b6b5e; --line:#d6decd;
+  --accent:#b8811f; --accent-ink:#3a2a08; --pitch:#2f5233; --pitch-ink:#eef2ea;
+  --navy:#223a5e; --navy-ink:#eef2ea; --surface:#f7f9f4;
+  --shadow: 0 1px 2px rgba(22,32,26,.06), 0 4px 14px rgba(22,32,26,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#111611; --ink:#e7ece1; --muted:#93a091; --line:#2a352a;
+    --accent:#d9a44a; --accent-ink:#1c1404; --pitch:#4c7a52; --pitch-ink:#0d130e;
+    --navy:#4a6693; --navy-ink:#0d130e; --surface:#171d17;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 18px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#111611; --ink:#e7ece1; --muted:#93a091; --line:#2a352a;
+  --accent:#d9a44a; --accent-ink:#1c1404; --pitch:#4c7a52; --pitch-ink:#0d130e;
+  --navy:#4a6693; --navy-ink:#0d130e; --surface:#171d17;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 18px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Source Serif 4",Georgia,serif;line-height:1.6;}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;}
+
+.hero{background:var(--pitch);color:var(--pitch-ink);padding:clamp(48px,10vw,88px) clamp(16px,4vw,48px) clamp(40px,8vw,64px);}
+.hero-inner{max-width:900px;margin:0 auto;text-align:center;}
+.phase-pill{display:inline-block;background:var(--accent);color:var(--accent-ink);font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;letter-spacing:.08em;padding:5px 12px;border-radius:2px;margin-bottom:18px;}
+.hero h1{font-family:"Big Shoulders Display",sans-serif;text-transform:uppercase;letter-spacing:.02em;text-wrap:balance;font-size:clamp(36px,7vw,64px);font-weight:800;margin:0 0 10px;}
+.hero p.tagline{font-family:"IBM Plex Mono",monospace;font-size:14px;opacity:.85;letter-spacing:.02em;margin:0 0 30px;}
+
+.stat-row{display:flex;justify-content:center;gap:clamp(18px,4vw,44px);flex-wrap:wrap;}
+.stat{text-align:left;}
+.stat .num{display:block;font-family:"Big Shoulders Display",sans-serif;font-size:clamp(22px,3.4vw,30px);font-weight:800;font-variant-numeric:tabular-nums;}
+.stat .label{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;}
+
+.wrap{max-width:1080px;margin:0 auto;padding:clamp(32px,6vw,56px) clamp(16px,4vw,48px) 40px;}
+.section-label{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 16px;}
+
+.page-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;}
+.page-card{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:4px;
+  box-shadow:var(--shadow);padding:22px clamp(18px,2.4vw,26px);text-decoration:none;color:var(--ink);
+  transition:transform .12s ease, border-color .12s ease;}
+.page-card:hover{transform:translateY(-2px);border-color:var(--accent);}
+.page-card h3{font-family:"Big Shoulders Display",sans-serif;text-transform:uppercase;letter-spacing:.01em;font-size:20px;margin:0;}
+.page-card p{margin:0;font-size:14.5px;color:var(--muted);flex:1;}
+.page-card-go{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.04em;color:var(--accent);font-weight:600;}
+
+footer{max-width:1080px;margin:0 auto;padding:20px clamp(16px,4vw,48px) 56px;color:var(--muted);font-size:12.5px;font-family:"IBM Plex Mono",monospace;}
+
+/* explicit overrides throughout -- some host pages already style bare
+   nav{} / nav a{} for their own in-page section nav, so .sm-nav can't
+   rely on defaults not leaking in from those lower-specificity rules */
+.sm-nav{position:sticky;top:0;z-index:100;background:var(--ink);display:flex;flex-direction:row;
+  align-items:center;flex-wrap:wrap;gap:clamp(10px,2vw,28px);padding:10px clamp(14px,4vw,32px);
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px;
+  border:none;box-shadow:0 2px 8px rgba(0,0,0,.18);}
+.sm-nav .sm-brand{color:var(--paper);font-weight:600;letter-spacing:.04em;margin-right:auto;white-space:nowrap;}
+.sm-nav a{color:color-mix(in srgb, var(--paper) 65%, transparent);text-decoration:none;letter-spacing:.02em;
+  padding:3px 0;border-bottom:2px solid transparent;white-space:nowrap;font-size:12.5px;}
+.sm-nav a:hover{color:var(--paper);}
+.sm-nav a.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+</style>
+</head>
+<body>
+<nav class="sm-nav">
+    <span class="sm-brand">SPM261 SOCCER LEAGUE</span>
+    <a href="https://au-sm.github.io/spm261-spring27/" target="_blank" rel="noopener" class="active">Home</a>
+    <a href="https://au-sm.github.io/spm261-spring27/dashboard/" target="_blank" rel="noopener">Dashboard</a>
+    <a href="https://au-sm.github.io/spm261-spring27/coach/" target="_blank" rel="noopener">AI Coach</a>
+    <a href="https://au-sm.github.io/spm261-spring27/negotiate/" target="_blank" rel="noopener">AI Sponsor Rep</a>
+    <a href="https://au-sm.github.io/spm261-spring27/tv-rep/" target="_blank" rel="noopener">AI TV Rep</a>
+    <a href="https://au-sm.github.io/spm261-spring27/draftboard/" target="_blank" rel="noopener">Draft Board</a>
+    <a href="https://au-sm.github.io/spm261-spring27/scoreboard/" target="_blank" rel="noopener">Scoreboard</a>
+    <a href="https://au-sm.github.io/spm261-spring27/schedule/" target="_blank" rel="noopener">Schedule</a>
+    <a href="https://au-sm.github.io/spm261-spring27/scouting/" target="_blank" rel="noopener">Scouting Report</a>
+    <a href="https://au-sm.github.io/spm261-spring27/player-stats/" target="_blank" rel="noopener">Player Stats</a>
+    <a href="https://au-sm.github.io/spm261-spring27/budget/" target="_blank" rel="noopener">Budget Dashboard</a>
+    <a href="https://au-sm.github.io/spm261-spring27/health/" target="_blank" rel="noopener">Player Health Hub</a>
+    <a href="https://au-sm.github.io/spm261-spring27/rulebook/" target="_blank" rel="noopener">Rulebook</a>
+    <a href="https://au-sm.github.io/spm261-spring27/sponsorship/" target="_blank" rel="noopener">Sponsorship Marketplace</a>
+    <a href="https://au-sm.github.io/spm261-spring27/trade/" target="_blank" rel="noopener">Trade Center</a>
+    <a href="https://au-sm.github.io/spm261-spring27/tv/" target="_blank" rel="noopener">TV Rights Marketplace</a>
+    <a href="https://au-sm.github.io/spm261-spring27/attendance/" target="_blank" rel="noopener">Attendance &amp; Ticket Sales</a>
+    <a href="https://au-sm.github.io/spm261-spring27/walkthrough/" target="_blank" rel="noopener">Match Engine Walkthrough</a>
+    <a href="https://au-sm.github.io/spm261-spring27/matchday-replay/" target="_blank" rel="noopener">Matchday Replay</a>
+  </nav><script>/* every link opens in a new tab so students never lose unsaved work */(function(){function f(r){(r||document).querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';if(h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h)||a.hasAttribute('download'))return;a.target='_blank';a.rel='noopener'})}f();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){f()});new MutationObserver(function(){f()}).observe(document.documentElement,{childList:true,subtree:true})})();</script><script>/* form drafts: unsent entries survive reload/close (PINs are never stored) */(function(){try{var K='spm-draft:'+location.pathname,W=7*864e5,S={},touched=new WeakSet(),t0=Date.now(),restoring=false;try{S=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}if(S._t&&Date.now()-S._t>W)S={};delete S._t;
+function ok(el){var ty=(el.type||'').toLowerCase();if(/^(password|hidden|file|submit|button|reset|image)$/.test(ty))return false;if(/pin|password/i.test((el.id||'')+' '+(el.name||'')+' '+(el.className||'')))return false;return true}
+function key(el){if(el.id)return '#'+el.id;var p=el.parentElement;while(p&&!p.id)p=p.parentElement;var root=p||document.body,tag=el.tagName.toLowerCase(),sel=tag+(el.name?'[name="'+el.name+'"]':'')+(el.className?'.'+String(el.className).trim().split(/\s+/)[0]:''),list=[].slice.call(root.querySelectorAll(sel));return (p?'#'+p.id:'body')+'>'+sel+'@'+list.indexOf(el)}
+function get(el){return el.type==='checkbox'||el.type==='radio'?(el.checked?'1':'0'):el.value}
+function save(){var o={_t:Date.now()},n=0;for(var k in S){o[k]=S[k];n++}try{if(n)localStorage.setItem(K,JSON.stringify(o));else localStorage.removeItem(K)}catch(e){}}
+var tm;function later(){clearTimeout(tm);tm=setTimeout(save,300)}
+document.addEventListener('input',rec,true);document.addEventListener('change',rec,true);
+function rec(e){var el=e.target;if(restoring||!el||!/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)||!ok(el))return;touched.add(el);S[key(el)]=get(el);later()}
+var shown=false;function restore(){if(Date.now()-t0>20000)return;[].slice.call(document.querySelectorAll('input,select,textarea')).forEach(function(el){if(!ok(el)||touched.has(el))return;var k=key(el);if(!(k in S))return;var v=S[k];if(get(el)===v)return;if(el.tagName==='SELECT'&&![].some.call(el.options,function(o){return o.value===v}))return;if(el.type==='checkbox'||el.type==='radio')el.checked=v==='1';else el.value=v;restoring=true;try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}finally{restoring=false}if(!shown){shown=true;note()}})}
+function note(){if(!document.body){return setTimeout(note,200)}var d=document.createElement('div');d.textContent='Your unsent entries were restored.';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:9px 16px;border-radius:8px;font:14px system-ui,sans-serif;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,.25)';document.body.appendChild(d);setTimeout(function(){d.remove()},4500)}
+function sent(m){var box=m.closest('form,.sub-card,section,article')||document.body;[].slice.call(box.querySelectorAll('input,select,textarea')).forEach(function(el){delete S[key(el)]});save()}
+var pend;function tick(){clearTimeout(pend);pend=setTimeout(restore,120)}
+new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes'&&m.target.classList&&m.target.classList.contains('ok')&&m.target.classList.contains('sub-msg'))sent(m.target)});tick()}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();addEventListener('load',tick)}catch(e){}})();</script>
+<div class="hero">
+  <div class="hero-inner">
+    <span class="phase-pill">PRE-DRAFT</span>
+    <h1>SPM261 Soccer League</h1>
+    <p class="tagline">Spring 2027 &middot; Arcadia University &mdash; School of Global Business, Sport Management</p>
+    <div class="stat-row">
+      <div class="stat"><span class="num">15</span><span class="label">Teams</span></div>
+      <div class="stat"><span class="num">2026-10-06</span><span class="label">Draft Day</span></div>
+      <div class="stat"><span class="num">$18,000,000</span><span class="label">Salary Cap</span></div>
+      <div class="stat"><span class="num">2026-11-10</span><span class="label">Season Ends</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <p class="section-label">The Site</p>
+  <div class="page-grid">
+    <a class="page-card" href="https://au-sm.github.io/spm261-spring27/dashboard/" target="_blank" rel="noopener">
+      <h3>Dashboard</h3>
+      <p>Standings, rosters, salary caps, this week's Player Condition report, and every real submission tool — rename your team, submit your Draft Board, and turn in your weekly lineup.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/coach/" target="_blank" rel="noopener">
+      <h3>AI Coach</h3>
+      <p>Your front-office advisor. Sign in with your team PIN and ask how your team is performing, what is behind your results, or how to approach your next opponent. It knows your team's numbers and the rulebook, lays out your options, and leaves the final call to you.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/negotiate/" target="_blank" rel="noopener">
+      <h3>AI Sponsor Rep</h3>
+      <p>Negotiate your sponsorship deals one-on-one with an AI brand rep. Make your ask, back it with your real numbers, and sign the deal when you're happy. Deals save to the league live.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/tv-rep/" target="_blank" rel="noopener">
+      <h3>AI TV Rep</h3>
+      <p>Negotiate your Local TV Deal one-on-one with an AI network rep. One deal per team. National and local TV money pay out together on TV Revenue Day.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/draftboard/" target="_blank" rel="noopener">
+      <h3>Draft Board</h3>
+      <p>The full undrafted player pool — search, filter, and sort all 399 players before you rank your own board.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/scoreboard/" target="_blank" rel="noopener">
+      <h3>Scoreboard</h3>
+      <p>Every game outcome — final scores, goal scorers, the league table with recent form, and results for every round. Updates itself after each round.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/schedule/" target="_blank" rel="noopener">
+      <h3>Schedule</h3>
+      <p>Every round's fixtures and date in one place — see what's already final and what's still coming up.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/scouting/" target="_blank" rel="noopener">
+      <h3>Scouting Report</h3>
+      <p>Every team's roster-based Attack/Defense profile, plus their formation and strategy history once they've played — the real inputs for your weekly call.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/budget/" target="_blank" rel="noopener">
+      <h3>Budget Dashboard</h3>
+      <p>Draft money left, and cash on hand from ticket, sponsorship, and TV revenue — one team's whole financial picture.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/health/" target="_blank" rel="noopener">
+      <h3>Player Health Hub</h3>
+      <p>Pay for treatment from your team's cash: speed up an injured player's return or lift a player's condition for the next round. Opens for Round 3; up to 4 treatments per round.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/rulebook/" target="_blank" rel="noopener">
+      <h3>Rulebook</h3>
+      <p>Every rule, every formula, every point your grade is built from — start here if you're new.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/sponsorship/" target="_blank" rel="noopener">
+      <h3>Sponsorship Marketplace</h3>
+      <p>Open brand slots, live deal status, a negotiation simulator, and the real form to sign your sponsor.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/trade/" target="_blank" rel="noopener">
+      <h3>Trade Center</h3>
+      <p>Propose a trade, respond to one sent to you, and see the full trade log -- real roster swaps, real cap checks, real cash considerations.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/tv/" target="_blank" rel="noopener">
+      <h3>TV Rights Marketplace</h3>
+      <p>Your market tier, how national and local TV money work, a practice simulator, and the backup Local TV form. Negotiate the real deal on the AI TV Rep page.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/attendance/" target="_blank" rel="noopener">
+      <h3>Attendance &amp; Ticket Sales</h3>
+      <p>Ticket revenue by team, the attendance formula explained, and a pricing simulator for your next home match.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/walkthrough/" target="_blank" rel="noopener">
+      <h3>Match Engine Walkthrough</h3>
+      <p>Drag the sliders, hit Kickoff — see exactly how a lineup, formation, and strategy turn into a final score.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a><a class="page-card" href="https://au-sm.github.io/spm261-spring27/matchday-replay/" target="_blank" rel="noopener">
+      <h3>Matchday Replay</h3>
+      <p>A 90-minute match compressed into a 30-second animated replay — real formation shape, real goal minutes, real final score.</p>
+      <span class="page-card-go">Open &rarr;</span>
+    </a>
+  </div>
+</div>
+
+<footer>You are not a player &mdash; you are the owner and general manager of a professional soccer club. Every number on this site traces back to a decision you made, in writing.</footer>
+</body>
+</html>

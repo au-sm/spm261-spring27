@@ -1,0 +1,92 @@
+{
+  "league_name": "SPM261 Soccer League",
+  "season_label": "Spring 2027",
+  "phase": "pre-draft",
+  "current_round": 0,
+  "season_seed": 20270101,
+  "n_teams": 15,
+  "roster_size": 18,
+  "starting_budget": 15000000,
+  "salary_cap": 18000000,
+  "sponsorship_categories_required": 6,
+  "playoff_teams": 6,
+  "champion_team_id": null,
+  "teams": [
+    {
+      "team_id": 0,
+      "name": "Team 1",
+      "owner": "Owner 1"
+    },
+    {
+      "team_id": 1,
+      "name": "Team 2",
+      "owner": "Owner 2"
+    },
+    {
+      "team_id": 2,
+      "name": "Team 3",
+      "owner": "Owner 3"
+    },
+    {
+      "team_id": 3,
+      "name": "Team 4",
+      "owner": "Owner 4"
+    },
+    {
+      "team_id": 4,
+      "name": "Team 5",
+      "owner": "Owner 5"
+    },
+    {
+      "team_id": 5,
+      "name": "Team 6",
+      "owner": "Owner 6"
+    },
+    {
+      "team_id": 6,
+      "name": "Team 7",
+      "owner": "Owner 7"
+    },
+    {
+      "team_id": 7,
+      "name": "Team 8",
+      "owner": "Owner 8"
+    },
+    {
+      "team_id": 8,
+      "name": "Team 9",
+      "owner": "Owner 9"
+    },
+    {
+      "team_id": 9,
+      "name": "Team 10",
+      "owner": "Owner 10"
+    },
+    {
+      "team_id": 10,
+      "name": "Team 11",
+      "owner": "Owner 11"
+    },
+    {
+      "team_id": 11,
+      "name": "Team 12",
+      "owner": "Owner 12"
+    },
+    {
+      "team_id": 12,
+      "name": "Team 13",
+      "owner": "Owner 13"
+    },
+    {
+      "team_id": 13,
+      "name": "Team 14",
+      "owner": "Owner 14"
+    },
+    {
+      "team_id": 14,
+      "name": "Team 15",
+      "owner": "Owner 15"
+    }
+  ],
+  "_notes": "Section 1 of 2 -- 18 students (real roster loaded 2026-09-20, correcting the earlier 20-student placeholder). Each student is CEO/GM of their team (owner field) and will pick their own team name before Draft Day -- 'name' stays a placeholder ('Team 1', etc.) until then, not a real club name. Section 2 (21 students) gets its own independent copy of this whole project folder once Section 1 is finalized (per instructor's 2026-09-06 direction: 'copy later when finalizing everything'). PINs deliberately NOT stored here -- this repo is public. Pins live only in the Google Sheet Teams tab and are injected at runtime by engine/auto_resolve.py, never committed."
+}
