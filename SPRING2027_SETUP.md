@@ -5,7 +5,7 @@ It has 15 placeholder teams, a fresh player pool, a 15-team schedule, and the ph
 
 ## Before the first class
 1. **New Google Sheet and Apps Script.** Create a new Sheet. Open Extensions > Apps Script, paste in `backend.gs`, then Deploy > Web app.
-2. **Paste the Web App URL** in place of `PASTE_NEW_APPS_SCRIPT_WEB_APP_URL_HERE` in `assets/config.js` and in `engine/pull_submissions.py`.
+2. **Web App URL.** Done 2026-12-17: the spring backend URL is in `assets/config.js` and `engine/pull_submissions.py`.
 3. **Students.** Put each owner's name in `data/league_config.json`. Put owners and PINs in the Sheet's Teams tab. Don't type real PINs into `backend.gs`, because this repo is public.
 4. **Season dates.** Done: Draft Jan 21, 2027; 15 rounds Jan 26 to Apr 29; spring break Mar 13-21 skipped; Trade Day Feb 23 (in `data/season_calendar.json`).
 5. **Automatic updates.** Add the repo secrets the workflow needs, then re-enable the `schedule:` lines in `.github/workflows/auto-resolve.yml`. They are turned off for now.
