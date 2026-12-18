@@ -68,6 +68,49 @@ def outcome_probs(h_xg, a_xg, max_goals=10):
     return win / s, draw / s, loss / s
 
 
+def market_probs(h_xg, a_xg, max_goals=10):
+    """Fair (no-margin) probabilities for the betting-odds board: 1X2,
+    goal spread, over/under total goals, both teams to score -- same Poisson model."""
+    ph = [_poisson_pmf(h_xg, k) for k in range(max_goals + 1)]
+    pa = [_poisson_pmf(a_xg, k) for k in range(max_goals + 1)]
+    out = {"p_home": 0.0, "p_draw": 0.0, "p_away": 0.0, "p_btts": 0.0}
+    tot = 0.0
+    for i, x in enumerate(ph):
+        for j, y in enumerate(pa):
+            p = x * y
+            tot += p
+            out["p_home" if i > j else "p_draw" if i == j else "p_away"] += p
+            if i and j:
+                out["p_btts"] += p
+    # goal spread: the favourite gives L goals (half lines, so no pushes);
+    # pick the line whose cover chance is closest to 50/50, like a sportsbook
+    diff = {}
+    for i, x in enumerate(ph):
+        for j, y in enumerate(pa):
+            diff[i - j] = diff.get(i - j, 0) + x * y / tot
+    fav = "home" if out["p_home"] >= out["p_away"] else "away"
+    sign = 1 if fav == "home" else -1
+    best = None
+    for L in (1.5, 2.5, 3.5):  # -0.5 would just repeat the moneyline
+        cover = sum(p for d, p in diff.items() if sign * d > L)
+        if best is None or abs(cover - 0.5) < abs(best[1] - 0.5):
+            best = (L, cover)
+    res = {k: round(v / tot, 4) for k, v in out.items()}
+    res.update({"spread_fav": fav, "spread_line": best[0], "p_fav_cover": round(best[1], 4)})
+    # total: the half-goal line closest to 50/50 over/under
+    tot_d = {}
+    for i, x in enumerate(ph):
+        for j, y in enumerate(pa):
+            tot_d[i + j] = tot_d.get(i + j, 0) + x * y / tot
+    tb = None
+    for T in (1.5, 2.5, 3.5, 4.5, 5.5, 6.5):
+        po = sum(p for g, p in tot_d.items() if g > T)
+        if tb is None or abs(po - 0.5) < abs(tb[1] - 0.5):
+            tb = (T, po)
+    res.update({"total_line": tb[0], "p_over": round(tb[1], 4)})
+    return res
+
+
 def lineup_from_ids(ids, by_id, formation):
     """Group a recorded starting XI by position; None if it doesn't fit the formation."""
     lineup = {"GK": [], "DF": [], "MF": [], "FW": []}
@@ -293,6 +336,36 @@ def build():
                             "p_home": round(pw, 3), "p_draw": round(pd, 3), "p_away": round(pl, 3)})
             fixtures.append(row)
 
+    # ---------- betting odds board: every game of the season ----------
+    # played rounds: priced from the actual starting XIs (the closing line);
+    # upcoming rounds: priced from each team's current best XI
+    odds_rounds = []
+    played_set = set(played_rounds)
+    sched_rounds = sorted({r["round"] for r in schedule} | played_set)
+    for rnd in sched_rounds:
+        games = []
+        if rnd in played_set:
+            for x in log:
+                if x["round"] != rnd or not x["home"]:
+                    continue
+                g = {"home": x["team"], "away": x["opponent"], "home_id": x["team_id"],
+                     "home_goals": x["goals_for"], "away_goals": x["goals_against"]}
+                if x["model_xg"] is not None:
+                    g.update({"home_xg": x["model_xg"], "away_xg": x["model_xg_against"],
+                              **market_probs(x["model_xg"], x["model_xg_against"])})
+                games.append(g)
+        else:
+            sr = next((r for r in schedule if r["round"] == rnd), None)
+            for fx in (sr or {}).get("fixtures", []):
+                h, a = st.get(fx["home_id"]), st.get(fx["away_id"])
+                g = {"home": tname.get(fx["home_id"]), "away": tname.get(fx["away_id"]), "home_id": fx["home_id"]}
+                if h and a and None not in (h["attack"], h["defense"], a["attack"], a["defense"]):
+                    hxg = expected_goals(h["attack"] * HOME_ADVANTAGE, a["defense"])
+                    axg = expected_goals(a["attack"], h["defense"])
+                    g.update({"home_xg": round(hxg, 2), "away_xg": round(axg, 2), **market_probs(hxg, axg)})
+                games.append(g)
+        odds_rounds.append({"round": rnd, "played": rnd in played_set, "games": games})
+
     return {
         "league_name": config.get("league_name", "AU Soccer League"),
         "season_label": config.get("season_label", ""),
@@ -306,6 +379,7 @@ def build():
         "team_season": season,
         "strength": strength,
         "fixtures": fixtures,
+        "odds_rounds": odds_rounds,
         "model": {"home_advantage": HOME_ADVANTAGE, "xg_floor": 0.3, "xg_span": 3.3, "xg_scale": 12},
     }
 
@@ -317,9 +391,10 @@ def render(data, mode="analysis"):
     dash = mode == "dashboard"
     title = "Dashboard" if dash else "Data Analysis"
     nav_key = "datadash" if dash else "analytics"
-    panes = "dashboard" if dash else "predict,lab"
+    panes = "dashboard" if dash else "predict,odds,lab"
     tabs = "" if dash else ('<nav class="an-tabs" role="tablist" aria-label="Data analysis sections">\n'
         '<button role="tab" data-tab="predict" aria-selected="true">Predictions</button>\n'
+        '<button role="tab" data-tab="odds" aria-selected="false">Betting Odds</button>\n'
         '<button role="tab" data-tab="lab" aria-selected="false">Analysis Lab</button>\n</nav>')
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

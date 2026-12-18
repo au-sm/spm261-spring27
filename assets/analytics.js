@@ -600,6 +600,87 @@
       '<span class="h" style="flex:' + w + '" title="Home win ' + pct(w, 1) + '">' + lab(w) + '</span><span class="d" style="flex:' + d + '" title="Draw ' + pct(d, 1) + '">' + lab(d) + '</span><span class="a" style="flex:' + l + '" title="Away win ' + pct(l, 1) + '">' + lab(l) + '</span></div>';
   }
 
+  // ================= BETTING ODDS =================
+  // Priced from the match model's fair probabilities plus a sportsbook margin
+  // ("vig"): 3-way moneyline ~6%, 2-way spread and total ~4.5%. Classroom
+  // analysis only: nothing here takes or records a bet.
+  var VIG3 = 1.06, VIG2 = 1.045;
+  function american(q) { // q = implied probability incl. margin
+    var v = q >= .5 ? -100 * q / (1 - q) : 100 * (1 - q) / q;
+    v = Math.round(v / 5) * 5; if (Math.abs(v) < 100) v = v < 0 ? -100 : 100;
+    return v;
+  }
+  function amStr(v) { return v > 0 ? '+' + v : String(v); }
+  function decimalOf(am) { return am > 0 ? 1 + am / 100 : 1 + 100 / -am; }
+  function priced(p, vig, fmt) { var q = Math.min(.97, p * vig), am = american(q); return { am: am, txt: fmt === 'dec' ? decimalOf(am).toFixed(2) : amStr(am), imp: 1 / decimalOf(am) }; }
+
+  function renderOdds(root) {
+    var R = D.odds_rounds || [], ready = R.some(function (r) { return r.games.some(function (g) { return num(g.p_home); }); });
+    var nextR = (R.filter(function (r) { return !r.played; })[0] || R[R.length - 1] || {}).round;
+    root.innerHTML =
+      '<h2>Betting odds</h2><p class="an-sub">Sportsbook-style lines for every game, set from the match model. For class analysis only: no bets, no money.</p>' +
+      '<div class="an-filters"><label for="od-r">Round</label><select id="od-r">' + R.map(function (r) { return '<option value="' + r.round + '"' + (r.round === nextR ? ' selected' : '') + '>Round ' + r.round + (r.played ? ' (final)' : '') + '</option>'; }).join('') + '</select>' +
+      '<label for="od-f">Odds format</label><select id="od-f"><option value="am">American (+150 / −120)</option><option value="dec">Decimal (2.50)</option></select></div>' +
+      '<div id="od-list"></div>' +
+      '<div class="an-grid two" style="margin-top:16px">' +
+      card('How to read the lines', 'American odds', '<ul class="an-note">' +
+        '<li><b>Moneyline:</b> pick the result after 90 minutes (home win, draw or away win). <b>+250</b> means a $100 stake wins $250. <b>−150</b> means you stake $150 to win $100.</li>' +
+        '<li><b>Spread:</b> the favorite gives a goal handicap. <b>−1.5</b> covers only by winning by 2 or more. <b>+1.5</b> covers by winning, drawing or losing by just 1. Bigger mismatches get bigger lines (−2.5, −3.5).</li>' +
+        '<li><b>Total:</b> over or under the posted number of goals (for example 3.5), both teams combined. Each game gets the line closest to a 50/50 split.</li>' +
+        '<li><b>Implied probability</b> = 1 ÷ decimal odds. Add up both sides of a line and you get more than 100%: the extra is the sportsbook\'s margin (the "vig"), how the house profits whatever happens.</li></ul>') +
+      card('How these odds are set', 'Same model as Win Predictions', '<ul class="an-note">' +
+        '<li>Upcoming games: each team\'s best healthy XI in the setup it used last. Final rounds: the actual starting XIs (the "closing line").</li>' +
+        '<li>Expected goals from the match engine\'s formula, then every possible scoreline from a Poisson model.</li>' +
+        '<li>Margin added: about 6% on the moneyline, 4.5% on spread and total. Hover any price to see its implied probability.</li></ul>') +
+      '</div><h2>Season so far</h2><div id="od-season"></div>';
+    var rs = root.querySelector('#od-r'), fm = root.querySelector('#od-f');
+    function cell(o, label, won) { return '<td class="n od-p' + (won ? ' od-win' : '') + '" title="Implied probability ' + pct(o.imp, 1) + '">' + (label ? '<span class="od-l">' + label + '</span> ' : '') + o.txt + (won ? ' ✓' : '') + '</td>'; }
+    function draw() {
+      var r = R.filter(function (x) { return x.round === +rs.value; })[0], box = root.querySelector('#od-list'), f = fm.value;
+      if (!r) { box.innerHTML = '<p class="an-empty">No games scheduled.</p>'; return; }
+      if (!ready) { box.innerHTML = '<div class="an-card"><p class="an-empty">Odds appear after Draft Day, once every team has a roster.</p></div>'; return; }
+      box.innerHTML = '<div class="an-odds">' + r.games.map(function (g) {
+        if (!num(g.p_home)) return '<div class="an-card od-game"><p><b>' + esc(g.home) + '</b> vs <b>' + esc(g.away) + '</b></p><p class="an-empty">Not enough players to price this game.</p></div>';
+        var hm = priced(g.p_home, VIG3, f), dr = priced(g.p_draw, VIG3, f), aw = priced(g.p_away, VIG3, f);
+        var favHome = g.spread_fav === 'home', L = g.spread_line;
+        var hs = priced(favHome ? g.p_fav_cover : 1 - g.p_fav_cover, VIG2, f), as_ = priced(favHome ? 1 - g.p_fav_cover : g.p_fav_cover, VIG2, f);
+        var ov = priced(g.p_over, VIG2, f), un = priced(1 - g.p_over, VIG2, f), T = g.total_line;
+        var fin = r.played && g.home_goals != null, d = fin ? g.home_goals - g.away_goals : 0, tot = fin ? g.home_goals + g.away_goals : 0;
+        var homeCov = fin && (favHome ? d > L : d > -L), awayCov = fin && !homeCov;
+        var hl = (favHome ? '−' : '+') + L, al = (favHome ? '+' : '−') + L;
+        return '<div class="an-card od-game">' +
+          (fin ? '<p class="od-final">Final: <b>' + esc(g.home) + ' ' + g.home_goals + '–' + g.away_goals + ' ' + esc(g.away) + '</b></p>' : '<p class="od-final">xG ' + f2(g.home_xg) + ' – ' + f2(g.away_xg) + '</p>') +
+          '<table class="od-t"><thead><tr><th></th><th class="n">Spread</th><th class="n">Moneyline</th><th class="n">Total</th></tr></thead><tbody>' +
+          '<tr><td><b>' + esc(g.home) + '</b> <small>home</small></td>' + cell(hs, hl, homeCov) + cell(hm, '', fin && d > 0) + cell(ov, 'O ' + T, fin && tot > T) + '</tr>' +
+          '<tr><td>Draw</td><td></td>' + cell(dr, '', fin && d === 0) + '<td></td></tr>' +
+          '<tr><td><b>' + esc(g.away) + '</b> <small>away</small></td>' + cell(as_, al, awayCov) + cell(aw, '', fin && d < 0) + cell(un, 'U ' + T, fin && tot < T) + '</tr>' +
+          '</tbody></table></div>';
+      }).join('') + '</div>' + (r.played ? '<p class="an-caveat">✓ = the side of each line that won.</p>' : '');
+    }
+    function f2(v) { return f(v, 2); }
+    function season() {
+      var box = root.querySelector('#od-season'), g = [];
+      R.forEach(function (r) { if (r.played) r.games.forEach(function (x) { if (num(x.p_home) && x.home_goals != null) g.push(x); }); });
+      if (!g.length) { box.innerHTML = '<div class="an-card"><p class="an-empty">Appears after Round 1: how often favorites won, how often they covered the spread, and how often games went over the total.</p></div>'; return; }
+      var favW = 0, cov = 0, over = 0, upset = [], draws = 0;
+      g.forEach(function (x) {
+        var d = x.home_goals - x.away_goals, fh = x.p_home >= x.p_away;
+        if ((fh && d > 0) || (!fh && d < 0)) favW++;
+        if (d === 0) draws++;
+        if (x.spread_fav === 'home' ? d > x.spread_line : -d > x.spread_line) cov++;
+        if (x.home_goals + x.away_goals > x.total_line) over++;
+        var dogP = fh ? x.p_away : x.p_home;
+        if ((fh && d < 0) || (!fh && d > 0)) upset.push({ x: x, p: dogP });
+      });
+      upset.sort(function (a, b) { return a.p - b.p; });
+      box.innerHTML = '<div class="an-tiles">' + tile('Games priced', g.length) + tile('Favorites won', pct(favW / g.length), favW + ' of ' + g.length) + tile('Draws', pct(draws / g.length)) +
+        tile('Favorites covered', pct(cov / g.length), 'the spread') + tile('Went over the total', pct(over / g.length), 'of games') + '</div>' +
+        (upset.length ? '<div class="an-card" style="margin-top:12px"><h3>Biggest upsets</h3><p class="an-sub">Underdogs that won, longest odds first</p><ul class="an-note">' +
+          upset.slice(0, 5).map(function (u) { var x = u.x, dog = x.p_home >= x.p_away ? x.away : x.home; return '<li><b>' + esc(dog) + '</b> won at ' + amStr(american(Math.min(.97, u.p * VIG3))) + ': ' + esc(x.home) + ' ' + x.home_goals + '–' + x.away_goals + ' ' + esc(x.away) + '</li>'; }).join('') + '</ul></div>' : '');
+    }
+    rs.onchange = fm.onchange = draw; draw(); season();
+  }
+
   // ================= ANALYSIS LAB =================
   function renderLab(root) {
     root.innerHTML =
@@ -771,13 +852,13 @@
 
   // ---------- tabs ----------
   var panes = {}, tabs = document.querySelectorAll('.an-tabs [data-tab]'), drawn = {};
-  var KEYS = (app.dataset.panes || 'dashboard,predict,lab').split(',');
+  var KEYS = (app.dataset.panes || 'dashboard,predict,odds,lab').split(',');
   // old links to the dashboard section of this page go to the Dashboard page
   function toDash() { if (location.hash === '#dashboard' && KEYS.indexOf('dashboard') < 0) { location.replace(location.pathname.replace(/analytics\/?$/, '') + 'data-dashboard/'); return true; } }
   if (toDash()) return;
   app.innerHTML = '';
   KEYS.forEach(function (k) { panes[k] = app.appendChild(h('<div role="tabpanel" id="pane-' + k + '"></div>')); });
-  var R = { dashboard: renderDashboard, predict: renderPredict, lab: renderLab };
+  var R = { dashboard: renderDashboard, predict: renderPredict, odds: renderOdds, lab: renderLab };
   function show(k) {
     if (!panes[k]) k = KEYS[0];
     tabs.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === k)); });
@@ -799,7 +880,7 @@
   // redraw charts when the color theme changes (chart colors are read from CSS)
   var mq = matchMedia('(prefers-color-scheme: dark)');
   // redraw charts (the Lab keeps its inputs and results)
-  var redraw = function () { var cur = location.hash.slice(1) || KEYS[0]; ['dashboard', 'predict'].forEach(function (p) { if (drawn[p]) { drawn[p] = 0; panes[p].innerHTML = ''; } }); show(cur); };
+  var redraw = function () { var cur = location.hash.slice(1) || KEYS[0]; ['dashboard', 'predict', 'odds'].forEach(function (p) { if (drawn[p]) { drawn[p] = 0; panes[p].innerHTML = ''; } }); show(cur); };
   if (mq.addEventListener) mq.addEventListener('change', redraw);
   var lastW = innerWidth, rt; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; redraw(); } }, 250); });
   new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
