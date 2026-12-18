@@ -5,7 +5,7 @@
    - never touches POSTs or other origins (the Apps Script backend, fonts)
    Bump VERSION (and APP_VERSION in engine/site_nav.py) when shell files
    change; activate() deletes every older cache. */
-const VERSION = '2027.1.7';
+const VERSION = '2027.1.8';
 const CACHE = 'aul-' + VERSION;
 const BASE = '/spm261-spring27/';
 const SHELL = [
@@ -42,7 +42,12 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const res = await fetch(req);
+      // GitHub Pages sends max-age=600; pages, config and data files must
+      // always be checked with the server so updates show up right away.
+      // Files with ?v= in the URL change name on every update, so they can
+      // use the browser cache as usual.
+      const fresh = req.mode === 'navigate' || !url.searchParams.has('v');
+      const res = fresh ? await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : await fetch(req);
       if (res && res.ok && res.type === 'basic') cache.put(req, res.clone());
       return res;
     } catch (err) {
