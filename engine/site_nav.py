@@ -21,7 +21,7 @@ BASE_PATH = "/spm261-spring27/"
 # Bump APP_VERSION whenever assets/app.css, assets/app.js or sw.js change:
 # it busts the browser cache for the shared shell files on every page.
 # Keep it equal to VERSION in sw.js.
-APP_VERSION = "2027.1.0"
+APP_VERSION = "2027.1.1"
 
 PAGES = [
     ("home", "Home", f"{GH_BASE}/"),
@@ -83,14 +83,16 @@ NAV_GROUPS = [
     ]),
     ("market", "Market", None, [
         ("sponsorship", "Sponsorship", "sponsorship/"),
-        ("negotiate", "AI Sponsor Rep", "negotiate/"),
         ("tv", "TV Rights", "tv/"),
-        ("tvrep", "AI TV Rep", "tv-rep/"),
         ("trade", "Trade Center", "trade/"),
         ("health", "Health Hub", "health/"),
         ("budget", "Budget", "budget/"),
     ]),
-    ("coach", "Coach", "coach/", []),
+    ("ai", "AI", None, [
+        ("coach", "AI Coach", "coach/"),
+        ("negotiate", "AI Sponsor Rep", "negotiate/"),
+        ("tvrep", "AI TV Rep", "tv-rep/"),
+    ]),
 ]
 
 # original line icons for the tab bar
@@ -100,6 +102,7 @@ _ICONS = {
     "league": '<path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/>',
     "market": '<path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
     "coach": '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+    "ai": '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 7.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
 }
 
 # the league crest (original design: shield, sash, ball, AU monogram)
