@@ -21,7 +21,7 @@ BASE_PATH = "/spm261-spring27/"
 # Bump APP_VERSION whenever assets/app.css, assets/app.js or sw.js change:
 # it busts the browser cache for the shared shell files on every page.
 # Keep it equal to VERSION in sw.js.
-APP_VERSION = "2027.1.11"
+APP_VERSION = "2027.1.12"
 
 PAGES = [
     ("home", "Home", f"{GH_BASE}/"),
@@ -44,7 +44,8 @@ PAGES = [
     ("attendance", "Attendance &amp; Ticket Sales", f"{GH_BASE}/attendance/"),
     ("walkthrough", "Match Engine Walkthrough", f"{GH_BASE}/walkthrough/"),
     ("replay", "Matchday Replay", f"{GH_BASE}/matchday-replay/"),
-    ("datadash", "Dashboard", f"{GH_BASE}/data-dashboard/"),
+    ("teamdash", "Dashboard", f"{GH_BASE}/league-dashboard/"),
+    ("datadash", "Data Dashboard", f"{GH_BASE}/data-dashboard/"),
     ("analytics", "Data Analysis", f"{GH_BASE}/analytics/"),
 ]
 
@@ -95,8 +96,9 @@ NAV_GROUPS = [
         ("negotiate", "AI Sponsor Rep", "negotiate/"),
         ("tvrep", "AI TV Rep", "tv-rep/"),
     ]),
-    ("datadash", "Dashboard", "data-dashboard/", []),
+    ("teamdash", "Dashboard", "league-dashboard/", []),
     ("data", "Data", None, [
+        ("datadash", "Data Dashboard", "data-dashboard/"),
         ("analytics", "Win Predictions", "analytics/#predict"),
         ("analytics_l", "Analysis Lab (download + regression)", "analytics/#lab"),
     ]),
@@ -109,7 +111,7 @@ _ICONS = {
     "league": '<path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/>',
     "market": '<path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
     "coach": '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
-    "datadash": '<rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="4" rx="1.5"/><rect x="13" y="10" width="8" height="10" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/>',
+    "teamdash": '<rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="4" rx="1.5"/><rect x="13" y="10" width="8" height="10" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/>',
     "data": '<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/><path d="m7 9 4-3 4 2 5-4"/>',
     "ai": '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 7.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
 }

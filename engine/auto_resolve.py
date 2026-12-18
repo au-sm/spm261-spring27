@@ -93,8 +93,7 @@ schedule = load("schedule.json")
 calendar = load("season_calendar.json")
 injuries = load("player_injuries.json") if os.path.exists("data/player_injuries.json") else {}
 html = render_dashboard.render(players, config, deals, matches, schedule, calendar, injuries)
-with open("dashboard/index.html", "w") as f:
-    f.write(html)
+render_dashboard.write_both(html)  # dashboard/ (Lineup) + league-dashboard/ (Dashboard menu)
 print("dashboard OK")
 '''
     result = subprocess.run(["python3", "-c", script], cwd=BASE, capture_output=True, text=True)

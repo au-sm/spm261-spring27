@@ -223,8 +223,7 @@ def main():
     schedule = load_json("schedule.json") if os.path.exists(schedule_path) else []
     deals = load_json("deals.json")
     html = render_dashboard.render(players, config, deals, matches, schedule)
-    with open(os.path.join(BASE, "dashboard", "index.html"), "w") as f:
-        f.write(html)
+    render_dashboard.write_both(html)  # dashboard/ + league-dashboard/
     print("Dashboard re-rendered. Re-run render_sponsorship_site.py and republish both to make it live.")
 
 

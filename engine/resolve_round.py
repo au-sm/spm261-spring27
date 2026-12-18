@@ -444,8 +444,7 @@ def main():
         injuries=injuries,
     )
     dash_path = os.path.join(BASE, "dashboard", "index.html")
-    with open(dash_path, "w") as f:
-        f.write(html)
+    render_dashboard.write_both(html)  # dashboard/ + league-dashboard/
     print(f"\nRound {args.round} resolved. Dashboard re-rendered -> {dash_path}")
     print("Republish dashboard/index.html as the artifact to make it live.")
 

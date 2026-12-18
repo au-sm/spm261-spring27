@@ -492,6 +492,29 @@ footer{{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 60px;color
     return html
 
 
+def standalone(html):
+    """The Dashboard menu page (league-dashboard/): the same page as the Lineup
+    page minus the submission cards (rename, draft board, weekly lineup) and
+    their form scripts -- standings, playoff line, front offices and the
+    formations / strategy / money side rail."""
+    from site_nav import render_nav as _nav
+    out = html.replace(_nav("dashboard"), _nav("teamdash"), 1)
+    a = out.index('  <p class="sub-backend-warning"')
+    b = out.index('  <div class="layout">')
+    out = out[:a] + out[b:]
+    a = out.index('<script src="../assets/config.js"></script>')
+    b = out.index('</script>', out.index('initDashboardForms')) + len('</script>')
+    return out[:a] + out[b:]
+
+
+def write_both(html):
+    with open(os.path.join(BASE, "dashboard", "index.html"), "w") as f:
+        f.write(html)
+    os.makedirs(os.path.join(BASE, "league-dashboard"), exist_ok=True)
+    with open(os.path.join(BASE, "league-dashboard", "index.html"), "w") as f:
+        f.write(standalone(html))
+
+
 if __name__ == "__main__":
     players = load_players()
     config = load_json("league_config.json")
@@ -504,7 +527,5 @@ if __name__ == "__main__":
     injuries_path = os.path.join(BASE, "data", "player_injuries.json")
     injuries = load_json("player_injuries.json") if os.path.exists(injuries_path) else {}
     html = render(players, config, deals, matches, schedule, calendar, injuries)
-    out_path = os.path.join(BASE, "dashboard", "index.html")
-    with open(out_path, "w") as f:
-        f.write(html)
-    print(f"Rendered -> {out_path}")
+    write_both(html)
+    print("Rendered -> dashboard/index.html + league-dashboard/index.html")
