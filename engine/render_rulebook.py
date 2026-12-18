@@ -21,6 +21,8 @@ from player_condition import (
     TIERS as CONDITION_TIERS, INJURED_MULTIPLIER, INJURY_CHANCE_PER_START, INJURY_DURATION_RANGE,
 )
 from site_nav import NAV_CSS, PAGES, render_nav
+from rulebook_app import APP_TITLE, APP_SECTIONS, GLOSSARY_EXTRA
+import html as _html
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -157,6 +159,11 @@ def render(config, deals, calendar=None, ltv_deals=None):
     health_rows = "".join(
         f'<tr><td>{t["label"]}</td><td>{"Injured players" if t["kind"] == "injury" else "Healthy players"}</td>'
         f'<td>{t["effect"]}</td><td class="num mono">${t["cost"]:,}</td></tr>' for t in health.CATALOG.values())
+    extra_gloss = "".join(f'<tr><td>{_html.escape(t)}</td><td>{_html.escape(m)}</td></tr>' for t, m in GLOSSARY_EXTRA)
+    app_html = "".join(
+        f'<h3>{_html.escape(h)}</h3>' + "".join(f'<p>{_html.escape(x)}</p>' for x in paras)
+        + (('<ul>' + "".join(f'<li>{_html.escape(b)}</li>' for b in bullets) + '</ul>') if bullets else '')
+        for h, paras, bullets in APP_SECTIONS)
     sections = [
         ("overview", "Overview", f'''
           <p>You are not a player &mdash; you are the <strong>owner and general manager</strong> of a professional soccer club.
@@ -414,10 +421,12 @@ def render(config, deals, calendar=None, ltv_deals=None):
             <tr><td>Player Health Hub</td><td>The page where owners pay for treatment: rehab to bring an injured player back sooner, or recovery to lift a healthy player's condition for the next round</td></tr>
             <tr><td>Rehab</td><td>Paid treatment for an injured player that shortens the time out (Standard, Accelerated, or Elite Specialist Clinic)</td></tr>
             <tr><td>Medical spend</td><td>Team cash spent on Health Hub treatments, shown on the Budget Dashboard</td></tr>
+          ''' + extra_gloss + '''
           </tbody></table>'''),
+        ("app", "17. " + _html.escape(APP_TITLE), app_html),
     ]
     if calendar_html:
-        sections.append(("calendar", "17. Season Calendar", calendar_html))
+        sections.append(("calendar", "18. Season Calendar", calendar_html))
 
     nav_html = "".join(f'<a href="#{sid}">{title.replace("&amp;","&")}</a>' for sid, title, _ in sections)
     body_html = "".join(f'<section id="{sid}"><h2>{title}</h2>{content}</section>' for sid, title, content in sections)

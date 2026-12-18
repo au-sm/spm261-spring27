@@ -27,6 +27,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 sys.path.insert(0, os.path.dirname(__file__))
 from scorecard import WEIGHTS, RANK_STEP, linear_rank_points
+from rulebook_app import APP_TITLE, APP_SECTIONS, GLOSSARY_EXTRA
 from player_condition import (
     TIERS as CONDITION_TIERS, INJURED_MULTIPLIER, INJURY_CHANCE_PER_START, INJURY_DURATION_RANGE,
 )
@@ -522,12 +523,21 @@ def build(config, deals, calendar=None, ltv_deals=None):
         ("Player Health Hub", "The page where owners pay for treatment: rehab to bring an injured player back sooner, or recovery to lift a healthy player's condition for the next round"),
         ("Rehab", "Paid treatment for an injured player that shortens the time out (Standard, Accelerated, or Elite Specialist Clinic)"),
         ("Medical spend", "Team cash spent on Health Hub treatments, shown on the Budget Dashboard"),
-    ])
+    ] + list(GLOSSARY_EXTRA))
 
-    # ---- 17. Season Calendar ----
+    # ---- 17. The League App ----
+    doc.add_heading("17. " + APP_TITLE, level=1)
+    for h, paras, bullets in APP_SECTIONS:
+        doc.add_heading(h, level=2)
+        for para in paras:
+            doc.add_paragraph(para)
+        if bullets:
+            add_bullets(doc, bullets)
+
+    # ---- 18. Season Calendar ----
     if calendar:
         total_rounds = sum(len(d["rounds"]) for d in calendar["match_day_schedule"])
-        doc.add_heading("17. Season Calendar", level=1)
+        doc.add_heading("18. Season Calendar", level=1)
         doc.add_paragraph(f'Draft Day: {calendar["draft_day"]}')
         doc.add_paragraph(f'Match days: {calendar["match_days"]}')
         doc.add_paragraph(f'Mandatory Mid-Season Trade Day: {calendar["trade_day"]}')
