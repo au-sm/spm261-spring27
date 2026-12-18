@@ -48,6 +48,7 @@ CARD_COPY = {
     "tv": ("TV Rights Marketplace", "Your market tier, how national and local TV money work, a practice simulator, and the backup Local TV form. Negotiate the real deal on the AI TV Rep page."),
     "attendance": ("Attendance &amp; Ticket Sales", "Ticket revenue by team, the attendance formula explained, and a pricing simulator for your next home match."),
     "replay": ("Matchday Replay", "A 90-minute match compressed into a 30-second animated replay — real formation shape, real goal minutes, real final score."),
+    "analytics": ("Data Analysis", "Charts for player stats, team stats and league averages, win predictions for every match, and an Analysis Lab: download the data as a spreadsheet and run your own regression models."),
     "walkthrough": ("Match Engine Walkthrough", "Drag the sliders, hit Kickoff — see exactly how a lineup, formation, and strategy turn into a final score."),
 }
 

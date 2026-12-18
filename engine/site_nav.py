@@ -21,7 +21,7 @@ BASE_PATH = "/spm261-spring27/"
 # Bump APP_VERSION whenever assets/app.css, assets/app.js or sw.js change:
 # it busts the browser cache for the shared shell files on every page.
 # Keep it equal to VERSION in sw.js.
-APP_VERSION = "2027.1.9"
+APP_VERSION = "2027.1.10"
 
 PAGES = [
     ("home", "Home", f"{GH_BASE}/"),
@@ -44,6 +44,7 @@ PAGES = [
     ("attendance", "Attendance &amp; Ticket Sales", f"{GH_BASE}/attendance/"),
     ("walkthrough", "Match Engine Walkthrough", f"{GH_BASE}/walkthrough/"),
     ("replay", "Matchday Replay", f"{GH_BASE}/matchday-replay/"),
+    ("analytics", "Data Analysis", f"{GH_BASE}/analytics/"),
 ]
 
 # NAV_CSS is dropped at the END of each page's <style> block in <head> by
@@ -93,6 +94,11 @@ NAV_GROUPS = [
         ("negotiate", "AI Sponsor Rep", "negotiate/"),
         ("tvrep", "AI TV Rep", "tv-rep/"),
     ]),
+    ("data", "Data", None, [
+        ("analytics", "Data Dashboard", "analytics/#dashboard"),
+        ("analytics_p", "Win Predictions", "analytics/#predict"),
+        ("analytics_l", "Analysis Lab (download + regression)", "analytics/#lab"),
+    ]),
 ]
 
 # original line icons for the tab bar
@@ -102,6 +108,7 @@ _ICONS = {
     "league": '<path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/>',
     "market": '<path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
     "coach": '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+    "data": '<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/><path d="m7 9 4-3 4 2 5-4"/>',
     "ai": '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 7.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
 }
 
@@ -157,7 +164,7 @@ NEWTAB_JS = (
 
 # unsent form entries survive reload/close (PIN fields never stored); cleared after a successful submit
 DRAFTS_JS = r'''<script>/* form drafts: unsent entries survive reload/close (PINs are never stored) */(function(){try{var K='spm-draft:'+location.pathname,W=7*864e5,S={},touched=new WeakSet(),t0=Date.now(),restoring=false;try{S=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}if(S._t&&Date.now()-S._t>W)S={};delete S._t;
-function ok(el){var ty=(el.type||'').toLowerCase();if(/^(password|hidden|file|submit|button|reset|image)$/.test(ty))return false;if(/pin|password/i.test((el.id||'')+' '+(el.name||'')+' '+(el.className||'')))return false;return true}
+function ok(el){if(el.closest&&el.closest('[data-nodraft]'))return false;var ty=(el.type||'').toLowerCase();if(/^(password|hidden|file|submit|button|reset|image)$/.test(ty))return false;if(/pin|password/i.test((el.id||'')+' '+(el.name||'')+' '+(el.className||'')))return false;return true}
 function key(el){if(el.id)return '#'+el.id;var p=el.parentElement;while(p&&!p.id)p=p.parentElement;var root=p||document.body,tag=el.tagName.toLowerCase(),sel=tag+(el.name?'[name="'+el.name+'"]':'')+(el.className?'.'+String(el.className).trim().split(/\s+/)[0]:''),list=[].slice.call(root.querySelectorAll(sel));return (p?'#'+p.id:'body')+'>'+sel+'@'+list.indexOf(el)}
 function get(el){return el.type==='checkbox'||el.type==='radio'?(el.checked?'1':'0'):el.value}
 function save(){var o={_t:Date.now()},n=0;for(var k in S){o[k]=S[k];n++}try{if(n)localStorage.setItem(K,JSON.stringify(o));else localStorage.removeItem(K)}catch(e){}}

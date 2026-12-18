@@ -68,6 +68,7 @@ def regenerate_all_pages():
     run(["python3", "engine/render_trade_site.py"])
     run(["python3", "engine/render_scouting_site.py"])
     run(["python3", "engine/render_player_stats.py"])
+    run(["python3", "engine/render_analytics.py"])  # writes analytics/index.html + data/analytics.json directly
     run(["python3", "engine/render_health_site.py"])
     run(["python3", "engine/build_coach_context.py"])  # reads rulebook/index.html, so after render_rulebook
     run(["python3", "engine/render_coach_site.py"])
