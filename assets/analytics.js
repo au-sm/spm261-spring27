@@ -771,18 +771,22 @@
 
   // ---------- tabs ----------
   var panes = {}, tabs = document.querySelectorAll('.an-tabs [data-tab]'), drawn = {};
+  var KEYS = (app.dataset.panes || 'dashboard,predict,lab').split(',');
+  // old links to the dashboard section of this page go to the Dashboard page
+  function toDash() { if (location.hash === '#dashboard' && KEYS.indexOf('dashboard') < 0) { location.replace(location.pathname.replace(/analytics\/?$/, '') + 'data-dashboard/'); return true; } }
+  if (toDash()) return;
   app.innerHTML = '';
-  ['dashboard', 'predict', 'lab'].forEach(function (k) { panes[k] = app.appendChild(h('<div role="tabpanel" id="pane-' + k + '"></div>')); });
+  KEYS.forEach(function (k) { panes[k] = app.appendChild(h('<div role="tabpanel" id="pane-' + k + '"></div>')); });
   var R = { dashboard: renderDashboard, predict: renderPredict, lab: renderLab };
   function show(k) {
-    if (!panes[k]) k = 'dashboard';
+    if (!panes[k]) k = KEYS[0];
     tabs.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === k)); });
     Object.keys(panes).forEach(function (p) { panes[p].hidden = p !== k; });
     if (!drawn[k]) { drawn[k] = 1; R[k](panes[k]); }
-    if (location.hash.slice(1) !== k) history.replaceState(null, '', '#' + k);
+    if (KEYS.length > 1 && location.hash.slice(1) !== k) history.replaceState(null, '', '#' + k);
   }
   tabs.forEach(function (b) { b.onclick = function () { show(b.dataset.tab); scrollTo(0, 0); }; });
-  addEventListener('hashchange', function () { show(location.hash.slice(1)); });
+  addEventListener('hashchange', function () { if (!toDash()) show(location.hash.slice(1)); });
   // Data menu links to this same page switch section here instead of opening a new window
   window.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href*="analytics/#"]'); if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -791,11 +795,11 @@
     var open = document.querySelector('.aul-grp [aria-expanded="true"]'); if (open) open.click();
     var scrim = document.querySelector('.aul-scrim'); if (scrim) scrim.click();
   }, true);
-  show(location.hash.slice(1) || 'dashboard');
+  show(location.hash.slice(1) || KEYS[0]);
   // redraw charts when the color theme changes (chart colors are read from CSS)
   var mq = matchMedia('(prefers-color-scheme: dark)');
   // redraw charts (the Lab keeps its inputs and results)
-  var redraw = function () { var cur = location.hash.slice(1) || 'dashboard'; ['dashboard', 'predict'].forEach(function (p) { if (drawn[p]) { drawn[p] = 0; panes[p].innerHTML = ''; } }); show(cur); };
+  var redraw = function () { var cur = location.hash.slice(1) || KEYS[0]; ['dashboard', 'predict'].forEach(function (p) { if (drawn[p]) { drawn[p] = 0; panes[p].innerHTML = ''; } }); show(cur); };
   if (mq.addEventListener) mq.addEventListener('change', redraw);
   var lastW = innerWidth, rt; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; redraw(); } }, 250); });
   new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

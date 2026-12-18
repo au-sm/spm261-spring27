@@ -310,27 +310,31 @@ def build():
     }
 
 
-def render(data):
+def render(data, mode="analysis"):
+    """mode "dashboard" -> data-dashboard/ (Dashboard menu); "analysis" -> analytics/ (Data menu: Predictions + Analysis Lab)."""
     payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     B = BASE_PATH
+    dash = mode == "dashboard"
+    title = "Dashboard" if dash else "Data Analysis"
+    nav_key = "datadash" if dash else "analytics"
+    panes = "dashboard" if dash else "predict,lab"
+    tabs = "" if dash else ('<nav class="an-tabs" role="tablist" aria-label="Data analysis sections">\n'
+        '<button role="tab" data-tab="predict" aria-selected="true">Predictions</button>\n'
+        '<button role="tab" data-tab="lab" aria-selected="false">Analysis Lab</button>\n</nav>')
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Data Analysis &middot; {data["league_name"]}</title>
+<title>{title} &middot; {data["league_name"]}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="{B}assets/analytics.css?v={APP_VERSION}">
 <style>
 {NAV_CSS}
 </style></head>
 <body class="an-body">
-{render_nav("analytics")}
-<div class="masthead"><div class="masthead-inner"><h1>Data Analysis</h1>
+{render_nav(nav_key)}
+<div class="masthead"><div class="masthead-inner"><h1>{title}</h1>
 <p>{data["league_name"]} &middot; updated automatically after every simulated round</p></div></div>
-<nav class="an-tabs" role="tablist" aria-label="Data analysis sections">
-<button role="tab" data-tab="dashboard" aria-selected="true">Dashboard</button>
-<button role="tab" data-tab="predict" aria-selected="false">Predictions</button>
-<button role="tab" data-tab="lab" aria-selected="false">Analysis Lab</button>
-</nav>
-<main class="wrap viz-root" id="an-app" data-nodraft><p class="an-loading">Loading data&hellip;</p></main>
+{tabs}
+<main class="wrap viz-root" id="an-app" data-nodraft data-panes="{panes}"><p class="an-loading">Loading data&hellip;</p></main>
 <footer class="an-foot">Built from the league's public results. Lineup ratings use each starting XI and that week's player condition. Win % comes from the match engine's own formula (xG + Poisson); real results also depend on luck.</footer>
 <script id="an-data" type="application/json">{payload}</script>
 <script src="{B}assets/analytics.js?v={APP_VERSION}"></script>
@@ -341,9 +345,10 @@ if __name__ == "__main__":
     data = build()
     with open(os.path.join(BASE, "data", "analytics.json"), "w") as f:
         json.dump(data, f, separators=(",", ":"))
-    out_dir = os.path.join(BASE, "analytics")
-    os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "index.html"), "w") as f:
-        f.write(render(data))
-    print(f"Rendered -> {out_dir}/index.html  (rounds played: {data['rounds_played']}, "
+    for folder, mode in (("analytics", "analysis"), ("data-dashboard", "dashboard")):
+        out_dir = os.path.join(BASE, folder)
+        os.makedirs(out_dir, exist_ok=True)
+        with open(os.path.join(out_dir, "index.html"), "w") as f:
+            f.write(render(data, mode))
+    print(f"Rendered -> analytics/ + data-dashboard/  (rounds played: {data['rounds_played']}, "
           f"players: {len(data['players'])}, team-match rows: {len(data['team_matches'])})")
