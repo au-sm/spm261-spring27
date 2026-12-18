@@ -1,71 +1,99 @@
 {
-  "_notes": "Tue/Thu schedule, Draft Day Oct 6. Oct 13 is skipped entirely -- an exam falls that day, so the Round 2-3 match day that would normally land there is pushed to the next class session (Thu Oct 15) instead, and every match day after that shifts back by one class session accordingly. Kept identical in structure to Section 2s calendar (same draft day, same skip, same dates through the rounds they share -- Section 2 just continues 2 more match days beyond this one to cover its extra 4 rounds).",
-  "draft_day": "2026-10-06",
-  "match_days": "Tuesday and Thursday -- the actual class meeting days. Doubleheaders (2 rounds resolved per match day) except Round 1, which is a single easing-in round the first class after Draft Day. Oct 13 is skipped (exam day).",
-  "trade_day": "2026-10-20",
+  "_notes": "Spring 2027, Tue/Thu class. Draft Day Thu Jan 21. One round per match day: Round 1 the first class after the draft (Tue Jan 26), then Thursdays, one round a week. Spring break Mar 13-21 has no matches. Trade Day (Session 1) is Tue Feb 23, a class with no match, before Session 1 closes ahead of Round 7 (Mar 4). The last week has two match days (Tue Apr 27, Thu Apr 29) so all 15 rounds finish on Apr 29.",
+  "draft_day": "2027-01-21",
+  "match_days": "Thursdays, one round per match day, plus Tue Jan 26 (Round 1) and Tue Apr 27 (Round 14). No matches during spring break (Mar 13-21).",
+  "trade_day": "2027-02-23",
   "match_day_schedule": [
     {
-      "date": "2026-10-08",
+      "date": "2027-01-26",
       "rounds": [
         1
       ]
     },
     {
-      "date": "2026-10-15",
+      "date": "2027-01-28",
       "rounds": [
-        2,
+        2
+      ]
+    },
+    {
+      "date": "2027-02-04",
+      "rounds": [
         3
       ]
     },
     {
-      "date": "2026-10-20",
+      "date": "2027-02-11",
       "rounds": [
-        4,
+        4
+      ]
+    },
+    {
+      "date": "2027-02-18",
+      "rounds": [
         5
       ]
     },
     {
-      "date": "2026-10-22",
+      "date": "2027-02-25",
       "rounds": [
-        6,
+        6
+      ]
+    },
+    {
+      "date": "2027-03-04",
+      "rounds": [
         7
       ]
     },
     {
-      "date": "2026-10-27",
+      "date": "2027-03-11",
       "rounds": [
-        8,
+        8
+      ]
+    },
+    {
+      "date": "2027-03-25",
+      "rounds": [
         9
       ]
     },
     {
-      "date": "2026-10-29",
+      "date": "2027-04-01",
       "rounds": [
-        10,
+        10
+      ]
+    },
+    {
+      "date": "2027-04-08",
+      "rounds": [
         11
       ]
     },
     {
-      "date": "2026-11-03",
+      "date": "2027-04-15",
       "rounds": [
-        12,
+        12
+      ]
+    },
+    {
+      "date": "2027-04-22",
+      "rounds": [
         13
       ]
     },
     {
-      "date": "2026-11-05",
+      "date": "2027-04-27",
       "rounds": [
-        14,
-        15
+        14
       ]
     },
     {
-      "date": "2026-11-10",
+      "date": "2027-04-29",
       "rounds": [
-        16,
-        17
+        15
       ]
     }
   ],
-  "season_end": "2026-11-10"
+  "season_end": "2027-04-29"
 }
