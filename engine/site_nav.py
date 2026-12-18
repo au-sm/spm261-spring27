@@ -21,7 +21,7 @@ BASE_PATH = "/spm261-spring27/"
 # Bump APP_VERSION whenever assets/app.css, assets/app.js or sw.js change:
 # it busts the browser cache for the shared shell files on every page.
 # Keep it equal to VERSION in sw.js.
-APP_VERSION = "2027.1.3"
+APP_VERSION = "2027.1.4"
 
 PAGES = [
     ("home", "Home", f"{GH_BASE}/"),
@@ -134,17 +134,13 @@ def _icon(key):
             f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{_ICONS[key]}</svg>')
 
 
-# Links: in a normal browser tab every link opens a new tab (students never
-# lose unsent work). In the installed app (display-mode standalone, or iOS
-# navigator.standalone) internal links stay in the app window; external
-# links still open a new tab.
+# Links: every link opens a new tab, and in the installed app a new app
+# window (students never lose unsent work or the page they were on).
 NEWTAB_JS = (
-    "<script>/* links: new tab in the browser, in-app when installed */(function(){"
-    "function sa(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true}catch(e){return false}}"
-    "function internal(a){try{var u=new URL(a.href,location.href);return (u.origin===location.origin&&u.pathname.indexOf('" + BASE_PATH + "')===0)||u.href.indexOf('" + GH_BASE + "/')===0}catch(e){return false}}"
-    "function f(r){var s=sa();(r||document).querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';"
+    "<script>/* links: every link opens a new tab / new app window */(function(){"
+    "function f(r){(r||document).querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';"
     "if(h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h)||a.hasAttribute('download'))return;"
-    "if(s&&internal(a)){if(a.target)a.removeAttribute('target');return}a.target='_blank';a.rel='noopener'})}"
+    "a.target='_blank';a.rel='noopener'})}"
     "f();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){f()});"
     "new MutationObserver(function(){f()}).observe(document.documentElement,{childList:true,subtree:true})})();</script>"
 )
