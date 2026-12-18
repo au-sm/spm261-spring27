@@ -21,7 +21,7 @@ BASE_PATH = "/spm261-spring27/"
 # Bump APP_VERSION whenever assets/app.css, assets/app.js or sw.js change:
 # it busts the browser cache for the shared shell files on every page.
 # Keep it equal to VERSION in sw.js.
-APP_VERSION = "2027.1.5"
+APP_VERSION = "2027.1.6"
 
 PAGES = [
     ("home", "Home", f"{GH_BASE}/"),
@@ -142,7 +142,16 @@ NEWTAB_JS = (
     "if(h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h)||a.hasAttribute('download'))return;"
     "a.target='_blank';a.rel='noopener'})}"
     "f();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){f()});"
-    "new MutationObserver(function(){f()}).observe(document.documentElement,{childList:true,subtree:true})})();</script>"
+    "new MutationObserver(function(){f()}).observe(document.documentElement,{childList:true,subtree:true});"
+    # installed app: Chrome would pull same-site links back into the open app
+    # window, so open them as a real pop-up window instead
+    "function sa(){try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true}catch(e){return false}}"
+    "document.addEventListener('click',function(e){if(!sa()||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;"
+    "var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';"
+    "if(h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h)||a.hasAttribute('download'))return;"
+    "var w=Math.min(1280,screen.availWidth-40),ht=Math.min(900,screen.availHeight-40);"
+    "var nw=window.open(a.href,'_blank','popup=yes,width='+w+',height='+ht+',left='+(30+Math.round(Math.random()*60))+',top='+(30+Math.round(Math.random()*60)));"
+    "if(nw){e.preventDefault();try{nw.opener=null}catch(x){}}},true)})();</script>"
 )
 
 
