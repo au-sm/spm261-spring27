@@ -210,6 +210,10 @@ function checkPin_(teams, teamId, pin) {
     if (String(teams[i].id) === String(teamId)) { team = teams[i]; break; }
   }
   if (!team) return { ok: false, error: "unknown team_id" };
+  // the instructor's ADMIN_PIN (Script Properties) opens any team, so the
+  // instructor can sign in as any team on the normal login page and forms
+  var adminPin = String(PropertiesService.getScriptProperties().getProperty("ADMIN_PIN") || "").trim();
+  if (adminPin && String(pin || "").trim() === adminPin) return { ok: true, team: team, as_admin: true };
   // a team whose PIN is still blank in the Teams tab can never sign in
   if (!String(team.pin || "").trim()) return { ok: false, error: "This team has no PIN yet. Ask your instructor." };
   if (String(pin || "").trim() !== String(team.pin).trim()) return { ok: false, error: "incorrect PIN" };

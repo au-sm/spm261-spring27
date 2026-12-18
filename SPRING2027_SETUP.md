@@ -47,6 +47,8 @@ Until the real Web App URL is in `assets/config.js`, the app shows a calm
 - The admin PIN lives only in Script Properties.
 
 ### Instructor page
+**Any team as the instructor:** on the normal login page (`/team/`) or any team + PIN form, pick any team and type your `ADMIN_PIN` instead of the team PIN. You are then signed in as that team. Sign out to switch teams.
+
 `https://au-sm.github.io/spm261-spring27/admin/` (not linked in the menus). Sign in with `ADMIN_PIN`.
 It shows every team's lineup status for a round, how many devices are signed in, lockouts, and lets you
 reset a team's PIN (this also signs that team's devices out) or sign all students out.
