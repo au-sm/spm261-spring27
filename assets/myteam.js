@@ -62,8 +62,8 @@
       '<h1>' + esc(P.league) + '</h1><p class="tag">' + esc(P.season) + ' &middot; sign in to run your club</p>' +
       (ready ?
         '<form class="aul-form" id="aul-login" novalidate>' +
-        '<label>Your team<select id="aul-team" required><option value="">Choose your team</option>' + opts + '</select></label>' +
-        '<label>Team PIN<input id="aul-pin" class="aul-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="&bull;&bull;&bull;&bull;" required></label>' +
+        '<label>Your team<select id="aul-team" required><option value="">Choose your team</option>' + opts + '<option value="admin">Instructor</option>' + '</select></label>' +
+        '<label><span id="aul-pin-label">Team PIN</span><input id="aul-pin" class="aul-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="&bull;&bull;&bull;&bull;" required></label>' +
         '<button class="aul-btn" type="submit" id="aul-go">Sign in</button>' +
         '<p class="aul-msg" id="aul-login-msg" role="alert">' + esc(note || '') + '</p>' +
         '<p style="margin:0;font-size:13px;color:var(--muted)">You stay signed in on this device until the end of the semester. Your PIN is never saved on the device.</p>' +
@@ -78,13 +78,16 @@
     var f = document.getElementById('aul-login'), msg = document.getElementById('aul-login-msg');
     var pin = document.getElementById('aul-pin'), sel = document.getElementById('aul-team'), go = document.getElementById('aul-go');
     pin.addEventListener('input', function () { pin.value = pin.value.replace(/\D/g, '').slice(0, 4); });
+    sel.addEventListener('change', function () {
+      document.getElementById('aul-pin-label').textContent = sel.value === 'admin' ? 'Admin PIN' : 'Team PIN';
+    });
     // live team names (renamed teams) from the backend, if it answers
     fetch(A.backendUrl()).then(function (r) { return r.json(); }).then(function (d) {
       if (!d || !d.ok || !d.teams) return;
       var v = sel.value;
       sel.innerHTML = '<option value="">Choose your team</option>' + d.teams.map(function (t) {
         return '<option value="' + esc(t.id) + '">' + esc(t.name) + (t.owner ? ' (' + esc(t.owner) + ')' : '') + '</option>';
-      }).join('');
+      }).join('') + '<option value="admin">Instructor</option>';
       sel.value = v;
     }).catch(function () {});
     f.addEventListener('submit', function (e) {
@@ -92,6 +95,21 @@
       if (!sel.value) { msg.className = 'aul-msg err'; msg.textContent = 'Choose your team.'; sel.focus(); return; }
       if (!/^\d{4}$/.test(pin.value)) { msg.className = 'aul-msg err'; msg.textContent = 'Enter your 4-digit PIN.'; pin.focus(); return; }
       go.disabled = true; msg.className = 'aul-msg'; msg.textContent = 'Checking…';
+      if (sel.value === 'admin') {
+        // instructor: same sign-in as the admin page, then open it in this window
+        A.post({ type: 'admin_login', admin_pin: pin.value }).then(function (r) {
+          pin.value = '';
+          if (r && r.ok && r.admin_token) {
+            try { sessionStorage.setItem('aul-admin-token', r.admin_token); } catch (x) { }
+            location.href = B + 'admin/';
+            return;
+          }
+          msg.className = 'aul-msg err'; msg.textContent = (r && r.error) || 'Sign-in failed. Try again.'; go.disabled = false;
+        }).catch(function () {
+          msg.className = 'aul-msg err'; msg.textContent = 'Could not reach the league server. Check your connection and try again.'; go.disabled = false;
+        });
+        return;
+      }
       A.post({ type: 'login', team_id: sel.value, pin: pin.value }).then(function (r) {
         pin.value = '';
         if (r && r.ok && r.token) {
