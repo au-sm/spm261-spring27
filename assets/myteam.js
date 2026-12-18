@@ -186,7 +186,7 @@
       .forEach(function (m) {
         var mine = String(m.home_id) === String(myId) || String(m.away_id) === String(myId);
         items.push({ tag: 'result', k: 'Result', mine: mine, html: '<b>' + esc(teamName(m.home_id)) + ' ' + m.home_goals + '&ndash;' + m.away_goals + ' ' + esc(teamName(m.away_id)) + '</b>' +
-          (m.forfeit ? ' <small>(forfeit)</small>' : '') + '<br><small>Round ' + m.round + '</small>' });
+          '<br><small>Round ' + m.round + '</small>' });
       });
     var tr = (d.trades && d.trades.applied) || [];
     tr.slice(-6).reverse().forEach(function (t) {
