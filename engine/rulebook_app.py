@@ -21,13 +21,13 @@ APP_SECTIONS = [
         "Home (My Team): your record, next match and lineup deadline, form, revenue and League news "
         "(latest results, trades and sponsorship signings).",
         "Lineup: rename your team, your draft board, and the Weekly Lineup & Strategy form.",
+        "Dashboard: standings with the playoff qualification line, every front office's roster and salary "
+        "cap, and the formations, strategy and money rules on one page.",
         "League: League Hub, Table & Results, Schedule, Match Replay (a 2D animated replay of every match: "
         "real lineups, score and goal minutes; the play between goals is illustrative), Player Stats, "
         "Scouting Report, Draft Board, Attendance, this Rulebook and the Match Engine walkthrough.",
         "Market: Sponsorship, TV Rights, Trade Center, Player Health Hub and Budget.",
         "AI: AI Coach, AI Sponsor Rep and AI TV Rep.",
-        "Dashboard: standings with the playoff qualification line, every front office's roster and salary "
-        "cap, and the formations, strategy and money rules on one page.",
         "Data: Data Dashboard, Win Predictions, Betting Odds and the Analysis Lab (below).",
     ]),
     ("Data Dashboard", [
