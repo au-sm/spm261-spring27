@@ -26,7 +26,7 @@ def load_json(name):
         return json.load(f)
 
 
-def _page(title, active, body, data, script):
+def _page(title, active, body, data, script, foot=""):
     data_js = json.dumps(data).replace("</", "<\\/")
     return f'''<!doctype html>
 <html lang="en">
@@ -45,7 +45,7 @@ body{{margin:0;}}
 <main class="aul-page" id="aul-app" aria-live="polite">
 {body}
 </main>
-<script>window.AUL_PAGE = {data_js};</script>
+{foot}<script>window.AUL_PAGE = {data_js};</script>
 <script src="{BASE_PATH}assets/config.js"></script>
 <script src="{BASE_PATH}assets/{script}?v={APP_VERSION}"></script>
 </body>
@@ -71,7 +71,9 @@ def render_team(config, calendar):
     <p class="aul-msg">Loading your club&hellip;</p>
   </div>
 </section>'''
-    return _page(f'My Team | {data["league"]}', "team", body, data, "myteam.js")
+    foot = (f'<p style="text-align:center;margin:28px 0 18px;font-size:13px">'
+            f'<a href="{BASE_PATH}admin/" style="color:var(--muted);text-decoration:underline">Instructor</a></p>\n')
+    return _page(f'My Team | {data["league"]}', "team", body, data, "myteam.js", foot)
 
 
 def render_admin(config):
