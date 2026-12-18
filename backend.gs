@@ -1153,6 +1153,40 @@ function lineupStatus_(sheets, teamId, round) {
   return { lineup_submitted: !!hit, submitted_at: hit ? String(hit.submitted_at) : null, rounds_submitted: rounds };
 }
 
+// Instructor view of one team: every row about that team in each student
+// tab (never Teams PINs or Sessions tokens). Newest first, capped per tab.
+var ADMIN_DETAIL_TABS = [
+  { tab: "DraftBoards", cols: ["team_id"] },
+  { tab: "Lineups", cols: ["team_id"] },
+  { tab: "SponsorshipDeals", cols: ["team_id"] },
+  { tab: "LocalTVDeals", cols: ["team_id"] },
+  { tab: "TradeProposals", cols: ["proposer_team_id", "receiver_team_id"] },
+  { tab: "HealthTreatments", cols: ["team_id"] },
+  { tab: "Coach Log", cols: ["team_id"] },
+  { tab: "Negotiations", cols: ["team_id"] }
+];
+var ADMIN_DETAIL_MAX_ROWS = 300;
+
+function adminTeamDetail_(teams, teamId) {
+  var team = findTeam_(teams, teamId);
+  if (!team) return { ok: false, error: "unknown team_id" };
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), tid = String(team.id), tabs = {};
+  ADMIN_DETAIL_TABS.forEach(function (d) {
+    var sh = ss.getSheetByName(d.tab);
+    if (!sh) { tabs[d.tab] = { header: [], rows: [] }; return; }
+    var v = sh.getDataRange().getValues();
+    var header = (v[0] || []).map(String);
+    var idx = d.cols.map(function (c) { return header.indexOf(c); }).filter(function (i) { return i > -1; });
+    var rows = [];
+    for (var i = v.length - 1; i >= 1 && rows.length < ADMIN_DETAIL_MAX_ROWS; i--) {
+      var hit = idx.some(function (k) { return String(v[i][k]) === tid; });
+      if (hit) rows.push(v[i].map(function (c) { return c instanceof Date ? c.toISOString() : c; }));
+    }
+    tabs[d.tab] = { header: header, rows: rows };
+  });
+  return { ok: true, team: { id: team.id, name: team.name, owner: team.owner }, tabs: tabs };
+}
+
 // login / logout / my_status / admin_* ; returns null for any other type
 function handleAppAuth_(body, teams, sheets) {
   var t = body.type;
@@ -1193,8 +1227,9 @@ function handleAppAuth_(body, teams, sheets) {
     var aexp = new Date(Date.now() + ADMIN_SESSION_HOURS * 3600 * 1000);
     return jsonOut_({ ok: true, admin_token: createSession_("ADMIN", aexp), expires: aexp.toISOString() });
   }
-  if (t === "admin_overview" || t === "admin_reset_pin" || t === "admin_revoke") {
+  if (t === "admin_overview" || t === "admin_reset_pin" || t === "admin_revoke" || t === "admin_team_detail") {
     if (!adminSession_(body.admin_token)) return jsonOut_({ ok: false, session_expired: true, error: "Instructor session ended. Sign in again." });
+    if (t === "admin_team_detail") return jsonOut_(adminTeamDetail_(teams, body.team_id));
     if (t === "admin_reset_pin") {
       var pin = String(body.new_pin || "").trim();
       if (!/^\d{4}$/.test(pin)) return jsonOut_({ ok: false, error: "The new PIN must be exactly 4 digits." });
