@@ -475,9 +475,9 @@ function coachRateOk_(teamId) {
   return true;
 }
 
-// Claude (optional). With a CLAUDE_API_KEY script property set, every model
-// call tries Claude first and falls back to Gemini; CLAUDE_MODEL overrides the
-// default model. The Claude API has no free tier (prepaid credits).
+// Which AI answers: the AI Coach uses the free Gemini key ONLY. The AI Sponsor
+// Rep and AI TV Rep use Claude (CLAUDE_API_KEY, prepaid credits) and fall back
+// to Gemini only if Claude fails. CLAUDE_MODEL overrides the default model.
 var CLAUDE_MODEL = "claude-haiku-5-5";
 
 function coachCallClaude_(system, contents, key, model) {
@@ -500,9 +500,9 @@ function coachCallClaude_(system, contents, key, model) {
   return text ? { ok: true, text: text, model: model } : { ok: false, detail: "claude empty reply (" + data.stop_reason + ")" };
 }
 
-function coachCallModel_(system, contents) {
+function coachCallModel_(system, contents, useClaude) {
   var props = PropertiesService.getScriptProperties();
-  var claudeKey = props.getProperty("CLAUDE_API_KEY");
+  var claudeKey = useClaude ? props.getProperty("CLAUDE_API_KEY") : "";
   var claudeErr = "";
   if (claudeKey) {
     var c = coachCallClaude_(system, contents, claudeKey, props.getProperty("CLAUDE_MODEL") || CLAUDE_MODEL);
@@ -546,9 +546,11 @@ function coachCallModel_(system, contents) {
 // after setting GEMINI_API_KEY. The execution log shows which model
 // answered, or the exact error if none did. Nothing is written to the Sheet.
 function testCoachKey() {
-  var r = coachCallModel_("You are a test. Reply with one short sentence.",
-                          [{ role: "user", parts: [{ text: "Say hello to the AU Soccer League." }] }]);
-  Logger.log(r.ok ? "OK via " + r.model + ": " + r.text : "FAILED (" + r.reason + "): " + (r.detail || "GEMINI_API_KEY not set"));
+  var msg = [{ role: "user", parts: [{ text: "Say hello to the AU Soccer League." }] }];
+  var r = coachCallModel_("You are a test. Reply with one short sentence.", msg, false);
+  Logger.log("AI Coach (Gemini): " + (r.ok ? "OK via " + r.model + ": " + r.text : "FAILED (" + r.reason + "): " + (r.detail || "GEMINI_API_KEY not set")));
+  var n = coachCallModel_("You are a test. Reply with one short sentence.", msg, true);
+  Logger.log("AI Sponsor/TV Rep (Claude first): " + (n.ok ? "OK via " + n.model + ": " + n.text : "FAILED (" + n.reason + "): " + (n.detail || "no key set")));
 }
 
 function handleCoachChat_(body, team) {
@@ -598,7 +600,7 @@ function handleCoachChat_(body, team) {
   // than the length rule in the system prompt; not logged or shown
   contents.push({ role: "user", parts: [{ text: message + COACH_REMINDER }] });
 
-  var result = coachCallModel_(system, contents);
+  var result = coachCallModel_(system, contents, false);  // AI Coach: free Gemini only
   var answer, model, retry = false;
   if (result.ok) {
     answer = result.text; model = result.model;
@@ -837,7 +839,7 @@ function negVoice_(st, decision, turn, ctx, brief, teamId) {
   if (contents.length && contents[contents.length - 1].role === "user") contents.pop();
   contents.push({ role: "user", parts: [{ text: turn ? turn.userText : "(The owner sits down at the table.)" }] });
 
-  var result = coachCallModel_(system, contents);
+  var result = coachCallModel_(system, contents, true);  // AI Sponsor/TV Rep: Claude first
   if (!result.ok) return { reply: fallback, score: heuristic, model: result.reason === "no_key" ? "template (no key)" : "template (busy)" };
   var parsed = null;
   try { parsed = JSON.parse((result.text.match(/\{[\s\S]*\}/) || [""])[0]); } catch (err) { parsed = null; }
