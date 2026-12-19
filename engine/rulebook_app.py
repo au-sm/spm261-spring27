@@ -13,8 +13,8 @@ APP_SECTIONS = [
         "Open My Team (the Home tab) and sign in with your team and your 4-digit team PIN to see your team's "
         "page. Never share your PIN.",
         "On a phone you can install the league as an app (Add to Home Screen, or Install app in Chrome). "
-        "Menus and links open in the same tab, except the AU Soccer League logo and the Lineup menu (Weekly "
-        "Lineup, Tickets), which open a new window, and links to other websites, which open a new tab. Unsent form "
+        "Menus and links open in the same tab, except the AU Soccer League logo, which opens My Team in a new "
+        "window, and links to other websites, which open a new tab. Unsent form "
         "entries are kept if you leave, close or reload the page, except your PIN.",
     ], []),
     ("The menus", [], [
