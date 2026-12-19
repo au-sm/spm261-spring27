@@ -20,11 +20,11 @@ APP_SECTIONS = [
     ("The menus", [], [
         "Home (My Team): your record, next match and lineup deadline, form, revenue and League news "
         "(latest results, trades and sponsorship signings).",
+        "Dashboard: standings with the playoff qualification line, every front office's roster and salary "
+        "cap, and the formations, strategy and money rules on one page.",
         "Lineup: Weekly Lineup (rename your team, your draft board, and the Weekly Lineup & Strategy form) "
         "and Tickets (your ticket plan for each home match; see Ticket Sales & Attendance). The lineup form "
         "tells you when a round is a home match.",
-        "Dashboard: standings with the playoff qualification line, every front office's roster and salary "
-        "cap, and the formations, strategy and money rules on one page.",
         "League: League Hub, Table & Results, Fan Zone (fan posts and photos after every match), Schedule, Match Replay (a 2D animated replay of every match: "
         "real lineups, score and goal minutes; the play between goals is illustrative), Player Stats, "
         "Scouting Report, Draft Board, Attendance (ticket revenue report), this Rulebook and the Match Engine walkthrough.",
