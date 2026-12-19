@@ -362,8 +362,8 @@ var HEALTH_MAX_PER_ROUND = 4;
 // both count, since an accepted trade is expected to apply. This is a
 // courtesy pre-check only (rejects an obviously-over-the-limit proposal
 // immediately instead of making a student wait for the next cron cycle);
-// engine/resolve_trade.py is the real, final authority on the 3-player
-// season limit once a trade is actually accepted.
+// engine/resolve_trade.py is the real, final authority on the one-move
+// per-session limit once a trade is actually accepted.
 function committedOutgoingCount_(trades, teamId) {
   var total = 0;
   trades.forEach(function (t) {
@@ -1645,8 +1645,8 @@ function doPost(e) {
     var playersOut = body.players_out;
     var playersIn = body.players_in;
     if (!Array.isArray(playersOut) || !Array.isArray(playersIn) ||
-        playersOut.length < 1 || playersOut.length > 3 || playersOut.length !== playersIn.length) {
-      return jsonOut_({ ok: false, error: "A deal must send out and bring in the same number of players (1 to 3)." });
+        playersOut.length !== 1 || playersIn.length !== 1) {
+      return jsonOut_({ ok: false, error: "A move is exactly 1 player out and 1 player in: a 1-for-1 trade with another team, or release 1 player and sign 1 free agent." });
     }
     var toPartner = playersOut.filter(function (p) { return !p.fa; }).length;
     var fromPartner = playersIn.filter(function (p) { return !p.fa; }).length;
@@ -1673,11 +1673,11 @@ function doPost(e) {
     }
     var proposerCommitted = committedOutgoingCount_(existingTrades, body.team_id);
     var receiverCommitted = committedOutgoingCount_(existingTrades, receiverId);
-    if (proposerCommitted + playersOut.length > 3) {
-      return jsonOut_({ ok: false, error: "This would put your team over the 3-player per-session trade limit (" + proposerCommitted + " already pending)." });
+    if (proposerCommitted + playersOut.length > 1) {
+      return jsonOut_({ ok: false, error: "Your team already has a move waiting. Each team makes one move per session -- wait for that one to be accepted or declined first." });
     }
-    if (fromPartner > 0 && receiverCommitted + fromPartner > 3) {
-      return jsonOut_({ ok: false, error: "This would put the receiving team over the 3-player per-session trade limit (" + receiverCommitted + " already pending)." });
+    if (fromPartner > 0 && receiverCommitted + fromPartner > 1) {
+      return jsonOut_({ ok: false, error: "That team already has a move waiting for this session. Each team makes one move per session -- try another team or a free agent." });
     }
 
     var proposalId = Utilities.getUuid();

@@ -28,6 +28,10 @@ import os
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# Each team makes exactly ONE move per trade session: a 1-for-1 trade both
+# teams accept, or release 1 player and sign 1 free agent.
+MOVES_PER_SESSION = 1
+
 
 def load_json(name):
     with open(os.path.join(BASE, "data", name)) as f:
@@ -179,8 +183,8 @@ def main():
         signed = [int(p["id"]) for p in prop.get("players_in", []) if p.get("fa")]
         to_partner = [i for i in out_ids if i not in released]
         from_partner = [i for i in in_ids if i not in signed]
-        if not 1 <= len(out_ids) <= 3 or len(out_ids) != len(in_ids):
-            void("A deal must send out and bring in the same number of players (1 to 3).")
+        if len(out_ids) != MOVES_PER_SESSION or len(in_ids) != MOVES_PER_SESSION:
+            void("A move is exactly 1 player out and 1 player in: a 1-for-1 trade with another team, or release 1 player and sign 1 free agent.")
             continue
         if len(to_partner) != len(from_partner) or (from_partner and receiver is None):
             void("Players swapped with the partner team must match one-for-one.")
@@ -205,11 +209,11 @@ def main():
         partner_count = len(from_partner)
         proposer_count = session_counts.get(str(proposer), 0)
         receiver_count = session_counts.get(str(receiver), 0)
-        if proposer_count + count > 3:
-            void(f"Would put the proposing team over its 3 players for {sessions[session]['name']} ({proposer_count} already moved).")
+        if proposer_count + count > MOVES_PER_SESSION:
+            void(f"The proposing team already made its one move for {sessions[session]['name']}.")
             continue
-        if receiver is not None and receiver_count + partner_count > 3:
-            void(f"Would put the receiving team over its 3 players for {sessions[session]['name']} ({receiver_count} already moved).")
+        if receiver is not None and receiver_count + partner_count > MOVES_PER_SESSION:
+            void(f"The receiving team already made its one move for {sessions[session]['name']}.")
             continue
 
         salary = lambda ids: sum(int(players_by_id[i]["salary"]) for i in ids)

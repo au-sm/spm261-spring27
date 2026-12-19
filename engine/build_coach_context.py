@@ -288,9 +288,9 @@ def main():
         moved = session_counts.get(str(tid), 0) if open_idx is not None else 0
         return [
             "TRADE MARKET (use for trade questions; full rules are in the rulebook's Trades & Free Agency section):",
-            f"  Session: {session_txt}. This team has moved {moved}/3 players this session.",
-            f"  Rule summary: each team must move exactly 3 players out and 3 in per session, one deal or several. "
-            f"Swaps with a team must be one-for-one; each free agent signed needs one of your players released. "
+            f"  Session: {session_txt}. This team has made {moved}/1 move this session.",
+            f"  Rule summary: each team makes exactly ONE move per session (1 player out, 1 in): either a 1-for-1 trade "
+            f"that both teams accept, or release 1 player and sign 1 free agent. A trade counts as the move for both teams. "
             f"Both teams must stay at or under the {short_money(cap)} salary cap after a deal. "
             f"Free agents go to the lowest-ranked team first: this team is #{priority.index(tid) + 1} of {len(team_ids)} in free-agent priority (1 = first pick).",
             f"  This team: payroll {short_money(payrolls[tid])}, cap room {short_money(cap - payrolls[tid])}. "

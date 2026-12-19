@@ -581,8 +581,8 @@ function initLineupForm() {
 // the client already knows (roster membership, matching counts), so a
 // proposal that looks fine here can still come back voided later (shown
 // in the trade log) if something about the rosters changed in between.
-let tradeGivePicks = []; // players from your own roster, up to 3; .release = goes to the free-agent pool
-let tradeWantPicks = []; // players from the partner's roster or the free-agent pool, up to 3
+let tradeGivePicks = []; // the 1 player from your own roster; .release = goes to the free-agent pool
+let tradeWantPicks = []; // the 1 player from the partner's roster or the free-agent pool
 
 // Players already tied up in a pending offer (either side) can't be put
 // in a second deal -- if both were accepted, the second would be voided.
@@ -643,7 +643,7 @@ function renderTradeSide(listId, picks, countLabelId) {
         <button type="button" class="sub-remove" data-list="${listId}" data-i="${i}">remove</button>
       </li>`).join('');
   }
-  document.getElementById(countLabelId).textContent = `${picks.length}/3 selected`;
+  document.getElementById(countLabelId).textContent = `${picks.length}/1 selected`;
 }
 
 function renderTradeSearch(resultsId, searchId, posFilterId, rosterFn, picks, listId, countLabelId) {
@@ -665,11 +665,11 @@ function renderTradeSearch(resultsId, searchId, posFilterId, rosterFn, picks, li
         <span class="sub-pos sub-pos-${p.position}">${p.position}</span>
         <span class="sub-name">${p.name}</span>
         <span class="sub-ovr">OVR ${p.ovr} &middot; $${p.salary.toLocaleString()}</span>
-        <button type="button" class="sub-add" data-id="${p.id}" ${picks.length >= 3 ? 'disabled' : ''}>add</button>
+        <button type="button" class="sub-add" data-id="${p.id}" ${picks.length >= 1 ? 'disabled' : ''}>add</button>
       </li>`).join('');
 
   results.querySelectorAll('.sub-add').forEach(b => b.addEventListener('click', () => {
-    if (picks.length >= 3) return;
+    if (picks.length >= 1) return;
     const player = roster.find(p => p.id === parseInt(b.dataset.id, 10));
     if (player) picks.push(player);
     renderTradeSide(listId, picks, countLabelId);
@@ -744,7 +744,7 @@ function initTradeProposeForm() {
     if (teamSel.value === partnerSel.value) { msg.textContent = 'Pick a different team to trade with.'; msg.className = 'sub-msg'; return; }
     if (!partnerSel.value) tradeGivePicks.forEach(p => { p.release = true; });
     if (tradeGivePicks.length === 0 || tradeGivePicks.length !== tradeWantPicks.length) {
-      msg.textContent = `You're sending out ${tradeGivePicks.length} player(s) and bringing in ${tradeWantPicks.length} -- the numbers must match (1 to 3 each way).`;
+      msg.textContent = `You're sending out ${tradeGivePicks.length} player(s) and bringing in ${tradeWantPicks.length} -- pick exactly 1 player each way.`;
       msg.className = 'sub-msg';
       return;
     }

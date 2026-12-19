@@ -81,7 +81,7 @@ def render(config, deals, trades, calendar):
 
     if session is not None:
         close = sessions[session]["closes_before_round"]
-        banner = (f'<b>{sessions[session]["name"]} is OPEN.</b> Every team must move 3 players out and 3 in. '
+        banner = (f'<b>{sessions[session]["name"]} is OPEN.</b> Every team must make one move: a 1-for-1 trade both teams accept, or a free-agent swap. '
                   f'It closes when Round {close} is simulated.')
         banner_cls = "open"
     else:
@@ -98,7 +98,7 @@ def render(config, deals, trades, calendar):
         if not started(i):
             return '<td class="num">&mdash;</td>'
         n = trades.get("session_trade_count", {}).get(str(i), {}).get(str(team_id), 0)
-        return f'<td class="num">{n}/3</td>'
+        return f'<td class="num">{n}/1</td>'
 
     names = {t["team_id"]: t["name"] for t in config["teams"]}
     priority = trades.get("waiver_priority") or [t["team_id"] for t in config["teams"]]
@@ -189,7 +189,7 @@ footer{{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
 <div class="masthead">
   <div class="masthead-inner">
     <h1>Trade Center</h1>
-    <p>{config["league_name"]} &middot; propose a trade, respond to one sent to you, two trade sessions, 3 players out and 3 in each</p>
+    <p>{config["league_name"]} &middot; propose a trade, respond to one sent to you, two trade sessions, one move each</p>
   </div>
 </div>
 
@@ -213,7 +213,7 @@ footer{{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
   </section>
 
   <section>
-    <div class="section-head"><h2>Players Moved by Session</h2><span class="section-note">every team must move 3 players in each session</span></div>
+    <div class="section-head"><h2>Players Moved by Session</h2><span class="section-note">every team makes 1 move each session</span></div>
     <table>
       <thead><tr><th>Team</th>{session_heads}</tr></thead>
       <tbody>{trade_count_rows}</tbody>
@@ -233,7 +233,7 @@ footer{{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
     <p class="sub-backend-warning" hidden>Backend not configured yet &mdash; submissions are disabled until BACKEND_URL is set in assets/config.js.</p>
     <div class="sub-card">
       <h2>Propose a Trade</h2>
-      <p class="sub-sub">One proposal = one deal with one partner. To trade with two or three teams (for example, three 1-for-1 trades), send a separate proposal to each team -- the form clears after each one. Each session your team moves exactly 3 players out and 3 in, in one deal or several. Players you swap with a partner must match one-for-one; for the rest, release a player (set it to "release to free agents") and sign a free agent. Pick "No partner -- free agents only" for a free-agent-only move, which needs no one's approval. Cash is only for deals with a partner team.</p>
+      <p class="sub-sub">Each session your team makes exactly one move, 1 player out and 1 player in. Option 1: a 1-for-1 trade with another team. Pick the partner and both players; it only happens if that team accepts. Option 2: a free-agent swap. Pick "No partner -- free agents only", set your player to "release to free agents" and sign 1 free agent; no approval needed. Cash is only for trades with a partner team.</p>
       <div class="sub-grid">
         <div class="sub-field"><label for="tp-team">Your Team</label><select id="tp-team" class="sub-team-select"></select></div>
         <div class="sub-field"><label for="tp-pin">Team PIN</label><input type="password" inputmode="numeric" maxlength="4" id="tp-pin" class="sub-pin" placeholder="4-digit PIN"></div>
