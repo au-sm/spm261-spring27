@@ -24,7 +24,7 @@ APP_SECTIONS = [
         "tells you when a round is a home match.",
         "Dashboard: standings with the playoff qualification line, every front office's roster and salary "
         "cap, and the formations, strategy and money rules on one page.",
-        "League: League Hub, Table & Results, Schedule, Match Replay (a 2D animated replay of every match: "
+        "League: League Hub, Table & Results, Fan Zone (fan posts and photos after every match), Schedule, Match Replay (a 2D animated replay of every match: "
         "real lineups, score and goal minutes; the play between goals is illustrative), Player Stats, "
         "Scouting Report, Draft Board, Attendance (ticket revenue report), this Rulebook and the Match Engine walkthrough.",
         "Market: Sponsorship, TV Rights, Trade Center, Player Health Hub and Budget.",

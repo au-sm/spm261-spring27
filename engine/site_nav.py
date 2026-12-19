@@ -21,7 +21,7 @@ BASE_PATH = "/spm261-spring27/"
 # Bump APP_VERSION whenever assets/app.css, assets/app.js or sw.js change:
 # it busts the browser cache for the shared shell files on every page.
 # Keep it equal to VERSION in sw.js.
-APP_VERSION = "2027.1.18"
+APP_VERSION = "2027.1.19"
 
 PAGES = [
     ("home", "Home", f"{GH_BASE}/"),
@@ -48,6 +48,7 @@ PAGES = [
     ("datadash", "Data Dashboard", f"{GH_BASE}/data-dashboard/"),
     ("analytics", "Data Analysis", f"{GH_BASE}/analytics/"),
     ("tickets", "Tickets", f"{GH_BASE}/tickets/"),
+    ("fanzone", "Fan Zone", f"{GH_BASE}/fanzone/"),
 ]
 
 # NAV_CSS is dropped at the END of each page's <style> block in <head> by
@@ -80,6 +81,7 @@ NAV_GROUPS = [
     ("league", "League", None, [
         ("home", "League Hub", ""),
         ("scoreboard", "Table &amp; Results", "scoreboard/"),
+        ("fanzone", "Fan Zone", "fanzone/"),
         ("schedule", "Schedule", "schedule/"),
         ("replay", "Match Replay", "matchday-replay/"),
         ("playerstats", "Player Stats", "player-stats/"),

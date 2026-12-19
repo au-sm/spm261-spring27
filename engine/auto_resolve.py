@@ -71,6 +71,7 @@ def regenerate_all_pages():
     run(["python3", "engine/render_analytics.py"])  # writes analytics/ + data-dashboard/ + data/analytics.json directly
     run(["python3", "engine/render_health_site.py"])
     run(["python3", "engine/render_tickets_site.py"])
+    run(["python3", "engine/render_fanzone_site.py"])
     run(["python3", "engine/build_coach_context.py"])  # reads rulebook/index.html, so after render_rulebook
     run(["python3", "engine/render_coach_site.py"])
     run(["python3", "engine/render_negotiate_site.py"])
@@ -121,6 +122,7 @@ print("dashboard OK")
         "player-stats-site/index.html": "player-stats/index.html",
         "health-site/index.html": "health/index.html",
         "tickets-site/index.html": "tickets/index.html",
+        "fanzone-site/index.html": "fanzone/index.html",
         "coach-site/index.html": "coach/index.html",
         "negotiate-site/index.html": "negotiate/index.html",
         "tv-rep-site/index.html": "tv-rep/index.html",
