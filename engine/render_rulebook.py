@@ -22,6 +22,7 @@ from player_condition import (
 )
 from site_nav import NAV_CSS, PAGES, render_nav
 from rulebook_app import APP_TITLE, APP_SECTIONS, GLOSSARY_EXTRA
+import rulebook_app
 import html as _html
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -164,6 +165,11 @@ def render(config, deals, calendar=None, ltv_deals=None):
         f'<h3>{_html.escape(h)}</h3>' + "".join(f'<p>{_html.escape(x)}</p>' for x in paras)
         + (('<ul>' + "".join(f'<li>{_html.escape(b)}</li>' for b in bullets) + '</ul>') if bullets else '')
         for h, paras, bullets in APP_SECTIONS)
+    E = _html.escape
+    tickets_html = ("".join(f'<p>{E(x)}</p>' for x in rulebook_app.TICKETS_INTRO)
+        + '<table><thead><tr>' + "".join(f'<th>{E(h)}</th>' for h in rulebook_app.TICKETS_TABLE_HEAD) + '</tr></thead><tbody>'
+        + "".join('<tr>' + "".join(f'<td>{E(c)}</td>' for c in row) + '</tr>' for row in rulebook_app.TICKETS_TABLE)
+        + '</tbody></table>' + "".join(f'<p>{E(x)}</p>' for x in rulebook_app.TICKETS_AFTER))
     sections = [
         ("overview", "Overview", f'''
           <p>You are not a player &mdash; you are the <strong>owner and general manager</strong> of a professional soccer club.
@@ -305,7 +311,8 @@ def render(config, deals, calendar=None, ltv_deals=None):
 
         ("weekly", "7. Weekly Operations", '''
           <p>Every round, before the deadline, each owner submits a Weekly Lineup &amp; Strategy form: formation, strategy,
-          starting XI by name, a ticket price if home that round, and a 2&ndash;4 sentence rationale (graded &mdash; see the grading table below).</p>
+          starting XI by name, and a 2&ndash;4 sentence rationale (graded &mdash; see the grading table below).</p>
+          <p>Ticket prices are not on this form: submit a ticket plan for each home match on the Tickets page (section 10).</p>
           <p><strong>Check that round's Player Condition report first</strong> (see Player Ratings above) &mdash; it's published before the
           deadline specifically so your starting XI and formation choice can react to who's actually in form this week, not
           just who has the highest base rating.</p>
@@ -346,21 +353,7 @@ def render(config, deals, calendar=None, ltv_deals=None):
           <p>Every match's random draw is seeded from the season's fixed seed plus that exact matchup &mdash; any result can
           be independently re-verified after the fact, and nothing is adjustable after the fact by the league office.</p>'''),
 
-        ("tickets", "10. Ticket Sales &amp; Attendance", '''
-          <p>As the home team, you set a ticket price tier. Attendance responds to price AND to your recent form and
-          starting-XI Star Power:</p>
-          <table><thead><tr><th>Tier</th><th>Price</th><th>Effect</th></tr></thead><tbody>
-            <tr><td>Budget</td><td class="num mono">$15</td><td>Fills more seats, caps per-ticket revenue</td></tr>
-            <tr><td>Standard</td><td class="num mono">$30</td><td>Neutral default</td></tr>
-            <tr><td>Premium</td><td class="num mono">$50</td><td>Highest per-ticket revenue, but demand drops sharply without form/Star Power to justify it</td></tr>
-          </tbody></table>
-          <p>There is no universally correct price &mdash; a struggling, low-Star-Power team pricing Premium will earn LESS
-          than pricing Standard or Budget. Read your own team's market every home match.</p>
-          <p><strong>Away gate share:</strong> the away team does not set a price, but it still earns a cut of that match's
-          gate &mdash; 5% to 15% of the home side's ticket revenue, scaled by the AWAY team's own recent form and
-          starting-XI Star Power (a hot, star-studded traveling team draws more visiting-fan interest). A winless,
-          zero-Star-Power away team earns the 5% floor; a team on a hot streak with strong starters earns up to the 15%
-          ceiling. The home side still keeps the large majority of its own gate either way.</p>'''),
+        ("tickets", E(rulebook_app.TICKETS_TITLE), tickets_html),
 
         ("sponsorship", "11. Sponsorship Deals &amp; Negotiation", sponsor_html),
 

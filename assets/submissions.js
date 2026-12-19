@@ -521,7 +521,7 @@ function initLineupForm() {
       type: 'weekly_lineup', team_id: teamSel.value, pin, round,
       formation: formationSel.value, strategy: document.getElementById('lu-strategy').value,
       gk: byPos('GK')[0], df: byPos('DF'), mf: byPos('MF'), fw: byPos('FW'),
-      ticket_price: document.getElementById('lu-price').value, rationale,
+      ticket_price: '', rationale,
     };
 
     btn.disabled = true;

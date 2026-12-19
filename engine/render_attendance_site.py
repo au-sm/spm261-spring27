@@ -80,7 +80,7 @@ def render_per_match(config, matches):
                 continue
             rev, ha, m = c
             opp = name_by_id.get(m["away_id"] if ha == "H" else m["home_id"], "")
-            tier = m["gate"]["price_tier"] or "no price set"
+            tier = pricing_label(m["gate"])
             tip = f'{"Home" if ha == "H" else "Away"} vs {opp} &middot; {tier} &middot; {m["gate"]["attendance"]:,} fans'
             cls = " pm-top" if rev and rev == best else ""
             tds.append(f'<td class="num pm-{ha}{cls}" title="{tip}">{money(rev)}<small>{ha}</small></td>')
@@ -97,7 +97,7 @@ def render_per_match(config, matches):
         if g["price_tier"]:
             log_rows.append(
                 f'<tr><td>{rl}</td><td>{name_by_id.get(m["home_id"], "")}</td><td>{name_by_id.get(m["away_id"], "")}</td>'
-                f'<td>{g["price_tier"]} (${g["price"]})</td><td class="num">{g["attendance"]:,} <small>({g["attendance_rate"]*100:.0f}%)</small></td>'
+                f'<td>{pricing_label(g)}</td><td class="num">{g["attendance"]:,} <small>({g["attendance_rate"]*100:.0f}%)</small></td>'
                 f'<td class="num"><b>{money(g["revenue"])}</b></td><td class="num">{money(g["home_revenue"])}</td>'
                 f'<td class="num">{money(g["away_revenue"])} <small>({g["away_share_rate"]*100:.1f}%)</small></td></tr>')
         else:
@@ -105,10 +105,22 @@ def render_per_match(config, matches):
                 f'<tr><td>{rl}</td><td>{name_by_id.get(m["home_id"], "")}</td><td>{name_by_id.get(m["away_id"], "")}</td>'
                 f'<td colspan="3" class="pm-none">no ticket price submitted</td>'
                 f'<td class="num">{money(g["home_revenue"])}</td><td class="num">{money(g["away_revenue"])}</td></tr>')
-    log = (f'<div class="pm-scroll"><table><thead><tr><th>Round</th><th>Home</th><th>Away</th><th>Price Tier</th>'
+    log = (f'<div class="pm-scroll"><table><thead><tr><th>Round</th><th>Home</th><th>Away</th><th>Pricing</th>'
            f'<th class="num">Attendance</th><th class="num">Total Gate</th><th class="num">Home Share</th><th class="num">Away Cut</th></tr></thead>'
            f'<tbody>{"".join(log_rows)}</tbody></table></div>')
     return grid, log
+
+
+def pricing_label(g):
+    """Short description of how a gate was priced: a ticket plan (spring
+    2027 seat sections), a missing plan, or an old Budget/Standard/Premium tier."""
+    if g.get("no_plan"):
+        return "No ticket plan &mdash; gate to visitor"
+    if g.get("sections"):
+        return f'GA ${g["price"]} &middot; Group {g["plan"]["group"]}% off &middot; Club ${g["sections"]["club"]["price"]} &middot; Suite ${g["sections"]["suites"]["price"]:,}'
+    if g.get("price_tier"):
+        return f'{g["price_tier"]} (${g["price"]})'
+    return "no price set"
 
 
 def render(config, finances, matches=None):
@@ -131,15 +143,6 @@ def render(config, finances, matches=None):
         label = t["name"] + (f" ({owner})" if owner else "")
         team_rows.append(f'<tr><td>{label}</td><td class="num">{money(revenue)}</td></tr>')
     team_rows_html = "".join(team_rows)
-
-    tier_rows = "".join(
-        f'<tr><td>{tier}</td><td class="num">{money(PRICE_TIERS[tier])}</td>'
-        f'<td class="num">{"+" if PRICE_EFFECT[tier] >= 0 else ""}{PRICE_EFFECT[tier]*100:.0f} pts</td></tr>'
-        for tier in ("Budget", "Standard", "Premium")
-    )
-
-    price_effect_json = json.dumps(PRICE_EFFECT)
-    price_tiers_json = json.dumps(PRICE_TIERS)
 
     return f'''<!doctype html>
 <html lang="en">
@@ -239,34 +242,15 @@ footer{{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
 <div class="masthead">
   <div class="masthead-inner">
     <h1>Attendance &amp; Ticket Sales</h1>
-    <p>{config["league_name"]} &middot; set your price tier every home match &mdash; attendance responds to price, form, and Star Power</p>
+    <p>{config["league_name"]} &middot; ticket revenue for every team and every match</p>
   </div>
 </div>
 
 <div class="wrap">
   <section>
-    <div class="section-head"><h2>How It Works</h2></div>
-    <div class="how-it-works">
-      <p class="ticket-cta">There's no ticket-price control on this page &mdash; you set it every round on the
-      <a href="{GH_BASE}/dashboard/"><strong>Weekly Lineup form on the Dashboard</strong></a>, right alongside your
-      formation and strategy. <a href="{GH_BASE}/dashboard/" class="ticket-cta-btn">Go to Dashboard &rarr;</a></p>
-      <p>Every home match, you choose a ticket price tier there. Revenue = attendance &times; price
-      &mdash; the classic price-elasticity tradeoff: Premium pays more per fan but empties seats; Budget fills the
-      building but caps the per-ticket upside. Stadium capacity is <b>{CAPACITY:,}</b>.</p>
-      <table><thead><tr><th>Tier</th><th class="num">Price</th><th class="num">Attendance Effect</th></tr></thead><tbody>{tier_rows}</tbody></table>
-      <p>The full formula, starting from a {int(BASE_RATE*100)}% base fill rate:</p>
-      <div class="asks-grid">
-        <div class="ask-chip"><b>Price</b>set by your tier above &mdash; the only thing you directly control</div>
-        <div class="ask-chip"><b>Recent Form</b>win rate over your last 3 matches, &plusmn;{int(FORM_WEIGHT*50)} points of
-        attendance at the extremes (0.5 = neutral, no history yet)</div>
-        <div class="ask-chip"><b>Star Power</b>your STARTING XI's average Star Power (not full roster &mdash; fans come to
-        see who's actually playing), &plusmn;{int(STAR_WEIGHT*50)} points of attendance at the extremes</div>
-      </div>
-      <p style="margin-top:12px;">These three add together on top of the {int(BASE_RATE*100)}% base, then the result is
-      clamped between {int(MIN_RATE*100)}% and {int(MAX_RATE*100)}% before being applied to capacity. The floor is
-      deliberately low: Premium pricing on a team with no form and no Star Power is allowed to drop sharply &mdash; a generous
-      floor would quietly rescue Premium and erase the whole price-elasticity lesson.</p>
-    </div>
+    <p class="ticket-cta">Ticket prices are set on the <strong>Tickets</strong> page: one ticket plan for each home match,
+    with prices for General Admission, Group Seating, Club Seats and Suites and a live revenue estimate.
+    This page reports what every team has earned. <a href="{GH_BASE}/tickets/" class="ticket-cta-btn">Go to Tickets &rarr;</a></p>
   </section>
 
   <section>
@@ -290,74 +274,10 @@ footer{{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
 
   {gate_log_section}
 
-  <section>
-    <div class="section-head">
-      <h2>Try It</h2>
-      <span class="section-note">rehearse a home-match pricing call before you submit the real form</span>
-    </div>
-    <div class="sim">
-      <div class="sim-grid">
-        <div class="field">
-          <label for="sim-tier">Price Tier</label>
-          <select id="sim-tier">
-            <option value="Budget">Budget ($15)</option>
-            <option value="Standard" selected>Standard ($30)</option>
-            <option value="Premium">Premium ($50)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="sim-form">Recent Form (win rate, last 3): <span id="sim-form-v">50%</span></label>
-          <input type="range" min="0" max="100" value="50" id="sim-form">
-        </div>
-        <div class="field">
-          <label for="sim-star">Starting XI Avg. Star Power: <span id="sim-star-v">65</span></label>
-          <input type="range" min="0" max="99" value="65" id="sim-star">
-        </div>
-      </div>
-      <div class="pitch-meter"><div class="pitch-meter-fill" id="sim-fill" style="width:0%"></div><div class="pitch-meter-label" id="sim-fill-label">&ndash;</div></div>
-      <div class="sim-readout">
-        <div class="stat">Attendance<br><b id="sim-attendance">&ndash;</b></div>
-        <div class="stat">Revenue<br><b id="sim-revenue">&ndash;</b></div>
-      </div>
-    </div>
-  </section>
 </div>
 
-<footer>{config["league_name"]} &middot; attendance simulator &mdash; math matches engine/attendance.py exactly</footer>
+<footer>{config["league_name"]} &middot; ticket revenue report &mdash; prices are set on the Tickets page</footer>
 
-<script>
-const CAPACITY = {CAPACITY};
-const PRICE_TIERS = {price_tiers_json};
-const PRICE_EFFECT = {price_effect_json};
-const BASE_RATE = {BASE_RATE};
-const FORM_WEIGHT = {FORM_WEIGHT};
-const STAR_WEIGHT = {STAR_WEIGHT};
-const MIN_RATE = {MIN_RATE};
-const MAX_RATE = {MAX_RATE};
-
-function update() {{
-  const tier = document.getElementById('sim-tier').value;
-  const formPct = parseFloat(document.getElementById('sim-form').value);
-  const star = parseFloat(document.getElementById('sim-star').value);
-  document.getElementById('sim-form-v').textContent = formPct.toFixed(0) + '%';
-  document.getElementById('sim-star-v').textContent = star.toFixed(0);
-
-  const winRate = formPct / 100;
-  let rate = BASE_RATE + PRICE_EFFECT[tier] + (winRate - 0.5) * FORM_WEIGHT + ((star - 50) / 50) * STAR_WEIGHT;
-  rate = Math.max(MIN_RATE, Math.min(MAX_RATE, rate));
-
-  const attendance = Math.round(CAPACITY * rate);
-  const revenue = attendance * PRICE_TIERS[tier];
-
-  document.getElementById('sim-fill').style.width = (rate * 100).toFixed(1) + '%';
-  document.getElementById('sim-fill-label').textContent = (rate * 100).toFixed(1) + '% full';
-  document.getElementById('sim-attendance').textContent = attendance.toLocaleString();
-  document.getElementById('sim-revenue').textContent = '$' + revenue.toLocaleString();
-}}
-
-document.querySelectorAll('#sim-tier, #sim-form, #sim-star').forEach(el => el.addEventListener('input', update));
-update();
-</script>
 </body>
 </html>'''
 

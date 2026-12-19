@@ -222,7 +222,7 @@
 
   /* ---------------- logged-in forms ---------------- */
   // own-team selects and PIN inputs on every form page
-  var TEAM_SEL = '.sub-team-select:not(#tp-partner),#co-team,#ng-team,#tr-team,#hh-team';
+  var TEAM_SEL = '.sub-team-select:not(#tp-partner),#co-team,#ng-team,#tr-team,#hh-team,#tk-team';
   var PIN_SEL = 'input.sub-pin,#co-pin,#ng-pin,#tr-pin,#hh-pin,input[id$="-pin"]';
   // the element(s) to hide for a field: its .sub-field / small wrapper div,
   // else the control plus its <label for=...>

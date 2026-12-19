@@ -28,6 +28,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 sys.path.insert(0, os.path.dirname(__file__))
 from scorecard import WEIGHTS, RANK_STEP, linear_rank_points
 from rulebook_app import APP_TITLE, APP_SECTIONS, GLOSSARY_EXTRA
+import rulebook_app
 from player_condition import (
     TIERS as CONDITION_TIERS, INJURED_MULTIPLIER, INJURY_CHANCE_PER_START, INJURY_DURATION_RANGE,
 )
@@ -298,7 +299,7 @@ def build(config, deals, calendar=None, ltv_deals=None):
     doc.add_heading("7. Weekly Operations", level=1)
     doc.add_paragraph(
         "Every round, before the deadline, each owner submits a Weekly Lineup & Strategy form: formation, "
-        "strategy, starting XI by name, a ticket price if home that round, and a 2-4 sentence rationale "
+        "strategy, starting XI by name, and a 2-4 sentence rationale "
         "(graded — see the Decision Rationale Rubric above). Every submission must also include your team's "
         "4-digit PIN — a submission with a missing or incorrect PIN is rejected and treated as not "
         "submitted (see below), so a lineup can't be changed (by accident or on purpose) by anyone but that "
@@ -353,28 +354,13 @@ def build(config, deals, calendar=None, ltv_deals=None):
         "the league office."
     )
 
-    # ---- 9. Ticket Sales & Attendance ----
-    doc.add_heading("10. Ticket Sales & Attendance", level=1)
-    doc.add_paragraph(
-        "As the home team, you set a ticket price tier. Attendance responds to price AND to your recent form "
-        "and starting-XI Star Power:"
-    )
-    add_table(doc, ["Tier", "Price", "Effect"], [
-        ("Budget", "$15", "Fills more seats, caps per-ticket revenue"),
-        ("Standard", "$30", "Neutral default"),
-        ("Premium", "$50", "Highest per-ticket revenue, but demand drops sharply without form/Star Power to justify it"),
-    ])
-    doc.add_paragraph(
-        "There is no universally correct price — a struggling, low-Star-Power team pricing Premium will earn "
-        "LESS than pricing Standard or Budget. Read your own team's market every home match."
-    )
-    doc.add_paragraph(
-        "Away gate share: the away team does not set a price, but it still earns a cut of that match's gate — "
-        "5% to 15% of the home side's ticket revenue, scaled by the AWAY team's own recent form and "
-        "starting-XI Star Power (a hot, star-studded traveling team draws more visiting-fan interest). A "
-        "winless, zero-Star-Power away team earns the 5% floor; a team on a hot streak with strong starters "
-        "earns up to the 15% ceiling. The home side still keeps the large majority of its own gate either way."
-    )
+    # ---- 10. Ticket Sales & Attendance (text shared with the web rulebook) ----
+    doc.add_heading(rulebook_app.TICKETS_TITLE, level=1)
+    for x in rulebook_app.TICKETS_INTRO:
+        doc.add_paragraph(x)
+    add_table(doc, rulebook_app.TICKETS_TABLE_HEAD, rulebook_app.TICKETS_TABLE)
+    for x in rulebook_app.TICKETS_AFTER:
+        doc.add_paragraph(x)
 
     # ---- 10. Sponsorship ----
     doc.add_heading("11. Sponsorship Deals & Negotiation", level=1)

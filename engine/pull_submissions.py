@@ -126,6 +126,22 @@ def write_lineup_csv(lineups, round_num, team_name_by_id, team_pin_by_id):
     return out_path, len(rows)
 
 
+def write_ticket_plans(ticket_plans, round_num):
+    """Writes {team_id: {ga, group, club, suites}} for one round -- the
+    shape resolve_round.py --tickets expects. The Sheet keeps one row per
+    (team, round); if duplicates ever appear, the latest submission wins.
+    Returns (path, count)."""
+    rows = [p for p in (ticket_plans or []) if str(p.get("round")) == str(round_num)]
+    rows.sort(key=lambda p: str(p.get("submitted_at", "")))
+    out = {}
+    for p in rows:
+        out[str(p["team_id"])] = {k: p.get(k) for k in ("ga", "group", "club", "suites")}
+    out_path = os.path.join(BASE, "data", f"_pulled_tickets_round_{round_num}.json")
+    with open(out_path, "w") as f:
+        json.dump(out, f, indent=2)
+    return out_path, len(out)
+
+
 def unapplied_sponsorship_deals(sheet_deals):
     """Sheet rows not yet reflected in team_finances.json's sponsors_owned
     -- safe to apply via resolve_sponsorship_pick.py. A team can only hold

@@ -110,8 +110,14 @@ def render(config, schedule, calendar, matches):
             return (f'<div class="gate"><span class="g-k">Ticket revenue</span>'
                     f'<span class="g-s"><span>{name(m["home_id"])} <b>${g["home_revenue"]:,}</b></span>'
                     f'<span>{name(m["away_id"])} <b>${g["away_revenue"]:,}</b></span></span></div>')
+        if g.get("no_plan"):
+            pricing = "no ticket plan, gate to visitor"
+        elif g.get("sections"):
+            pricing = f'GA ${g["price"]}'
+        else:
+            pricing = f'{esc(g["price_tier"])} ${g["price"]}'
         return (f'<div class="gate"><span class="g-k">Ticket revenue</span>'
-                f'<span class="g-t">{g["attendance"]:,} fans &middot; {esc(g["price_tier"])} ${g["price"]} &middot; gate <b>${g["revenue"]:,}</b></span>'
+                f'<span class="g-t">{g["attendance"]:,} fans &middot; {pricing} &middot; gate <b>${g["revenue"]:,}</b></span>'
                 f'<span class="g-s"><span>{name(m["home_id"])} <b>${g["home_revenue"]:,}</b></span>'
                 f'<span>{name(m["away_id"])} <b>${g["away_revenue"]:,}</b></span></span></div>')
 

@@ -73,7 +73,18 @@ def team_results(tid, matches, names):
         formation = m.get(f"{side}_formation", "?")
         strategy = m.get(f"{side}_strategy", "?")
         gate = m.get("gate") or {}
-        if home:
+        if home and gate.get("no_plan"):
+            gate_txt = (f"NO TICKET PLAN submitted: $0 for you, the whole gate {money(gate.get('away_revenue', 0))} "
+                        f"went to the visitor")
+        elif home and gate.get("sections"):
+            sec = gate["sections"]
+            gate_txt = (f"ticket plan GA ${sec['ga']['price']} ({sec['ga']['sold']:,}/{sec['ga']['seats']:,} sold), "
+                        f"group {gate['plan']['group']}% off ({sec['group']['sold']:,}/{sec['group']['seats']:,}), "
+                        f"club ${sec['club']['price']} ({sec['club']['sold']}/{sec['club']['seats']}), "
+                        f"suites ${sec['suites']['price']:,} ({sec['suites']['sold']}/{sec['suites']['seats']}), "
+                        f"attendance {gate.get('attendance', 0):,}, gate {money(gate.get('revenue', 0))}, "
+                        f"your share {money(gate.get('home_revenue', 0))}")
+        elif home:
             gate_txt = (f"ticket ${gate.get('price', 0)} ({gate.get('price_tier') or 'n/a'} tier), "
                         f"attendance {gate.get('attendance', 0):,} ({round(100 * (gate.get('attendance_rate') or 0))}% full), "
                         f"your gate revenue {money(gate.get('home_revenue', 0))}")
@@ -121,7 +132,11 @@ def league_trends(matches):
                     b["GF"] += gf
                     b["GA"] += ga
         gate = m.get("gate") or {}
-        if gate.get("price_tier"):
+        if gate.get("sections") and not gate.get("no_plan"):
+            ga = gate["sections"]["ga"]["price"]
+            band = "GA under $25" if ga < 25 else "GA $25-39" if ga < 40 else "GA $40-54" if ga < 55 else "GA $55+"
+            tiers.setdefault(band, []).append(gate.get("attendance_rate") or 0)
+        elif gate.get("price_tier") and not gate.get("no_plan"):
             tiers.setdefault(gate["price_tier"], []).append(gate.get("attendance_rate") or 0)
 
     def fmt(bucket):
@@ -133,7 +148,7 @@ def league_trends(matches):
     return ["LEAGUE TRENDS (all teams, submitted lineups only; small samples early in the season):",
             "Results by formation:", *fmt(by_form),
             "Results by strategy:", *fmt(by_strat),
-            "Attendance by ticket tier:", *tier_lines]
+            "Attendance by General Admission price:", *tier_lines]
 
 
 def main():

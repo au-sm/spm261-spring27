@@ -373,10 +373,8 @@ footer{{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 60px;color
       <div class="sub-field"><label for="lu-strategy">Strategy</label>
         <select id="lu-strategy"><option>Attacking</option><option selected>Balanced</option><option>Defensive</option></select>
       </div>
-      <div class="sub-field"><label for="lu-price">Ticket price (home matches only)</label>
-        <select id="lu-price"><option>Budget</option><option selected>Standard</option><option>Premium</option></select>
-      </div>
     </div>
+    <p class="sub-tier-note">Ticket prices are set separately on the <a href="../tickets/">Tickets</a> page, one plan for each home match. No plan means the visiting team gets your gate.</p>
     <p class="sub-tier-note" id="lu-roster-note"></p>
     <div id="lu-slots" class="sub-lineup-slots"></div>
     <div class="sub-field" style="margin-top:10px;">

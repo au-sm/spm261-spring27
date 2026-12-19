@@ -21,11 +21,12 @@ APP_SECTIONS = [
         "Home (My Team): your record, next match and lineup deadline, form, revenue and League news "
         "(latest results, trades and sponsorship signings).",
         "Lineup: rename your team, your draft board, and the Weekly Lineup & Strategy form.",
+        "Tickets: your ticket plan for each home match (see Ticket Sales & Attendance).",
         "Dashboard: standings with the playoff qualification line, every front office's roster and salary "
         "cap, and the formations, strategy and money rules on one page.",
         "League: League Hub, Table & Results, Schedule, Match Replay (a 2D animated replay of every match: "
         "real lineups, score and goal minutes; the play between goals is illustrative), Player Stats, "
-        "Scouting Report, Draft Board, Attendance, this Rulebook and the Match Engine walkthrough.",
+        "Scouting Report, Draft Board, Attendance (ticket revenue report), this Rulebook and the Match Engine walkthrough.",
         "Market: Sponsorship, TV Rights, Trade Center, Player Health Hub and Budget.",
         "AI: AI Coach, AI Sponsor Rep and AI TV Rep.",
         "Data: Data Dashboard, Win Predictions, Betting Odds and the Analysis Lab (below).",
@@ -85,4 +86,47 @@ GLOSSARY_EXTRA = [
     ("Vig (margin)", "The sportsbook's built-in edge: both sides of a line add up to more than 100%"),
     ("Regression", "A model of how an outcome (Y) changes with one or more predictors (X)"),
     ("R-squared", "The share of the variation in Y that a linear model explains (0 to 1)"),
+]
+
+
+# ---- Ticket Sales & Attendance (rulebook section 10), shared by web + Word ----
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(__file__))
+import attendance as _A
+
+_S = _A.SECTIONS
+_D = _A.DEFAULT_PLAN
+TICKETS_TITLE = "10. Ticket Sales & Attendance"
+TICKETS_INTRO = [
+    f"Every home match, you submit a ticket plan on the Tickets page (its own menu, right after Lineup). "
+    f"The stadium holds {_A.CAPACITY:,} people in four sections, and you set a price for each one. You can plan "
+    f"ahead for any upcoming home match and change a plan until that round is played. The page shows a live "
+    f"estimate of what your plan will earn.",
+]
+TICKETS_TABLE_HEAD = ["Section", "Seats", "You set", "Who buys and what they care about"]
+TICKETS_TABLE = [
+    ("General Admission", f"{_S['ga']['seats']:,}", f"Price, ${_S['ga']['min']}-${_S['ga']['max']}",
+     "Everyday fans. Price, recent form and Star Power. A higher price sells fewer seats."),
+    ("Group Seating", f"{_S['group']['seats']:,}", f"Discount off GA, 0-{_S['group']['max']}%",
+     "Schools, youth clubs and companies. They book ahead, so the discount matters far more than form."),
+    ("Club Seats", f"{_S['club']['seats']:,}", f"Price, ${_S['club']['min']}-${_S['club']['max']}",
+     "Fans who want the best view and food. Star Power most of all, then form."),
+    ("Suites", f"{_S['suites']['seats']} suites x {_A.SUITE_GUESTS} guests", f"Price per suite, ${_S['suites']['min']:,}-${_S['suites']['max']:,}",
+     "Companies hosting clients. Star Power and form."),
+]
+TICKETS_AFTER = [
+    "Each section has its own buyers, so the best price is different in each one. Demand rises when your team "
+    "is winning (your last 3 matches) and when your starting XI has high Star Power. A hot team can charge more. "
+    "A struggling team may earn more with lower prices. There is no single right answer: read your own market "
+    "every home match.",
+    "Group Seating is priced as a discount off your General Admission price, so raising the GA price also raises "
+    "the group price.",
+    f"No plan, no gate. A home team that submits its lineup but no ticket plan earns $0 from that match. The gate "
+    f"is sold at the default prices (GA ${_D['ga']}, no group discount, Club ${_D['club']}, Suites "
+    f"${_D['suites']:,}) and the whole amount is paid to the visiting team.",
+    f"Away gate share: the away team does not set prices, but it earns a cut of the home team's gate, "
+    f"{round(_A.AWAY_SHARE_MIN*100)}% to {round(_A.AWAY_SHARE_MAX*100)}%, scaled by the away team's own recent form "
+    f"and starting-XI Star Power. The home side keeps the rest.",
+    "Explain your pricing in that round's lineup rationale; it is scored under Business/Financial Reasoning. "
+    "The Attendance page reports every team's ticket revenue and every match's gate.",
 ]

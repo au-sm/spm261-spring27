@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tickets</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --paper:#eef2ea; --ink:#16201a; --muted:#5b6b5e; --line:#d6decd;
+  --accent:#b8811f; --accent-ink:#3a2a08; --navy:#223a5e; --navy-ink:#eef2ea; --surface:#f7f9f4;
+  --tk:#8a3b5c; --bad:#b4472f; --good:#2f7a4f; --bar:#d9cfa0;
+  --shadow: 0 1px 2px rgba(22,32,26,.06), 0 4px 14px rgba(22,32,26,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#111611; --ink:#e7ece1; --muted:#93a091; --line:#2a352a;
+    --accent:#d9a44a; --accent-ink:#1c1404; --navy:#4a6693; --navy-ink:#0d130e; --surface:#171d17;
+    --tk:#c86f93; --bad:#e07a5c; --good:#4fae76; --bar:#5d5430;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 18px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+    --paper:#111611; --ink:#e7ece1; --muted:#93a091; --line:#2a352a;
+    --accent:#d9a44a; --accent-ink:#1c1404; --navy:#4a6693; --navy-ink:#0d130e; --surface:#171d17;
+    --tk:#c86f93; --bad:#e07a5c; --good:#4fae76; --bar:#5d5430;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 18px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Source Serif 4",Georgia,serif;line-height:1.5;}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;}
+h1,h2,h3{font-family:"Big Shoulders Display",sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0;}
+.num{font-variant-numeric:tabular-nums;text-align:right;}
+.masthead{background:var(--tk);color:#fff;padding:28px clamp(16px,4vw,48px);}
+.masthead-inner{max-width:1180px;margin:0 auto;}
+.masthead h1{font-size:clamp(26px,4vw,38px);font-weight:800;}
+.masthead p{font-family:"IBM Plex Mono",monospace;font-size:12.5px;opacity:.92;margin:6px 0 0;}
+.wrap{max-width:1180px;margin:0 auto;padding:28px clamp(16px,4vw,48px) 70px;}
+section{margin-bottom:34px;}
+.section-head{border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;}
+.section-head h2{font-size:21px;}
+.note{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);}
+.status{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--tk);border-radius:4px;padding:12px 16px;box-shadow:var(--shadow);margin-bottom:18px;}
+.status b.warn,.warn{color:var(--bad);font-weight:600;}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;}
+@media (max-width:860px){.grid{grid-template-columns:1fr;}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);padding:16px 18px;}
+.card h3{font-size:19px;margin-bottom:4px;}
+label{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;}
+select,input[type=password]{width:100%;padding:9px 10px;font-size:15px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink);font-family:inherit;}
+.ctl{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:10px;}
+.ctl-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+.ctl-head b{font-family:"Big Shoulders Display",sans-serif;font-size:17px;text-transform:uppercase;letter-spacing:.02em;}
+.ctl-val{font-family:"IBM Plex Mono",monospace;font-size:17px;font-weight:600;color:var(--tk);white-space:nowrap;}
+.ctl small{display:block;color:var(--muted);font-size:12.5px;}
+input[type=range]{width:100%;accent-color:var(--tk);margin:6px 0 0;height:28px;}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+button{background:var(--tk);color:#fff;border:0;border-radius:4px;padding:11px 18px;font-size:15px;font-weight:600;cursor:pointer;}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);}
+button:disabled{opacity:.5;cursor:not-allowed;}
+.msg{margin-top:10px;font-size:14px;} .msg.ok{color:var(--good);} .msg.err{color:var(--bad);}
+.est-big{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 12px;}
+.est-big div{flex:1 1 120px;}
+.est-big span{display:block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);}
+.est-big b{font-family:"Big Shoulders Display",sans-serif;font-size:30px;font-weight:700;}
+.fill{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:3px;}
+.fill i{display:block;height:100%;background:var(--tk);border-radius:4px;}
+.est-note{font-size:13px;color:var(--muted);margin-top:10px;}
+.tk-mini{display:none;}
+@media (max-width:860px){
+  .tk-mini{display:block;position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;margin:12px -6px 0;padding:9px 12px;
+    background:var(--tk);color:#fff;border-radius:6px;font-family:"IBM Plex Mono",monospace;font-size:13px;box-shadow:var(--shadow);}
+  .tk-mini b{font-size:15px;}
+}
+.saved{margin-top:14px;font-size:13.5px;}
+.saved ul{margin:6px 0 0;padding-left:18px;}
+.saved .ok{color:var(--good);} .saved .miss{color:var(--bad);}
+table{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);}
+thead th{background:var(--navy);color:var(--navy-ink);text-align:left;padding:8px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;}
+thead th.num{text-align:right;}
+tbody td{padding:7px 8px;border-top:1px solid var(--line);vertical-align:top;}
+td.plan{font-size:12.5px;}
+.table-scroll{overflow-x:auto;}
+ul.rules{margin:0;padding-left:20px;} ul.rules li{margin-bottom:6px;}
+.filter{display:flex;gap:8px;align-items:center;font-size:13px;}
+.filter select{width:auto;padding:5px 8px;font-size:13px;}
+footer{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:var(--muted);font-size:12px;font-family:"IBM Plex Mono",monospace;}
+/* shared app shell: assets/app.css */
+</style>
+<link rel="manifest" href="/spm261-spring27/manifest.webmanifest">
+<meta name="theme-color" content="#0a1124">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AU League">
+<link rel="apple-touch-icon" href="/spm261-spring27/assets/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/spm261-spring27/assets/icons/icon-192.png">
+<link rel="stylesheet" href="/spm261-spring27/assets/app.css?v=2027.1.16">
+<style>
+</style>
+</head>
+<body>
+<a class="aul-skip" href="#aul-main">Skip to content</a>
+<header class="aul-top" data-active="tickets">
+  <a class="aul-brand" href="/spm261-spring27/team/" aria-label="AU Soccer League: My Team"><svg class="aul-crest" viewBox="0 0 64 72" aria-hidden="true"><path d="M32 3 59 11v23c0 18-11 29-27 35C16 63 5 52 5 34V11z" fill="#0f1d3d" stroke="#ffd23f" stroke-width="3.5"/><path d="M9 44 55 24v9L11 52z" fill="#e63946"/><circle cx="32" cy="29" r="11" fill="#fff"/><path d="m32 22.5 6 4.4-2.3 7h-7.4l-2.3-7z" fill="#0f1d3d"/><path d="M32 18v4.5M38 26.9l4.6-1.6M35.7 33.9l2.8 3.9M28.3 33.9l-2.8 3.9M26 26.9l-4.6-1.6" stroke="#0f1d3d" stroke-width="1.6"/><text x="32" y="64" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="11" fill="#ffd23f" letter-spacing="1">AU</text></svg><span class="aul-word">AU SOCCER <b>LEAGUE</b></span></a>
+  <nav class="aul-groups" aria-label="Main"><a class="aul-g" href="/spm261-spring27/team/">Home</a><a class="aul-g" href="/spm261-spring27/dashboard/#lineup">Lineup</a><a class="aul-g is-active" href="/spm261-spring27/tickets/" aria-current="page">Tickets</a><a class="aul-g" href="/spm261-spring27/league-dashboard/">Dashboard</a><div class="aul-grp"><button type="button" class="aul-g" aria-expanded="false" aria-controls="aul-m-league" data-grp="league">League<span class="aul-caret" aria-hidden="true"></span></button><div class="aul-menu" id="aul-m-league" data-title="League"><a href="/spm261-spring27/">League Hub</a><a href="/spm261-spring27/scoreboard/">Table &amp; Results</a><a href="/spm261-spring27/schedule/">Schedule</a><a href="/spm261-spring27/matchday-replay/">Match Replay</a><a href="/spm261-spring27/player-stats/">Player Stats</a><a href="/spm261-spring27/scouting/">Scouting Report</a><a href="/spm261-spring27/draftboard/">Draft Board</a><a href="/spm261-spring27/attendance/">Attendance</a><a href="/spm261-spring27/rulebook/">Rulebook</a><a href="/spm261-spring27/walkthrough/">Match Engine</a></div></div><div class="aul-grp"><button type="button" class="aul-g" aria-expanded="false" aria-controls="aul-m-market" data-grp="market">Market<span class="aul-caret" aria-hidden="true"></span></button><div class="aul-menu" id="aul-m-market" data-title="Market"><a href="/spm261-spring27/sponsorship/">Sponsorship</a><a href="/spm261-spring27/tv/">TV Rights</a><a href="/spm261-spring27/trade/">Trade Center</a><a href="/spm261-spring27/health/">Health Hub</a><a href="/spm261-spring27/budget/">Budget</a></div></div><div class="aul-grp"><button type="button" class="aul-g" aria-expanded="false" aria-controls="aul-m-ai" data-grp="ai">AI<span class="aul-caret" aria-hidden="true"></span></button><div class="aul-menu" id="aul-m-ai" data-title="AI"><a href="/spm261-spring27/coach/">AI Coach</a><a href="/spm261-spring27/negotiate/">AI Sponsor Rep</a><a href="/spm261-spring27/tv-rep/">AI TV Rep</a></div></div><div class="aul-grp"><button type="button" class="aul-g" aria-expanded="false" aria-controls="aul-m-data" data-grp="data">Data<span class="aul-caret" aria-hidden="true"></span></button><div class="aul-menu" id="aul-m-data" data-title="Data"><a href="/spm261-spring27/data-dashboard/">Data Dashboard</a><a href="/spm261-spring27/analytics/#predict">Win Predictions</a><a href="/spm261-spring27/analytics/#odds">Betting Odds</a><a href="/spm261-spring27/analytics/#lab">Analysis Lab (download + regression)</a></div></div></nav>
+  <div class="aul-tools">
+    <button type="button" class="aul-install" hidden>Install app</button>
+    <button type="button" class="aul-bell" aria-label="Notifications" aria-expanded="false" aria-controls="aul-notes"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="aul-badge" hidden>0</span></button>
+    <a class="aul-acct" href="/spm261-spring27/team/">Sign in</a>
+  </div>
+</header>
+<nav class="aul-tabbar" aria-label="App sections"><a class="aul-tab" href="/spm261-spring27/team/"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a class="aul-tab" href="/spm261-spring27/dashboard/#lineup"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 12h16M12 3v4M12 17v4"/><circle cx="12" cy="12" r="2.5"/></svg><span>Lineup</span></a><a class="aul-tab is-active" href="/spm261-spring27/tickets/" aria-current="page"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M14 5v14" stroke-dasharray="2 2"/></svg><span>Tickets</span></a><a class="aul-tab" href="/spm261-spring27/league-dashboard/" aria-label="Dashboard"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="4" rx="1.5"/><rect x="13" y="10" width="8" height="10" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/></svg><span>Dash</span></a><button type="button" class="aul-tab" data-sheet="league" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/></svg><span>League</span></button><button type="button" class="aul-tab" data-sheet="market" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Market</span></button><button type="button" class="aul-tab" data-sheet="ai" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 7.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg><span>AI</span></button><button type="button" class="aul-tab" data-sheet="data" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/><path d="m7 9 4-3 4 2 5-4"/></svg><span>Data</span></button></nav>
+<span id="aul-main" tabindex="-1"></span>
+<script src="/spm261-spring27/assets/app.js?v=2027.1.16"></script><script>/* links: every link opens a new tab / new app window */(function(){function f(r){(r||document).querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';if(h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h)||a.hasAttribute('download'))return;a.target='_blank';a.rel='noopener'})}f();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){f()});new MutationObserver(function(){f()}).observe(document.documentElement,{childList:true,subtree:true});function sa(){try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true}catch(e){return false}}document.addEventListener('click',function(e){if(!sa()||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';if(h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h)||a.hasAttribute('download'))return;var w=Math.min(1280,screen.availWidth-40),ht=Math.min(900,screen.availHeight-40);var nw=window.open(a.href,'_blank','popup=yes,width='+w+',height='+ht+',left='+(30+Math.round(Math.random()*60))+',top='+(30+Math.round(Math.random()*60)));if(nw){e.preventDefault();try{nw.opener=null}catch(x){}}},true)})();</script><script>/* form drafts: unsent entries survive reload/close (PINs are never stored) */(function(){try{var K='spm-draft:'+location.pathname,W=7*864e5,S={},touched=new WeakSet(),t0=Date.now(),restoring=false;try{S=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}if(S._t&&Date.now()-S._t>W)S={};delete S._t;
+function ok(el){if(el.closest&&el.closest('[data-nodraft]'))return false;var ty=(el.type||'').toLowerCase();if(/^(password|hidden|file|submit|button|reset|image)$/.test(ty))return false;if(/pin|password/i.test((el.id||'')+' '+(el.name||'')+' '+(el.className||'')))return false;return true}
+function key(el){if(el.id)return '#'+el.id;var p=el.parentElement;while(p&&!p.id)p=p.parentElement;var root=p||document.body,tag=el.tagName.toLowerCase(),sel=tag+(el.name?'[name="'+el.name+'"]':'')+(el.className?'.'+String(el.className).trim().split(/\s+/)[0]:''),list=[].slice.call(root.querySelectorAll(sel));return (p?'#'+p.id:'body')+'>'+sel+'@'+list.indexOf(el)}
+function get(el){return el.type==='checkbox'||el.type==='radio'?(el.checked?'1':'0'):el.value}
+function save(){var o={_t:Date.now()},n=0;for(var k in S){o[k]=S[k];n++}try{if(n)localStorage.setItem(K,JSON.stringify(o));else localStorage.removeItem(K)}catch(e){}}
+var tm;function later(){clearTimeout(tm);tm=setTimeout(save,300)}
+document.addEventListener('input',rec,true);document.addEventListener('change',rec,true);
+function rec(e){var el=e.target;if(restoring||!el||!/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)||!ok(el))return;touched.add(el);S[key(el)]=get(el);later()}
+var shown=false;function restore(){if(Date.now()-t0>20000)return;[].slice.call(document.querySelectorAll('input,select,textarea')).forEach(function(el){if(!ok(el)||touched.has(el))return;var k=key(el);if(!(k in S))return;var v=S[k];if(get(el)===v)return;if(el.tagName==='SELECT'&&![].some.call(el.options,function(o){return o.value===v}))return;if(el.type==='checkbox'||el.type==='radio')el.checked=v==='1';else el.value=v;restoring=true;try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}finally{restoring=false}if(!shown){shown=true;note()}})}
+function note(){if(!document.body){return setTimeout(note,200)}var d=document.createElement('div');d.textContent='Your unsent entries were restored.';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:9px 16px;border-radius:8px;font:14px system-ui,sans-serif;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,.25)';document.body.appendChild(d);setTimeout(function(){d.remove()},4500)}
+function sent(m){var box=m.closest('form,.sub-card,section,article')||document.body;[].slice.call(box.querySelectorAll('input,select,textarea')).forEach(function(el){delete S[key(el)]});save()}
+var pend;function tick(){clearTimeout(pend);pend=setTimeout(restore,120)}
+new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes'&&m.target.classList&&m.target.classList.contains('ok')&&m.target.classList.contains('sub-msg'))sent(m.target)});tick()}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();addEventListener('load',tick)}catch(e){}})();</script>
+<header class="masthead"><div class="masthead-inner">
+  <h1>Tickets</h1>
+  <p>AU Soccer League &middot; set a ticket plan for every home match &mdash; four seat sections, four prices</p>
+</div></header>
+<div class="wrap">
+  <div class="status">Submit a <b>ticket plan</b> for each of your <b>home</b> matches. You can plan ahead for any upcoming home round and change a plan until that round is played.
+  <b class="warn">If you play at home without a ticket plan, you earn $0 from that match and the whole gate goes to the visiting team.</b> Away matches need no plan: you earn 5&ndash;15% of the home team&rsquo;s gate.</div>
+
+  <section class="grid">
+    <div class="card">
+      <h3>Your Ticket Plan</h3>
+      <p class="sub-backend-warning" hidden>Backend not configured &mdash; plans can&rsquo;t be submitted.</p>
+      <label for="tk-team">Team</label><select id="tk-team"></select>
+      <label for="tk-pin">Team PIN</label><input id="tk-pin" type="password" inputmode="numeric" autocomplete="off">
+      <label for="tk-round">Home match</label><select id="tk-round"></select>
+      <div id="tk-ctls"></div>
+      <div class="btns">
+        <button id="tk-submit" type="button">Submit ticket plan</button>
+        <button id="tk-reset" type="button" class="ghost">Reset to default</button>
+      </div>
+      <div class="tk-mini" id="tk-mini" aria-hidden="true"></div>
+      <div class="msg" id="tk-msg"></div>
+      <div class="saved" id="tk-saved"></div>
+    </div>
+    <div class="card" aria-live="polite">
+      <h3>Estimate for This Plan</h3>
+      <div class="est-big">
+        <div><span>Total gate</span><b id="tk-total">&ndash;</b></div>
+        <div><span>Fans in the stadium</span><b id="tk-fans">&ndash;</b></div>
+        <div><span>Your share (home)</span><b id="tk-share">&ndash;</b></div>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Section</th><th class="num">Price</th><th class="num">Sold</th><th class="num">Revenue</th></tr></thead>
+        <tbody id="tk-est"></tbody>
+      </table></div>
+      <p class="est-note" id="tk-basis"></p>
+      <p class="est-note">This is an estimate. On match day your actual starting XI&rsquo;s Star Power is used, and the visiting team takes its 5&ndash;15% cut, so the real numbers will differ a little.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>The Four Sections</h2><span class="note">20,000 seats in all</span></div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Section</th><th class="num">Seats</th><th>Price range</th><th>Who buys</th><th>What they care about</th></tr></thead>
+      <tbody><tr><td><b>General Admission</b></td><td class="num mono">15,180</td><td class="mono">$10&ndash;$80</td><td>Everyday fans</td><td>Price, recent form and Star Power. The classic demand curve: raise the price and fewer seats sell.</td></tr><tr><td><b>Group Seating</b></td><td class="num mono">4,000</td><td class="mono">0&ndash;40% off GA</td><td>Schools, youth clubs, companies</td><td>The discount. Groups book weeks ahead, so form barely matters. Too small a discount and groups stay home; too big and you give money away.</td></tr><tr><td><b>Club Seats</b></td><td class="num mono">500</td><td class="mono">$60&ndash;$200</td><td>Fans who want the best view and food</td><td>Star Power most of all, then form.</td></tr><tr><td><b>Suites</b></td><td class="num mono">20 suites &times; 16</td><td class="mono">$2,000&ndash;$12,000 per suite</td><td>Companies hosting clients</td><td>Star Power and form. Each suite holds 16 guests.</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <h3>How It Works</h3>
+    <ul class="rules">
+      <li>Every section has its own buyers, so the best price is different in each one. A higher price earns more per seat but sells fewer seats.</li>
+      <li>Demand rises when your team is winning (your last 3 matches) and when your starting XI has high Star Power. A hot team can charge more; a struggling team may earn more with lower prices.</li>
+      <li>Group Seating is priced as a discount off your General Admission price. Raising the GA price also raises the group price.</li>
+      <li>The visiting team earns 5&ndash;15% of your gate, based on its own form and Star Power. You keep the rest.</li>
+      <li><b>No plan, no gate.</b> A home team that submits a lineup but no ticket plan earns $0 from that match. The gate is sold at the default prices (GA $30, no group discount, Club $100, Suites $5,000) and paid in full to the visiting team.</li>
+      <li>Ticket revenue counts toward the Revenue part of your Season Scorecard. Explain your pricing in your lineup rationale; it is scored under Business/Financial Reasoning.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Ticket Log</h2>
+      <span class="filter note"><label for="tk-filter" style="margin:0">Show</label><select id="tk-filter"><option value="">All teams</option></select></span></div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Round</th><th>Home</th><th>Away</th><th>Ticket plan</th><th class="num">Fans</th><th class="num">Gate</th><th class="num">Home / Away</th></tr></thead>
+      <tbody id="tk-log"><tr><td colspan="7">No home matches have been played with ticket plans yet.</td></tr></tbody>
+    </table></div>
+  </section>
+</div>
+<footer>AU Soccer League &middot; Tickets &mdash; formula in engine/attendance.py (compute_plan_gate); updates after every resolved round</footer>
+<script>const TK_DATA = {"next_round": 1, "n_rounds": 15, "capacity": 20000, "sections": {"ga": {"label": "General Admission", "seats": 15180, "min": 10, "max": 80, "step": 1, "default": 30}, "group": {"label": "Group Seating", "seats": 4000, "min": 0, "max": 40, "step": 5, "default": 0}, "club": {"label": "Club Seats", "seats": 500, "min": 60, "max": 200, "step": 5, "default": 100}, "suites": {"label": "Suites", "seats": 20, "min": 2000, "max": 12000, "step": 250, "default": 5000}}, "coef": {"ga_slope": 0.012, "ga_ref": 30, "group_base": 0.3, "group_disc": 0.6, "group_form": 0.1, "group_slope": 0.006, "club_base": 0.55, "club_star": 0.25, "club_form": 0.2, "club_slope": 0.006, "club_ref": 100, "suite_base": 0.5, "suite_star": 0.2, "suite_form": 0.2, "suite_slope": 7e-05, "suite_ref": 5000}, "default": {"ga": 30, "group": 0, "club": 100, "suites": 5000}, "base_rate": 0.6, "form_weight": 0.4, "star_weight": 0.15, "min_rate": 0.03, "suite_guests": 16, "away_min": 0.05, "away_max": 0.15, "teams": {"0": {"name": "Team 1", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 3, "opp": "Team 14", "date": "2027-02-04"}, {"round": 5, "opp": "Team 12", "date": "2027-02-18"}, {"round": 7, "opp": "Team 10", "date": "2027-03-04"}, {"round": 9, "opp": "Team 8", "date": "2027-03-25"}, {"round": 11, "opp": "Team 6", "date": "2027-04-08"}, {"round": 13, "opp": "Team 4", "date": "2027-04-22"}, {"round": 15, "opp": "Team 2", "date": "2027-04-29"}]}, "1": {"name": "Team 2", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 1, "opp": "Team 15", "date": "2027-01-26"}, {"round": 3, "opp": "Team 11", "date": "2027-02-04"}, {"round": 5, "opp": "Team 7", "date": "2027-02-18"}, {"round": 7, "opp": "Team 3", "date": "2027-03-04"}, {"round": 10, "opp": "Team 12", "date": "2027-04-01"}, {"round": 12, "opp": "Team 8", "date": "2027-04-15"}, {"round": 14, "opp": "Team 4", "date": "2027-04-27"}]}, "2": {"name": "Team 3", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 2, "opp": "Team 12", "date": "2027-01-28"}, {"round": 4, "opp": "Team 8", "date": "2027-02-11"}, {"round": 6, "opp": "Team 4", "date": "2027-02-25"}, {"round": 8, "opp": "Team 15", "date": "2027-03-11"}, {"round": 10, "opp": "Team 11", "date": "2027-04-01"}, {"round": 12, "opp": "Team 7", "date": "2027-04-15"}, {"round": 14, "opp": "Team 1", "date": "2027-04-27"}]}, "3": {"name": "Team 4", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 1, "opp": "Team 13", "date": "2027-01-26"}, {"round": 3, "opp": "Team 9", "date": "2027-02-04"}, {"round": 5, "opp": "Team 5", "date": "2027-02-18"}, {"round": 8, "opp": "Team 14", "date": "2027-03-11"}, {"round": 10, "opp": "Team 10", "date": "2027-04-01"}, {"round": 12, "opp": "Team 6", "date": "2027-04-15"}, {"round": 15, "opp": "Team 15", "date": "2027-04-29"}]}, "4": {"name": "Team 5", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 2, "opp": "Team 10", "date": "2027-01-28"}, {"round": 4, "opp": "Team 6", "date": "2027-02-11"}, {"round": 6, "opp": "Team 2", "date": "2027-02-25"}, {"round": 8, "opp": "Team 13", "date": "2027-03-11"}, {"round": 10, "opp": "Team 9", "date": "2027-04-01"}, {"round": 12, "opp": "Team 1", "date": "2027-04-15"}, {"round": 13, "opp": "Team 3", "date": "2027-04-22"}]}, "5": {"name": "Team 6", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 1, "opp": "Team 11", "date": "2027-01-26"}, {"round": 3, "opp": "Team 7", "date": "2027-02-04"}, {"round": 5, "opp": "Team 3", "date": "2027-02-18"}, {"round": 8, "opp": "Team 12", "date": "2027-03-11"}, {"round": 10, "opp": "Team 8", "date": "2027-04-01"}, {"round": 13, "opp": "Team 2", "date": "2027-04-22"}, {"round": 15, "opp": "Team 13", "date": "2027-04-29"}]}, "6": {"name": "Team 7", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 2, "opp": "Team 8", "date": "2027-01-28"}, {"round": 4, "opp": "Team 4", "date": "2027-02-11"}, {"round": 6, "opp": "Team 15", "date": "2027-02-25"}, {"round": 8, "opp": "Team 11", "date": "2027-03-11"}, {"round": 10, "opp": "Team 1", "date": "2027-04-01"}, {"round": 11, "opp": "Team 5", "date": "2027-04-08"}, {"round": 14, "opp": "Team 14", "date": "2027-04-27"}]}, "7": {"name": "Team 8", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 1, "opp": "Team 9", "date": "2027-01-26"}, {"round": 3, "opp": "Team 5", "date": "2027-02-04"}, {"round": 6, "opp": "Team 14", "date": "2027-02-25"}, {"round": 8, "opp": "Team 10", "date": "2027-03-11"}, {"round": 11, "opp": "Team 4", "date": "2027-04-08"}, {"round": 13, "opp": "Team 15", "date": "2027-04-22"}, {"round": 15, "opp": "Team 11", "date": "2027-04-29"}]}, "8": {"name": "Team 9", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 2, "opp": "Team 6", "date": "2027-01-28"}, {"round": 4, "opp": "Team 2", "date": "2027-02-11"}, {"round": 6, "opp": "Team 13", "date": "2027-02-25"}, {"round": 8, "opp": "Team 1", "date": "2027-03-11"}, {"round": 9, "opp": "Team 7", "date": "2027-03-25"}, {"round": 11, "opp": "Team 3", "date": "2027-04-08"}, {"round": 14, "opp": "Team 12", "date": "2027-04-27"}]}, "9": {"name": "Team 10", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 1, "opp": "Team 7", "date": "2027-01-26"}, {"round": 3, "opp": "Team 3", "date": "2027-02-04"}, {"round": 6, "opp": "Team 12", "date": "2027-02-25"}, {"round": 9, "opp": "Team 6", "date": "2027-03-25"}, {"round": 11, "opp": "Team 2", "date": "2027-04-08"}, {"round": 13, "opp": "Team 13", "date": "2027-04-22"}, {"round": 15, "opp": "Team 9", "date": "2027-04-29"}]}, "10": {"name": "Team 11", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 2, "opp": "Team 4", "date": "2027-01-28"}, {"round": 4, "opp": "Team 15", "date": "2027-02-11"}, {"round": 6, "opp": "Team 1", "date": "2027-02-25"}, {"round": 7, "opp": "Team 9", "date": "2027-03-04"}, {"round": 9, "opp": "Team 5", "date": "2027-03-25"}, {"round": 12, "opp": "Team 14", "date": "2027-04-15"}, {"round": 14, "opp": "Team 10", "date": "2027-04-27"}]}, "11": {"name": "Team 12", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 1, "opp": "Team 5", "date": "2027-01-26"}, {"round": 4, "opp": "Team 14", "date": "2027-02-11"}, {"round": 7, "opp": "Team 8", "date": "2027-03-04"}, {"round": 9, "opp": "Team 4", "date": "2027-03-25"}, {"round": 11, "opp": "Team 15", "date": "2027-04-08"}, {"round": 13, "opp": "Team 11", "date": "2027-04-22"}, {"round": 15, "opp": "Team 7", "date": "2027-04-29"}]}, "12": {"name": "Team 13", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 2, "opp": "Team 2", "date": "2027-01-28"}, {"round": 4, "opp": "Team 1", "date": "2027-02-11"}, {"round": 5, "opp": "Team 11", "date": "2027-02-18"}, {"round": 7, "opp": "Team 7", "date": "2027-03-04"}, {"round": 9, "opp": "Team 3", "date": "2027-03-25"}, {"round": 12, "opp": "Team 12", "date": "2027-04-15"}, {"round": 14, "opp": "Team 8", "date": "2027-04-27"}]}, "13": {"name": "Team 14", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 1, "opp": "Team 3", "date": "2027-01-26"}, {"round": 5, "opp": "Team 10", "date": "2027-02-18"}, {"round": 7, "opp": "Team 6", "date": "2027-03-04"}, {"round": 9, "opp": "Team 2", "date": "2027-03-25"}, {"round": 11, "opp": "Team 13", "date": "2027-04-08"}, {"round": 13, "opp": "Team 9", "date": "2027-04-22"}, {"round": 15, "opp": "Team 5", "date": "2027-04-29"}]}, "14": {"name": "Team 15", "form": 0.5, "star": 50.0, "played": 0, "home": [{"round": 2, "opp": "Team 1", "date": "2027-01-28"}, {"round": 3, "opp": "Team 13", "date": "2027-02-04"}, {"round": 5, "opp": "Team 9", "date": "2027-02-18"}, {"round": 7, "opp": "Team 5", "date": "2027-03-04"}, {"round": 10, "opp": "Team 14", "date": "2027-04-01"}, {"round": 12, "opp": "Team 10", "date": "2027-04-15"}, {"round": 14, "opp": "Team 6", "date": "2027-04-27"}]}}};</script>
+<script src="../assets/config.js"></script>
+<script src="../assets/tickets.js"></script>
+</body>
+</html>

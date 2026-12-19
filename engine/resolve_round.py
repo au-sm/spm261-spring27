@@ -6,7 +6,13 @@ simulates every fixture, books ticket revenue, appends to
 data/matches.json, and re-renders the dashboard.
 
 Usage:
-    python3 engine/resolve_round.py --round 3 --csv path/to/round3_responses.csv
+    python3 engine/resolve_round.py --round 3 --csv path/to/round3_responses.csv \
+        [--tickets path/to/round3_ticket_plans.json]
+
+--tickets is a JSON object {team_id: {ga, group, club, suites}} of the
+ticket plans submitted on the Tickets page for this round (auto_resolve
+writes it). Without it, a CSV "Ticket Price" tier (Budget/Standard/
+Premium, the old form) is read as a General Admission price.
 
 Expected CSV columns (exact Google Forms export header text):
     Team name, Formation, Strategy, Starting Goalkeeper,
@@ -35,7 +41,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from simulate import simulate_match, FORMATIONS
-from attendance import compute_attendance, compute_away_share, recent_win_rate
+from attendance import (compute_away_share, recent_win_rate, compute_plan_gate, clean_plan,
+                        DEFAULT_PLAN, PRICE_TIERS)
 from player_condition import conditions_for_round, roll_new_injuries
 from match_summary import generate_summary
 from goal_events import generate_goal_events
@@ -135,11 +142,30 @@ def avg_star_power(lineup):
     return sum(p["star_power"] for p in all_players) / len(all_players)
 
 
+def gate_record(att, label, home_rev, away_rev, away_share_rate):
+    """The per-match gate stored on the match record. Keeps the keys every
+    page already reads (price_tier, price, attendance, revenue, splits) and
+    adds the ticket plan and its section breakdown."""
+    return {
+        "price_tier": label, "price": att["price"],
+        "attendance": att["attendance"], "attendance_rate": att["attendance_rate"],
+        "revenue": att["revenue"], "home_revenue": home_rev, "away_revenue": away_rev,
+        "away_share_rate": away_share_rate,
+        "no_plan": label == "No ticket plan",
+        "plan": att["plan"], "sections": att["sections"],
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--round", type=int, required=True)
     ap.add_argument("--csv", required=True)
+    ap.add_argument("--tickets", default=None)
     args = ap.parse_args()
+    ticket_plans = {}
+    if args.tickets and os.path.exists(args.tickets):
+        with open(args.tickets) as f:
+            ticket_plans = {int(k): clean_plan(v) for k, v in json.load(f).items()}
 
     config = load_json("league_config.json")
     schedule = load_json("schedule.json")
@@ -254,6 +280,9 @@ def main():
             "strategy": row.get("Strategy", "Balanced").strip(),
             "ticket_price": row.get("Ticket Price", "").strip() or None,
             "roster": roster, "submitted": True,
+            "ticket_plan": ticket_plans.get(team_id) or (
+                clean_plan({**DEFAULT_PLAN, "ga": PRICE_TIERS[row.get("Ticket Price", "").strip()]})
+                if row.get("Ticket Price", "").strip() in PRICE_TIERS else None),
         }
 
     if all_errors:
@@ -317,16 +346,12 @@ def main():
             matches.append(record)
             finances.setdefault(str(h_id), {"ticket_revenue": 0, "sponsorship_revenue": 0, "tv_revenue": 0})
             finances.setdefault(str(a_id), {"ticket_revenue": 0, "sponsorship_revenue": 0, "tv_revenue": 0})
-            price_tier = h_info["ticket_price"] if h_info["submitted"] else None
-            if price_tier:
-                att = compute_attendance(price_tier, recent_win_rate(h_id, matches, upto_round=args.round), avg_star_power(h_info["lineup"]))
+            plan = h_info.get("ticket_plan") if h_info["submitted"] else None
+            if plan:
+                # the visitor forfeited: home sells its own tickets and keeps the whole gate
+                att = compute_plan_gate(plan, recent_win_rate(h_id, matches, upto_round=args.round), avg_star_power(h_info["lineup"]))
                 finances[str(h_id)]["ticket_revenue"] += att["revenue"]
-                record["gate"] = {
-                    "price_tier": price_tier, "price": att["price"],
-                    "attendance": att["attendance"], "attendance_rate": att["attendance_rate"],
-                    "revenue": att["revenue"], "home_revenue": att["revenue"], "away_revenue": 0,
-                    "away_share_rate": 0,
-                }
+                record["gate"] = gate_record(att, "Ticket plan", att["revenue"], 0, 0)
             else:
                 record["gate"] = {"price_tier": None, "price": 0, "attendance": 0, "attendance_rate": 0,
                                   "revenue": 0, "home_revenue": 0, "away_revenue": 0, "away_share_rate": 0}
@@ -376,34 +401,29 @@ def main():
         # but the away team earns a cut of it based on the AWAY team's own
         # recent form and star power (traveling fans, the visiting team's
         # own following) -- see attendance.compute_away_share().
-        price_tier = h_info["ticket_price"]
+        # Ticket plans (Tickets page): the home side's plan sets the gate,
+        # section by section; the away team earns its usual 5-15% cut. A home
+        # team with no ticket plan gets $0 and the whole default-plan gate goes
+        # to the away team (instructor's rule, 2026-12-19).
+        plan = h_info.get("ticket_plan")
         finances.setdefault(str(h_id), {"ticket_revenue": 0, "sponsorship_revenue": 0, "tv_revenue": 0})
         finances.setdefault(str(a_id), {"ticket_revenue": 0, "sponsorship_revenue": 0, "tv_revenue": 0})
-        if price_tier:
-            form = recent_win_rate(h_id, matches, upto_round=args.round)
-            star = avg_star_power(h_lineup)
-            att = compute_attendance(price_tier, form, star)
-
+        form = recent_win_rate(h_id, matches, upto_round=args.round)
+        star = avg_star_power(h_lineup)
+        att = compute_plan_gate(plan or DEFAULT_PLAN, form, star)
+        if plan:
             away_form = recent_win_rate(a_id, matches, upto_round=args.round)
             away_star = avg_star_power(a_lineup)
             home_rev, away_rev, split = compute_away_share(att["revenue"], away_form, away_star)
-
-            finances[str(h_id)]["ticket_revenue"] += home_rev
-            finances[str(a_id)]["ticket_revenue"] += away_rev
-            # per-match gate, kept on the match record so the Attendance and
-            # Scoreboard pages can show what each team earned in each match
-            record["gate"] = {
-                "price_tier": price_tier, "price": att["price"],
-                "attendance": att["attendance"], "attendance_rate": att["attendance_rate"],
-                "revenue": att["revenue"], "home_revenue": home_rev, "away_revenue": away_rev,
-                "away_share_rate": split["away_share_rate"],
-            }
-            gate_note = (f" | gate: {att['attendance']:,} @ {price_tier} = ${att['revenue']:,}"
+            record["gate"] = gate_record(att, "Ticket plan", home_rev, away_rev, split["away_share_rate"])
+            gate_note = (f" | gate: {att['attendance']:,} fans = ${att['revenue']:,}"
                          f" (home ${home_rev:,} / away ${away_rev:,} @ {split['away_share_rate']*100:.1f}%)")
         else:
-            gate_note = " | no ticket price submitted -- no gate revenue booked"
-            record["gate"] = {"price_tier": None, "price": 0, "attendance": 0, "attendance_rate": 0,
-                              "revenue": 0, "home_revenue": 0, "away_revenue": 0, "away_share_rate": 0}
+            home_rev, away_rev = 0, att["revenue"]
+            record["gate"] = gate_record(att, "No ticket plan", 0, away_rev, 1.0)
+            gate_note = f" | NO TICKET PLAN: default gate ${att['revenue']:,} paid in full to {a_name}"
+        finances[str(h_id)]["ticket_revenue"] += home_rev
+        finances[str(a_id)]["ticket_revenue"] += away_rev
 
         outcome = "W" if result["home_goals"] > result["away_goals"] else ("L" if result["home_goals"] < result["away_goals"] else "D")
         print(f"Round {args.round}: {h_name} {result['home_goals']}-{result['away_goals']} {a_name}  "
@@ -463,7 +483,7 @@ def apply_forfeit_gate(matches, finances, round_num):
         normally played, ticketed matches. Home gets 50% of it if it forfeited
         for no decision rationale, $0 if it sent no lineup at all; the away
         side gets 15% (the highest
-        away rate) if it submitted a valid lineup (rationale + ticket price),
+        away rate) if it submitted a valid lineup (with a rationale),
         5% if it forfeited for no rationale, else $0.
       - AWAY side forfeited for no rationale while home played normally:
         away gets 5% (the lowest away rate) of that match's home gate, paid by
@@ -471,7 +491,7 @@ def apply_forfeit_gate(matches, finances, round_num):
       - AWAY side that sent no lineup at all: $0.
     Idempotent per match (gate["forfeit_gate"] marks it done)."""
     rnd = [m for m in matches if m["round"] == round_num and m.get("stage", "regular") == "regular"]
-    normal = [m for m in rnd if not m.get("forfeit") and (m.get("gate") or {}).get("price_tier")]
+    normal = [m for m in rnd if not m.get("forfeit") and (m.get("gate") or {}).get("revenue")]
     if not normal:
         return []
     lowest_gate = min(m["gate"]["revenue"] for m in normal)

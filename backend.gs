@@ -180,11 +180,17 @@ function ensureSheets_() {
     health.appendRow(["team_id", "round", "player_id", "player_name", "treatment", "submitted_at"]);
   }
 
+  var tickets = ss.getSheetByName("TicketPlans");
+  if (!tickets) {
+    tickets = ss.insertSheet("TicketPlans");
+    tickets.appendRow(["team_id", "round", "ga_price", "group_discount", "club_price", "suite_price", "submitted_at"]);
+  }
+
   // remove the default blank "Sheet1" left by spreadsheet creation, if still present and empty
   var sheet1 = ss.getSheetByName("Sheet1");
   if (sheet1 && sheet1.getLastRow() === 0) ss.deleteSheet(sheet1);
 
-  return { teams: teams, boards: boards, lineups: lineups, sponsorships: sponsorships, localTv: localTv, trades: trades, health: health };
+  return { teams: teams, boards: boards, lineups: lineups, sponsorships: sponsorships, localTv: localTv, trades: trades, health: health, tickets: tickets };
 }
 
 function readTeams_(teamsSheet) {
@@ -328,6 +334,22 @@ function readHealthTreatments_(sheet) {
   }
   return out;
 }
+
+function readTicketPlans_(sheet) {
+  var rows = sheet.getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i][0] === "" || rows[i][0] == null) continue;
+    out.push({ team_id: rows[i][0], round: rows[i][1], ga: rows[i][2], group: rows[i][3],
+               club: rows[i][4], suites: rows[i][5], submitted_at: rows[i][6] });
+  }
+  return out;
+}
+
+// Ticket plans -- ranges must match engine/attendance.py SECTIONS. The engine
+// clamps again and decides whether the team is actually home that round.
+var TICKET_RANGES = { ga: [10, 80], group: [0, 40], club: [60, 200], suites: [2000, 12000] };
+var TICKET_MAX_ROUND = 40;
 
 // Player Health Hub -- must match engine/health.py (CATALOG keys, START_ROUND, MAX_PER_ROUND).
 // Prices/effects are enforced by the engine; this only screens the request.
@@ -1162,6 +1184,7 @@ var ADMIN_DETAIL_TABS = [
   { tab: "LocalTVDeals", cols: ["team_id"] },
   { tab: "TradeProposals", cols: ["proposer_team_id", "receiver_team_id"] },
   { tab: "HealthTreatments", cols: ["team_id"] },
+  { tab: "TicketPlans", cols: ["team_id"] },
   { tab: "Coach Log", cols: ["team_id"] },
   { tab: "Negotiations", cols: ["team_id"] }
 ];
@@ -1213,6 +1236,15 @@ function handleAppAuth_(body, teams, sheets) {
     return jsonOut_({ ok: true, team_id: me.id, team_name: me.name, owner: me.owner, round: body.round || null,
                       lineup_submitted: st.lineup_submitted, submitted_at: st.submitted_at,
                       rounds_submitted: st.rounds_submitted, expires: s.expires });
+  }
+  if (t === "my_ticket_plans") {
+    var ts = sessionForToken_(body.token);
+    if (!ts || ts.team_id === "ADMIN") return jsonOut_({ ok: false, session_expired: true, error: "Sign in to see your saved ticket plans." });
+    var mine = readTicketPlans_(sheets.tickets).filter(function (p) { return String(p.team_id) === String(ts.team_id); });
+    return jsonOut_({ ok: true, team_id: ts.team_id, plans: mine.map(function (p) {
+      return { round: p.round, ga: p.ga, group: p.group, club: p.club, suites: p.suites,
+               submitted_at: p.submitted_at instanceof Date ? p.submitted_at.toISOString() : String(p.submitted_at) };
+    }) });
   }
   if (t === "admin_login") {
     var adminPin = PropertiesService.getScriptProperties().getProperty("ADMIN_PIN");
@@ -1284,6 +1316,7 @@ function doGet(e) {
       local_tv_deals: readLocalTVDeals_(sheets.localTv),
       trade_proposals: readTradeProposals_(sheets.trades),
       health_treatments: readHealthTreatments_(sheets.health),
+      ticket_plans: readTicketPlans_(sheets.tickets),
     });
   }
 
@@ -1548,6 +1581,30 @@ function doPost(e) {
       ok: true, team_id: body.team_id, final_revenue: tvFinalRevenue, final_clause: tvFinalClause,
       commission: tvRepTeamId ? Math.abs(tvFinalRevenue - tvBase.base_revenue) : 0,
     });
+  }
+
+  if (body.type === "ticket_plan") {
+    var tRound = Number(body.round);
+    if (!(tRound >= 1 && tRound <= TICKET_MAX_ROUND) || Math.floor(tRound) !== tRound) {
+      return jsonOut_({ ok: false, error: "Pick a round." });
+    }
+    var tVals = {};
+    for (var tk in TICKET_RANGES) {
+      var tv = Number(body[tk]);
+      if (!isFinite(tv) || tv < TICKET_RANGES[tk][0] || tv > TICKET_RANGES[tk][1]) {
+        return jsonOut_({ ok: false, error: "Ticket price out of range: " + tk + "." });
+      }
+      tVals[tk] = tv;
+    }
+    var tRow = [body.team_id, tRound, tVals.ga, tVals.group, tVals.club, tVals.suites, now];
+    // one row per (team, round): a resubmission before the match replaces the old plan
+    var tRows = sheets.tickets.getDataRange().getValues(), tAt = -1;
+    for (var ti = 1; ti < tRows.length; ti++) {
+      if (String(tRows[ti][0]) === String(body.team_id) && String(tRows[ti][1]) === String(tRound)) { tAt = ti + 1; break; }
+    }
+    if (tAt > 0) sheets.tickets.getRange(tAt, 1, 1, tRow.length).setValues([tRow]);
+    else sheets.tickets.appendRow(tRow);
+    return jsonOut_({ ok: true, team_id: body.team_id, round: tRound });
   }
 
   if (body.type === "health_treatment") {

@@ -70,6 +70,7 @@ def regenerate_all_pages():
     run(["python3", "engine/render_player_stats.py"])
     run(["python3", "engine/render_analytics.py"])  # writes analytics/ + data-dashboard/ + data/analytics.json directly
     run(["python3", "engine/render_health_site.py"])
+    run(["python3", "engine/render_tickets_site.py"])
     run(["python3", "engine/build_coach_context.py"])  # reads rulebook/index.html, so after render_rulebook
     run(["python3", "engine/render_coach_site.py"])
     run(["python3", "engine/render_negotiate_site.py"])
@@ -119,6 +120,7 @@ print("dashboard OK")
         "scouting-site/index.html": "scouting/index.html",
         "player-stats-site/index.html": "player-stats/index.html",
         "health-site/index.html": "health/index.html",
+        "tickets-site/index.html": "tickets/index.html",
         "coach-site/index.html": "coach/index.html",
         "negotiate-site/index.html": "negotiate/index.html",
         "tv-rep-site/index.html": "tv-rep/index.html",
@@ -193,11 +195,14 @@ def resolve_draft_now():
     return "resolved the draft"
 
 
-def resolve_round_now(round_num, team_name_by_id, team_pin_by_id, lineups):
+def resolve_round_now(round_num, team_name_by_id, team_pin_by_id, lineups, ticket_plans=None):
     print(f"\n=== Resolving round {round_num} ===")
     csv_path, n_submitted = pull_submissions.write_lineup_csv(lineups, round_num, team_name_by_id, team_pin_by_id)
     print(f"  {n_submitted} lineup submission(s) found for round {round_num}")
-    run(["python3", "engine/resolve_round.py", "--round", str(round_num), "--csv", csv_path])
+    tickets_path, n_plans = pull_submissions.write_ticket_plans(ticket_plans, round_num)
+    print(f"  {n_plans} ticket plan(s) found for round {round_num}")
+    run(["python3", "engine/resolve_round.py", "--round", str(round_num), "--csv", csv_path,
+         "--tickets", tickets_path])
     return f"resolved round {round_num}"
 
 
@@ -370,7 +375,8 @@ def main():
         if config["phase"] in ("draft", "season") and manual:
             next_round = config.get("current_round", 0) + 1
             if next_round <= total_rounds(calendar):
-                actions.append(resolve_round_now(next_round, team_name_by_id, team_pin_by_id, export["lineups"]))
+                actions.append(resolve_round_now(next_round, team_name_by_id, team_pin_by_id, export["lineups"],
+                                               export.get("ticket_plans", [])))
                 config = load_json("league_config.json")
         elif config["phase"] in ("draft", "season"):
             print("Round resolution is manual-only: skipping (set RESOLVE_ROUNDS=1).")
@@ -386,7 +392,8 @@ def main():
                 target_date = find_date_for_round(calendar, next_round)
                 if not target_date or today < target_date:
                     break
-                actions.append(resolve_round_now(next_round, team_name_by_id, team_pin_by_id, export["lineups"]))
+                actions.append(resolve_round_now(next_round, team_name_by_id, team_pin_by_id, export["lineups"],
+                                               export.get("ticket_plans", [])))
                 config = load_json("league_config.json")
 
 

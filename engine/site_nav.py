@@ -21,7 +21,7 @@ BASE_PATH = "/spm261-spring27/"
 # Bump APP_VERSION whenever assets/app.css, assets/app.js or sw.js change:
 # it busts the browser cache for the shared shell files on every page.
 # Keep it equal to VERSION in sw.js.
-APP_VERSION = "2027.1.15"
+APP_VERSION = "2027.1.16"
 
 PAGES = [
     ("home", "Home", f"{GH_BASE}/"),
@@ -47,6 +47,7 @@ PAGES = [
     ("teamdash", "Dashboard", f"{GH_BASE}/league-dashboard/"),
     ("datadash", "Data Dashboard", f"{GH_BASE}/data-dashboard/"),
     ("analytics", "Data Analysis", f"{GH_BASE}/analytics/"),
+    ("tickets", "Tickets", f"{GH_BASE}/tickets/"),
 ]
 
 # NAV_CSS is dropped at the END of each page's <style> block in <head> by
@@ -72,6 +73,7 @@ NAV_CSS = "/* shared app shell: assets/app.css */\n</style>\n" + HEAD_TAGS + "<s
 NAV_GROUPS = [
     ("home", "Home", "team/", []),
     ("lineup", "Lineup", "dashboard/#lineup", []),
+    ("tickets", "Tickets", "tickets/", []),
     ("teamdash", "Dashboard", "league-dashboard/", []),
     ("league", "League", None, [
         ("home", "League Hub", ""),
@@ -106,8 +108,13 @@ NAV_GROUPS = [
 ]
 
 # original line icons for the tab bar
+# Shorter labels for the phone tab bar only (8 tabs share a phone's width).
+# The desktop top nav keeps the full label.
+TAB_SHORT = {"teamdash": "Dash"}
+
 _ICONS = {
     "home": '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    "tickets": '<path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M14 5v14" stroke-dasharray="2 2"/>',
     "lineup": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 12h16M12 3v4M12 17v4"/><circle cx="12" cy="12" r="2.5"/>',
     "league": '<path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/>',
     "market": '<path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
@@ -213,7 +220,9 @@ def render_nav(active_key):
                         f'{_icon(gkey)}<span>{label}</span></button>')
         else:
             cur_attr = ' aria-current="page"' if gkey == cur else ""
-            tabs.append(f'<a class="aul-tab{on}" href="{B}{href}"{cur_attr}>{_icon(gkey)}<span>{label}</span></a>')
+            short = TAB_SHORT.get(gkey, label)
+            aria = f' aria-label="{label}"' if short != label else ""
+            tabs.append(f'<a class="aul-tab{on}" href="{B}{href}"{cur_attr}{aria}>{_icon(gkey)}<span>{short}</span></a>')
     bell = ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" '
             'stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/>'
             '<path d="M10 20a2 2 0 0 0 4 0"/></svg>')
