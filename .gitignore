@@ -9,3 +9,6 @@ _auto_resolve_actions.txt
 __pycache__/
 *.pyc
 _pulled_tickets_round_*.json
+
+# local screenshots (not published)
+shots/
