@@ -21,7 +21,7 @@ BASE_PATH = "/spm261-spring27/"
 # Bump APP_VERSION whenever assets/app.css, assets/app.js or sw.js change:
 # it busts the browser cache for the shared shell files on every page.
 # Keep it equal to VERSION in sw.js.
-APP_VERSION = "2027.1.20"
+APP_VERSION = "2027.1.21"
 
 PAGES = [
     ("home", "Home", f"{GH_BASE}/"),
@@ -158,15 +158,27 @@ def _icon(key):
 
 
 # Links: pages of this site open in the same tab (students disliked new
-# tabs); only links to other websites open a new tab.
+# tabs). Exceptions the instructor asked for: the AU Soccer League logo
+# (My Team) and the Lineup menu items (Weekly Lineup, Tickets) open a new
+# window -- a pop-up window inside the installed app. Links to other
+# websites open a new tab.
 NEWTAB_JS = (
-    "<script>/* links: same tab inside the site, new tab for outside sites */(function(){"
+    "<script>/* links: same tab inside the site; logo + Lineup menu = new window; outside sites = new tab */(function(){"
+    "function pop(a){return a.classList.contains('aul-brand')||!!(a.closest&&(a.closest('#aul-m-lineup')||a.closest('.aul-sheet[aria-label=\"Lineup\"]')))}"
     "function f(r){(r||document).querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';"
     "if(h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h)||a.hasAttribute('download'))return;"
     "var u;try{u=new URL(a.href,location.href)}catch(e){return}"
-    "if(u.origin===location.origin){if(a.target==='_blank')a.removeAttribute('target')}else{a.target='_blank';a.rel='noopener'}})}"
+    "if(u.origin!==location.origin||pop(a)){a.target='_blank';a.rel='noopener'}else if(a.target==='_blank')a.removeAttribute('target')})}"
     "f();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){f()});"
-    "new MutationObserver(function(){f()}).observe(document.documentElement,{childList:true,subtree:true})})();</script>"
+    "new MutationObserver(function(){f()}).observe(document.documentElement,{childList:true,subtree:true});"
+    # installed app: Chrome pulls same-site links back into the app window,
+    # so open the logo/Lineup links as a real pop-up window instead
+    "function sa(){try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true}catch(e){return false}}"
+    "document.addEventListener('click',function(e){if(!sa()||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;"
+    "var a=e.target.closest&&e.target.closest('a[href]');if(!a||!pop(a))return;"
+    "var w=Math.min(1280,screen.availWidth-40),ht=Math.min(900,screen.availHeight-40);"
+    "var nw=window.open(a.href,'_blank','popup=yes,width='+w+',height='+ht+',left='+(30+Math.round(Math.random()*60))+',top='+(30+Math.round(Math.random()*60)));"
+    "if(nw){e.preventDefault();try{nw.opener=null}catch(x){}}},true)})();</script>"
 )
 
 
