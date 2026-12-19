@@ -5,7 +5,7 @@
    - never touches POSTs or other origins (the Apps Script backend, fonts)
    Bump VERSION (and APP_VERSION in engine/site_nav.py) when shell files
    change; activate() deletes every older cache. */
-const VERSION = '2027.1.23';
+const VERSION = '2027.1.24';
 const CACHE = 'aul-' + VERSION;
 const BASE = '/spm261-spring27/';
 const SHELL = [

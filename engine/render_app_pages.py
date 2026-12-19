@@ -71,9 +71,9 @@ def render_team(config, calendar):
     <p class="aul-msg">Loading your club&hellip;</p>
   </div>
 </section>'''
-    foot = (f'<p style="text-align:center;margin:28px 0 18px;font-size:13px">'
-            f'<a href="{BASE_PATH}admin/" style="color:var(--muted);text-decoration:underline">Instructor</a></p>\n')
-    return _page(f'My Team | {data["league"]}', "team", body, data, "myteam.js", foot)
+    # no instructor link here: students see this page. The admin page is
+    # reached only by typing its address (/admin/).
+    return _page(f'My Team | {data["league"]}', "team", body, data, "myteam.js", "")
 
 
 def render_admin(config):

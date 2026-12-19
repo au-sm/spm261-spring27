@@ -337,10 +337,38 @@
     document.querySelectorAll('.aul-install,[data-aul-install]').forEach(function (b) { b.hidden = true; });
     toast('AU League installed. Open it from your home screen.');
   });
+  // Install: use the browser's own prompt when it offers one (Chrome/Edge/
+  // Android); otherwise (Safari, Firefox, or Chrome after a dismissal) show
+  // short steps for this browser.
+  function installSteps() {
+    var ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var android = /android/i.test(ua), edge = /edg\//i.test(ua), chrome = /chrome|crios/i.test(ua) && !edge;
+    var safari = /safari/i.test(ua) && !chrome && !edge && !/crios|fxios|android/i.test(ua), firefox = /firefox|fxios/i.test(ua);
+    if (ios) return ['Tap the <b>Share</b> button (the square with an arrow) at the bottom or top of Safari.', 'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.', 'Open AU League from your home screen.'];
+    if (android) return ['Tap the <b>&#8942;</b> menu at the top right of Chrome.', 'Tap <b>Install app</b> (or <b>Add to Home screen</b>), then <b>Install</b>.', 'Open AU League from your home screen.'];
+    if (safari) return ['In the Safari menu bar, click <b>File</b>.', 'Click <b>Add to Dock&hellip;</b>, then <b>Add</b>.', 'Open AU League from your Dock.'];
+    if (edge) return ['Click the <b>&middot;&middot;&middot;</b> menu at the top right of Edge.', 'Choose <b>Apps</b> &rarr; <b>Install this site as an app</b>.', 'If AU League is already installed, open it from your Start menu or Applications.'];
+    if (chrome) return ['Click the <b>install icon</b> at the right end of the address bar, or the <b>&#8942;</b> menu &rarr; <b>Cast, save and share</b> &rarr; <b>Install page as app</b>.', 'Click <b>Install</b>.', 'If AU League is already installed, Chrome shows <b>Open in app</b> instead: use that.'];
+    if (firefox) return ['Firefox can\'t install web apps on a computer. Open this page in <b>Chrome</b>, <b>Edge</b> or <b>Safari</b> to install it,', 'or keep using it here in the browser: everything works the same.'];
+    return ['Open your browser menu and look for <b>Install app</b> or <b>Add to Home Screen</b>.'];
+  }
   AUL.install = function () {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    deferredPrompt.userChoice.finally(function () { deferredPrompt = null; });
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.finally(function () { deferredPrompt = null; });
+      return;
+    }
+    var old = document.getElementById('aul-inst'); if (old) old.remove();
+    var d = document.createElement('div'); d.id = 'aul-inst'; d.className = 'aul-inst';
+    d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Install AU League');
+    d.innerHTML = '<div class="aul-inst-box"><h2>Install AU League</h2><ol>' +
+      installSteps().map(function (s) { return '<li>' + s + '</li>'; }).join('') +
+      '</ol><p>It opens like an app and keeps you signed in.</p><button type="button" class="aul-btn">Got it</button></div>';
+    document.body.appendChild(d);
+    function close() { d.remove(); }
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.tagName === 'BUTTON') close(); });
+    document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k); } });
+    d.querySelector('button').focus();
   };
 
   function iosHint() {
@@ -383,7 +411,7 @@
     });
     var bell = document.querySelector('.aul-bell');
     if (bell) bell.addEventListener('click', function (e) { e.stopPropagation(); openNotes(bell); });
-    document.querySelectorAll('.aul-install,[data-aul-install]').forEach(function (b) { b.addEventListener('click', AUL.install); });
+    document.querySelectorAll('.aul-install,[data-aul-install]').forEach(function (b) { b.addEventListener('click', AUL.install); if (!isStandalone()) b.hidden = false; });
     AUL.applySession();
     var pend;
     new MutationObserver(function () { clearTimeout(pend); pend = setTimeout(AUL.applySession, 60); })

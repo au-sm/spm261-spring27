@@ -62,7 +62,7 @@
       '<h1>' + esc(P.league) + '</h1><p class="tag">' + esc(P.season) + ' &middot; sign in to run your club</p>' +
       (ready ?
         '<form class="aul-form" id="aul-login" novalidate>' +
-        '<label>Your team<select id="aul-team" required><option value="">Choose your team</option>' + opts + '<option value="admin">Instructor</option>' + '</select></label>' +
+        '<label>Your team<select id="aul-team" required><option value="">Choose your team</option>' + opts + '</select></label>' +
         '<label><span id="aul-pin-label">Team PIN</span><input id="aul-pin" class="aul-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="&bull;&bull;&bull;&bull;" required></label>' +
         '<button class="aul-btn" type="submit" id="aul-go">Sign in</button>' +
         '<p class="aul-msg" id="aul-login-msg" role="alert">' + esc(note || '') + '</p>' +
@@ -73,7 +73,7 @@
         '<div class="aul-links"><a href="' + B + 'scoreboard/">League table</a><a href="' + B + 'schedule/">Schedule</a><a href="' + B + 'rulebook/">Rulebook</a><a href="' + B + '">League hub</a></div>') +
       '<div style="text-align:center;margin-top:14px"><button type="button" class="aul-btn ghost" data-aul-install hidden>Install the app</button></div>' +
       '</div></section>';
-    app.querySelectorAll('[data-aul-install]').forEach(function (b) { b.addEventListener('click', A.install); });
+    app.querySelectorAll('[data-aul-install]').forEach(function (b) { b.addEventListener('click', A.install); if (!(A.isStandalone && A.isStandalone())) b.hidden = false; });
     if (!ready) return;
     var f = document.getElementById('aul-login'), msg = document.getElementById('aul-login-msg');
     var pin = document.getElementById('aul-pin'), sel = document.getElementById('aul-team'), go = document.getElementById('aul-go');
@@ -87,7 +87,7 @@
       var v = sel.value;
       sel.innerHTML = '<option value="">Choose your team</option>' + d.teams.map(function (t) {
         return '<option value="' + esc(t.id) + '">' + esc(t.name) + (t.owner ? ' (' + esc(t.owner) + ')' : '') + '</option>';
-      }).join('') + '<option value="admin">Instructor</option>';
+      }).join('');
       sel.value = v;
     }).catch(function () {});
     f.addEventListener('submit', function (e) {
@@ -305,7 +305,7 @@
         '<div style="text-align:center;margin:18px 0 4px"><button type="button" class="aul-btn ghost" data-aul-install hidden>Install the app</button></div>';
 
       document.getElementById('aul-logout').addEventListener('click', function () { A.logout(); });
-      app.querySelectorAll('[data-aul-install]').forEach(function (b) { b.addEventListener('click', A.install); });
+      app.querySelectorAll('[data-aul-install]').forEach(function (b) { b.addEventListener('click', A.install); if (!(A.isStandalone && A.isStandalone())) b.hidden = false; });
       if (dl) startTick(dl.at);
       lineupAlert(dl, latest, d);
       revealBanner(latest, d);

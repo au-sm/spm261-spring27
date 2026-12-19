@@ -21,7 +21,7 @@ BASE_PATH = "/spm261-spring27/"
 # Bump APP_VERSION whenever assets/app.css, assets/app.js or sw.js change:
 # it busts the browser cache for the shared shell files on every page.
 # Keep it equal to VERSION in sw.js.
-APP_VERSION = "2027.1.23"
+APP_VERSION = "2027.1.24"
 
 PAGES = [
     ("home", "Home", f"{GH_BASE}/"),
@@ -240,7 +240,7 @@ def render_nav(active_key):
         f'<span class="aul-word">AU SOCCER <b>LEAGUE</b></span></a>\n'
         f'  <nav class="aul-groups" aria-label="Main">{"".join(top)}</nav>\n'
         f'  <div class="aul-tools">\n'
-        f'    <button type="button" class="aul-install" hidden>Install app</button>\n'
+        f'    <button type="button" class="aul-install" hidden aria-label="Install app"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Install app</span></button>\n'
         f'    <button type="button" class="aul-bell" aria-label="Notifications" aria-expanded="false" aria-controls="aul-notes">{bell}'
         f'<span class="aul-badge" hidden>0</span></button>\n'
         f'    <a class="aul-acct" href="{B}team/">Sign in</a>\n'
