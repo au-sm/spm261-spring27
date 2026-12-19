@@ -13,9 +13,8 @@ APP_SECTIONS = [
         "Open My Team (the Home tab) and sign in with your team and your 4-digit team PIN to see your team's "
         "page. Never share your PIN.",
         "On a phone you can install the league as an app (Add to Home Screen, or Install app in Chrome). "
-        "Every link opens in a new tab, or a new window inside the installed app, so the page you were "
-        "working on (and any form you were filling in) stays open. Unsent form entries are kept if you "
-        "close or reload the page, except your PIN.",
+        "Menus and links open in the same tab; only links to other websites open a new tab. Unsent form "
+        "entries are kept if you leave, close or reload the page, except your PIN.",
     ], []),
     ("The menus", [], [
         "Home (My Team): your record, next match and lineup deadline, form, revenue and League news "

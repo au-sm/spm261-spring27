@@ -64,7 +64,7 @@ def render(config, calendar):
     }.get(phase, phase.upper())
 
     cards_html = "".join(
-        f'''<a class="page-card" href="{url}" target="_blank" rel="noopener">
+        f'''<a class="page-card" href="{url}">
       <h3>{CARD_COPY[key][0]}</h3>
       <p>{CARD_COPY[key][1]}</p>
       <span class="page-card-go">Open &rarr;</span>
