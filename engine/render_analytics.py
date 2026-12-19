@@ -385,17 +385,16 @@ def build():
 
 
 def render(data, mode="analysis"):
-    """mode "dashboard" -> data-dashboard/ (Dashboard menu); "analysis" -> analytics/ (Data menu: Predictions + Analysis Lab)."""
+    """mode "dashboard" -> data-dashboard/ (Dashboard menu); "analysis" -> analytics/ (Data menu: Predictions + Betting Odds)."""
     payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     B = BASE_PATH
     dash = mode == "dashboard"
     title = "Dashboard" if dash else "Data Analysis"
     nav_key = "datadash" if dash else "analytics"
-    panes = "dashboard" if dash else "predict,odds,lab"
+    panes = "dashboard" if dash else "predict,odds"
     tabs = "" if dash else ('<nav class="an-tabs" role="tablist" aria-label="Data analysis sections">\n'
         '<button role="tab" data-tab="predict" aria-selected="true">Predictions</button>\n'
-        '<button role="tab" data-tab="odds" aria-selected="false">Betting Odds</button>\n'
-        '<button role="tab" data-tab="lab" aria-selected="false">Analysis Lab</button>\n</nav>')
+        '<button role="tab" data-tab="odds" aria-selected="false">Betting Odds</button>\n</nav>')
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} &middot; {data["league_name"]}</title>

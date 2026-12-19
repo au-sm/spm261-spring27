@@ -1,6 +1,6 @@
 """
 Rulebook text for the league app (menus, Dashboard, Data, Win Predictions,
-Betting Odds, Analysis Lab). Shared by engine/render_rulebook.py (web) and
+Betting Odds). Shared by engine/render_rulebook.py (web) and
 engine/render_rulebook_docx.py (Word) so both say exactly the same thing.
 Plain text only: each renderer escapes/format it itself.
 """
@@ -30,7 +30,7 @@ APP_SECTIONS = [
         "Scouting Report, Draft Board, Attendance (ticket revenue report), this Rulebook and the Match Engine walkthrough.",
         "Market: Sponsorship, TV Rights, Trade Center, Player Health Hub and Budget.",
         "AI: AI Coach, AI Sponsor Rep and AI TV Rep.",
-        "Data: Data Dashboard, Win Predictions, Betting Odds and the Analysis Lab (below).",
+        "Data: Data Dashboard, Win Predictions and Betting Odds (below).",
     ]),
     ("Data Dashboard", [
         "Charts built from the league's public results, updated automatically after every round: league "
@@ -63,19 +63,6 @@ APP_SECTIONS = [
         "Implied probability = 1 / decimal odds. Both sides of a line add up to more than 100%; the extra is "
         "the sportsbook's margin (the vig): about 6% on the moneyline and 4.5% on spread and total.",
     ]),
-    ("Analysis Lab", [
-        "Download the league data as a spreadsheet (CSV, opens in Excel or Google Sheets) and run your own "
-        "models in the browser. Three datasets: Team match log (one row per team per match), Players, and "
-        "Team season totals, filterable by team, round, venue or position. A data dictionary explains every "
-        "variable.",
-        "Build a model by choosing an outcome (Y) and one or more predictors (X). Linear regression (OLS) "
-        "reports coefficients, standard errors, p-values, 95% confidence intervals, R-squared, adjusted "
-        "R-squared and the F test; logistic regression (for a 0/1 outcome such as win) reports odds ratios, "
-        "pseudo R-squared and accuracy. Text variables such as formation and strategy become dummy variables "
-        "automatically. A correlation matrix, charts and a plain-English summary come with every model, and "
-        "results can be downloaded.",
-        "You can use any of these numbers as evidence in your decision rationale (Section 2).",
-    ], []),
 ]
 
 GLOSSARY_EXTRA = [
@@ -85,8 +72,6 @@ GLOSSARY_EXTRA = [
     ("Total (over/under)", "A line on the combined goals scored by both teams"),
     ("Implied probability", "1 divided by the decimal odds: the chance a price suggests, including the sportsbook margin"),
     ("Vig (margin)", "The sportsbook's built-in edge: both sides of a line add up to more than 100%"),
-    ("Regression", "A model of how an outcome (Y) changes with one or more predictors (X)"),
-    ("R-squared", "The share of the variation in Y that a linear model explains (0 to 1)"),
 ]
 
 

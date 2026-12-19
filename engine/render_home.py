@@ -52,7 +52,7 @@ CARD_COPY = {
     "replay": ("Matchday Replay", "A 90-minute match compressed into a 30-second animated replay — real formation shape, real goal minutes, real final score."),
     "teamdash": ("Dashboard", "League standings, the playoff line, every front office's roster and salary cap, plus formations, strategy effects and the money rules, all on one page."),
     "datadash": ("Data Dashboard", "Charts for player stats, team stats and league averages: your team against the league, top scorers, attack vs defense, and which tactics earn the most points."),
-    "analytics": ("Data Analysis", "Win predictions for every match and an Analysis Lab: download the data as a spreadsheet and run your own regression models."),
+    "analytics": ("Data Analysis", "Win predictions and betting odds for every match, built from the match engine's own formula."),
     "walkthrough": ("Match Engine Walkthrough", "Drag the sliders, hit Kickoff — see exactly how a lineup, formation, and strategy turn into a final score."),
 }
 
