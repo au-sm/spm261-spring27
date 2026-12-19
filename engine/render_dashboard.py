@@ -374,7 +374,7 @@ footer{{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 60px;color
         <select id="lu-strategy"><option>Attacking</option><option selected>Balanced</option><option>Defensive</option></select>
       </div>
     </div>
-    <p class="sub-tier-note">Ticket prices are set separately on the <a href="../tickets/">Tickets</a> page, one plan for each home match. No plan means the visiting team gets your gate.</p>
+    <p class="sub-tier-note" id="lu-ticket-note">Home match? Also submit a ticket plan on the <a href="../tickets/">Tickets</a> page (Lineup menu). No plan means the visiting team gets your gate.</p>
     <p class="sub-tier-note" id="lu-roster-note"></p>
     <div id="lu-slots" class="sub-lineup-slots"></div>
     <div class="sub-field" style="margin-top:10px;">
@@ -474,6 +474,7 @@ footer{{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 60px;color
 
 <footer>{config["league_name"]} &middot; front office terminal &middot; data current as of last instructor update</footer>
 
+<script>const HOME_ROUNDS = {json.dumps({str(tid): {str(r["round"]): team_map[fx["away_id"]]["name"] for r in (schedule or []) for fx in r["fixtures"] if fx["home_id"] == tid and fx["away_id"] in team_map} for tid in team_ids})};</script>
 <script src="../assets/config.js"></script>
 <script src="../assets/submissions.js"></script>
 <script>

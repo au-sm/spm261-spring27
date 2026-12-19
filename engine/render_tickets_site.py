@@ -182,6 +182,18 @@ button:disabled{{opacity:.5;cursor:not-allowed;}}
 .fill i{{display:block;height:100%;background:var(--tk);border-radius:4px;}}
 .est-note{{font-size:13px;color:var(--muted);margin-top:10px;}}
 .tk-mini{{display:none;}}
+.tk-map svg{{width:100%;height:auto;display:block;background:var(--paper);border:1px solid var(--line);border-radius:6px;}}
+.tk-map .sec{{cursor:pointer;stroke:var(--surface);stroke-width:2;transition:opacity .15s;}}
+.tk-map .sec:hover{{fill-opacity:1 !important;}} .tk-map .sec:focus{{outline:none;}}
+.tk-map .sec.on{{stroke:var(--ink);stroke-width:2.5;}}
+.tk-map text{{font-family:"IBM Plex Mono",monospace;pointer-events:none;}}
+.tk-map .lab,.tk-map .lab2{{fill:var(--ink);stroke:var(--paper);stroke-width:3px;paint-order:stroke;stroke-linejoin:round;}}
+.tk-map .lab{{font-size:12.5px;font-weight:600;}}
+.tk-map .lab2{{font-size:11px;}}
+.tk-map .pl{{fill:rgba(255,255,255,.75);}}
+.tk-legend{{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:6px 0 0;}}
+.tk-legend i{{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px;}}
+.ctl.on{{background:color-mix(in srgb,var(--tk) 8%,transparent);border-radius:6px;padding-left:8px;padding-right:8px;}}
 @media (max-width:860px){{
   .tk-mini{{display:block;position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;margin:12px -6px 0;padding:9px 12px;
     background:var(--tk);color:#fff;border-radius:6px;font-family:"IBM Plex Mono",monospace;font-size:13px;box-shadow:var(--shadow);}}
@@ -220,6 +232,8 @@ footer{{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
       <label for="tk-team">Team</label><select id="tk-team"></select>
       <label for="tk-pin">Team PIN</label><input id="tk-pin" type="password" inputmode="numeric" autocomplete="off">
       <label for="tk-round">Home match</label><select id="tk-round"></select>
+      <label>Seat chart &mdash; tap a section to set its price</label>
+      <div class="tk-map" id="tk-map"></div>
       <div id="tk-ctls"></div>
       <div class="btns">
         <button id="tk-submit" type="button">Submit ticket plan</button>

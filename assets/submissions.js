@@ -484,6 +484,32 @@ function initLineupForm() {
   slotsEl.addEventListener('change', renderCards);
 
   teamSel.addEventListener('change', () => { rebuildSlots(); renderCards(); });
+
+  // Ticket reminder: say whether the chosen round is a home match, since a
+  // home match also needs a ticket plan on the Tickets page.
+  const ticketNote = document.getElementById('lu-ticket-note');
+  const roundIn = document.getElementById('lu-round');
+  const homeOpp = () => {
+    const hr = (typeof HOME_ROUNDS !== 'undefined' && HOME_ROUNDS[teamSel.value]) || {};
+    return hr[String(parseInt(roundIn.value, 10))];
+  };
+  function updateTicketNote() {
+    if (!ticketNote) return;
+    const r = parseInt(roundIn.value, 10), opp = homeOpp();
+    if (!teamSel.value || !r) {
+      ticketNote.innerHTML = 'Home match? Also submit a ticket plan on the <a href="../tickets/">Tickets</a> page (Lineup menu). No plan means the visiting team gets your gate.';
+      ticketNote.style.color = '';
+    } else if (opp) {
+      ticketNote.innerHTML = `<b>Round ${r} is a HOME match vs ${opp}.</b> Also submit your ticket plan on the <a href="../tickets/">Tickets</a> page, or the visiting team gets your whole gate.`;
+      ticketNote.style.color = 'var(--bad, #b4472f)';
+    } else {
+      ticketNote.innerHTML = `Round ${r} is an away match: no ticket plan needed.`;
+      ticketNote.style.color = '';
+    }
+  }
+  teamSel.addEventListener('change', updateTicketNote);
+  roundIn.addEventListener('input', updateTicketNote);
+  updateTicketNote();
   formationSel.addEventListener('change', () => { rebuildSlots(); renderCards(); });
   rebuildSlots();
   renderCards();
@@ -531,6 +557,7 @@ function initLineupForm() {
       const result = await postSubmission(body);
       if (result.ok) {
         msg.textContent = `Saved -- Round ${result.round} lineup submitted. You can resubmit any time before the deadline.`;
+        if (homeOpp()) msg.innerHTML += ` <b>Next: this is a home match, so submit your <a href="../tickets/">ticket plan</a> too.</b>`;
         msg.className = 'sub-msg ok';
         pinInput.value = '';
       } else {

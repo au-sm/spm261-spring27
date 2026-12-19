@@ -20,8 +20,9 @@ APP_SECTIONS = [
     ("The menus", [], [
         "Home (My Team): your record, next match and lineup deadline, form, revenue and League news "
         "(latest results, trades and sponsorship signings).",
-        "Lineup: rename your team, your draft board, and the Weekly Lineup & Strategy form.",
-        "Tickets: your ticket plan for each home match (see Ticket Sales & Attendance).",
+        "Lineup: Weekly Lineup (rename your team, your draft board, and the Weekly Lineup & Strategy form) "
+        "and Tickets (your ticket plan for each home match; see Ticket Sales & Attendance). The lineup form "
+        "tells you when a round is a home match.",
         "Dashboard: standings with the playoff qualification line, every front office's roster and salary "
         "cap, and the formations, strategy and money rules on one page.",
         "League: League Hub, Table & Results, Schedule, Match Replay (a 2D animated replay of every match: "
@@ -98,10 +99,11 @@ _S = _A.SECTIONS
 _D = _A.DEFAULT_PLAN
 TICKETS_TITLE = "10. Ticket Sales & Attendance"
 TICKETS_INTRO = [
-    f"Every home match, you submit a ticket plan on the Tickets page (its own menu, right after Lineup). "
+    f"Every home match, you submit a ticket plan on the Tickets page (in the Lineup menu, right after Weekly Lineup). "
     f"The stadium holds {_A.CAPACITY:,} people in four sections, and you set a price for each one. You can plan "
-    f"ahead for any upcoming home match and change a plan until that round is played. The page shows a live "
-    f"estimate of what your plan will earn.",
+    f"ahead for any upcoming home match and change a plan until that round is played. Tap a section on the "
+    f"seat chart to set its price; the chart and a live estimate show how many seats your plan should sell "
+    f"and what it will earn.",
 ]
 TICKETS_TABLE_HEAD = ["Section", "Seats", "You set", "Who buys and what they care about"]
 TICKETS_TABLE = [

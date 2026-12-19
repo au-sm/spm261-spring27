@@ -119,7 +119,7 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transpare
 
 /* ---------- phone bottom tab bar ---------- */
 .aul-tabbar{gap:0;border-right:0;padding-right:0;margin:0;flex-direction:unset;top:auto;
-  position:fixed;left:0;right:0;bottom:0;z-index:130;display:grid;grid-template-columns:repeat(8,1fr);
+  position:fixed;left:0;right:0;bottom:0;z-index:130;display:grid;grid-template-columns:repeat(7,1fr);
   height:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);
   background:rgba(10,17,36,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.1);}
 .aul-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;cursor:pointer;
@@ -346,4 +346,4 @@ details.aul-data td,details.aul-data th{padding:6px;border-bottom:1px solid var(
 /* seven tabs: compact labels so "Dashboard" fits on small phones */
 .aul-tab{letter-spacing:0 !important;text-transform:none !important;font-size:10.5px !important;min-width:0;}
 .aul-tab span{max-width:100%;white-space:nowrap;}
-@media (max-width:350px){.aul-tab{font-size:9.5px !important;}}
+@media (max-width:430px){.aul-tab{font-size:clamp(8px,2.5vw,10.5px) !important;}}

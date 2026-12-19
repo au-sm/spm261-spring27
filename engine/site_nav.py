@@ -21,7 +21,7 @@ BASE_PATH = "/spm261-spring27/"
 # Bump APP_VERSION whenever assets/app.css, assets/app.js or sw.js change:
 # it busts the browser cache for the shared shell files on every page.
 # Keep it equal to VERSION in sw.js.
-APP_VERSION = "2027.1.16"
+APP_VERSION = "2027.1.17"
 
 PAGES = [
     ("home", "Home", f"{GH_BASE}/"),
@@ -72,8 +72,10 @@ NAV_CSS = "/* shared app shell: assets/app.css */\n</style>\n" + HEAD_TAGS + "<s
 # desktop top nav. (key, label, href or None, [(page_key, label, href)])
 NAV_GROUPS = [
     ("home", "Home", "team/", []),
-    ("lineup", "Lineup", "dashboard/#lineup", []),
-    ("tickets", "Tickets", "tickets/", []),
+    ("lineup", "Lineup", None, [
+        ("dashboard", "Weekly Lineup", "dashboard/#lineup"),
+        ("tickets", "Tickets", "tickets/"),
+    ]),
     ("teamdash", "Dashboard", "league-dashboard/", []),
     ("league", "League", None, [
         ("home", "League Hub", ""),
@@ -110,7 +112,7 @@ NAV_GROUPS = [
 # original line icons for the tab bar
 # Shorter labels for the phone tab bar only (8 tabs share a phone's width).
 # The desktop top nav keeps the full label.
-TAB_SHORT = {"teamdash": "Dash"}
+TAB_SHORT = {}
 
 _ICONS = {
     "home": '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',

@@ -33,6 +33,74 @@
     </div>`).join('');
   KEYS.forEach(k => $('tk-' + k).addEventListener('input', e => { plan[k] = Number(e.target.value); update(); }));
 
+  // --- seat chart: tap a section to jump to its price control -------------
+  // Section colours are the series order used on the Data pages; the fill
+  // shade shows the share of seats the current plan is estimated to sell.
+  const COL = { ga: '#257de0', group: '#00a383', club: '#e0702c', suites: '#8a3b5c' };
+  const R = (k, x, y, w, h, rx) => `<rect class="sec" data-sec="${k}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx || 3}" tabindex="-1"/>`;
+  const suiteBoxes = Array.from({ length: 10 }, (_, i) => R('suites', 112 + i * 18, 228, 16, 12, 2)).join('') +
+                     Array.from({ length: 10 }, (_, i) => R('suites', 112 + i * 18, 8, 16, 12, 2)).join('');
+  $('tk-map').innerHTML = `
+  <svg viewBox="0 0 400 248" role="img" aria-label="Stadium seat chart">
+    <g>
+      ${R('ga', 70, 26, 260, 44, 10)}
+      ${R('ga', 70, 178, 72, 44, 10)}${R('ga', 258, 178, 72, 44, 10)}
+      ${R('ga', 338, 74, 52, 100, 10)}
+      ${R('group', 10, 74, 52, 100, 10)}
+      ${R('club', 146, 178, 108, 44, 6)}
+      ${suiteBoxes}
+    </g>
+    <rect x="70" y="76" width="260" height="96" rx="4" fill="#3f7a46"/>
+    <g fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.2">
+      <rect x="76" y="82" width="248" height="84"/><line x1="200" y1="82" x2="200" y2="166"/><circle cx="200" cy="124" r="14"/>
+      <rect x="76" y="104" width="26" height="40"/><rect x="298" y="104" width="26" height="40"/>
+    </g>
+    <text x="200" y="128" text-anchor="middle" class="pl" font-size="9">PITCH</text>
+    <text x="200" y="45" text-anchor="middle" class="lab">GENERAL ADMISSION</text>
+    <text x="200" y="61" text-anchor="middle" class="lab2" id="tk-m-ga"></text>
+    <text x="36" y="118" text-anchor="middle" class="lab">GROUP</text>
+    <text x="36" y="134" text-anchor="middle" class="lab2" id="tk-m-group"></text>
+    <text x="364" y="118" text-anchor="middle" class="lab">GA</text>
+    <text x="364" y="134" text-anchor="middle" class="lab2" id="tk-m-ga2"></text>
+    <text x="106" y="197" text-anchor="middle" class="lab">GA</text>
+    <text x="294" y="197" text-anchor="middle" class="lab">GA</text>
+    <text x="200" y="197" text-anchor="middle" class="lab">CLUB</text>
+    <text x="200" y="213" text-anchor="middle" class="lab2" id="tk-m-club"></text>
+  </svg>
+  <div class="tk-legend" id="tk-m-suites"></div>
+  <div class="tk-legend">${KEYS.map(k => `<span><i style="background:${COL[k]}"></i>${S[k].label}</span>`).join('')}<span>Darker = more seats sold</span></div>`;
+  let current = null;
+  function pick(k) {
+    current = k;
+    document.querySelectorAll('#tk-map .sec').forEach(el => el.classList.toggle('on', el.dataset.sec === k));
+    document.querySelectorAll('.ctl').forEach(el => el.classList.toggle('on', el.dataset.sec === k));
+    const ctl = $('tk-' + k);
+    ctl.closest('.ctl').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    ctl.focus({ preventScroll: true });
+  }
+  document.querySelectorAll('#tk-map .sec').forEach(el => {
+    el.addEventListener('click', () => pick(el.dataset.sec));
+    el.style.fill = COL[el.dataset.sec];
+    el.insertAdjacentHTML('afterbegin', `<title>${S[el.dataset.sec].label}</title>`);
+  });
+  KEYS.forEach(k => { const c = $('tk-' + k).closest('.ctl'); c.dataset.sec = k;
+    $('tk-' + k).addEventListener('focus', () => { if (current !== k) { current = k;
+      document.querySelectorAll('#tk-map .sec').forEach(el => el.classList.toggle('on', el.dataset.sec === k));
+      document.querySelectorAll('.ctl').forEach(el => el.classList.toggle('on', el.dataset.sec === k)); } }); });
+
+  function paintMap(g) {
+    KEYS.forEach(k => {
+      const s = g.sections[k], fill = s.sold / s.seats;
+      document.querySelectorAll(`#tk-map .sec[data-sec="${k}"]`).forEach(el => { el.style.fillOpacity = (0.25 + 0.75 * fill).toFixed(2); });
+    });
+    const pct = k => Math.round(100 * g.sections[k].sold / g.sections[k].seats) + '% sold';
+    $('tk-m-ga').textContent = `${money(plan.ga)} · ${pct('ga')}`;
+    $('tk-m-ga2').textContent = money(plan.ga);
+    $('tk-m-group').textContent = `${money(g.sections.group.price)}`;
+    $('tk-m-club').textContent = `${money(plan.club)} · ${pct('club')}`;
+    $('tk-m-suites').innerHTML = `<span><b>Suites</b> (small boxes, top and bottom): ${money(plan.suites)} each · ${g.sections.suites.sold} of ${S.suites.seats} sold</span>`;
+  }
+
   function setControls() {
     KEYS.forEach(k => { $('tk-' + k).value = plan[k]; });
   }
@@ -65,6 +133,7 @@
     const t = D.teams[teamSel.value];
     const form = t ? t.form : 0.5, star = t ? t.star : 50;
     const g = gate(plan, form, star);
+    paintMap(g);
     $('tk-total').textContent = short(g.revenue);
     $('tk-fans').textContent = g.fans.toLocaleString('en-US');
     const mid = (D.away_min + D.away_max) / 2;
