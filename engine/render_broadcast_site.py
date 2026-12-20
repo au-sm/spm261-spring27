@@ -1,11 +1,9 @@
 """
-Renders live-site/index.html -- the Live Match page: a 3D broadcast of every
-resolved match (assets/live/*.js, three.js). The play engine is the same as
-the Matchday Replay page (real line-ups, score, scorers, goal minutes; play
-between goals is illustrative), so every viewer stepping a match to the same
-moment sees the same thing. When the instructor starts a broadcast on the
-Admin page (backend ?live=1), every open page plays that round on one shared
-clock, about 2 minutes per match. Otherwise students watch any match on demand.
+Renders broadcast-site/index.html -- the 3D Match Broadcast page: a game replay of
+every played match in an original 3D stadium with TV-style graphics
+(assets/live/*.js, three.js). The play engine is the same as the Matchday Replay
+page (real line-ups, score, scorers, goal minutes; play between goals is
+illustrative). Students pick a round and watch any match, about 2 minutes each.
 """
 import json
 import os
@@ -35,7 +33,7 @@ def render(config, matches):
             "latest_round": max([e["round"] for e in entries], default=0)}
     html = TEMPLATE
     for k, v in {
-        "__NAV_CSS__": NAV_CSS, "__NAV__": render_nav("live"),
+        "__NAV_CSS__": NAV_CSS, "__NAV__": render_nav("broadcast"),
         "__LEAGUE__": config.get("league_name", "").replace("&", "&amp;").replace("<", "&lt;"),
         "__DATA__": json.dumps(data).replace("</", "<\\/"),
         "__THREE__": THREE_VER, "__V__": APP_VERSION,
@@ -49,7 +47,7 @@ TEMPLATE = r'''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live Match</title>
+<title>3D Match Broadcast</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@500;600;700;800&display=swap">
 <style>
 :root{--bg:#070b12;--panel:#0e1522;--line:#1f2a3c;--txt:#eef2f8;--muted:#8a97ab;--red:#d7263d;--gold:#ffc857;}
@@ -124,17 +122,17 @@ __NAV_CSS__
 __NAV__
 <div class="wrap">
   <div class="top">
-    <div><h1>Live Match</h1><div class="sub">__LEAGUE__ &middot; 3D match broadcast &middot; about 2 minutes per match</div></div>
-    <span class="mode" id="mode">On demand</span>
+    <div><h1>3D Match Broadcast</h1><div class="sub">__LEAGUE__ &middot; game replay of every played match &middot; about 2 minutes per match</div></div>
+    <span class="mode" id="mode">Game replay</span>
   </div>
   <div id="app">
     <div class="stage" id="stage">
-      <div class="bug" id="bug"><div class="live" id="bugLive"><i></i>LIVE</div>
+      <div class="bug" id="bug"><div class="live" id="bugLive">REPLAY</div>
         <div class="tm"><s id="hk"></s><span id="hn">HOM</span></div><div class="sc" id="sc">0 &ndash; 0</div>
         <div class="tm"><s id="ak"></s><span id="an">AWY</span></div><div class="clk" id="clk">00:00</div></div>
       <div class="banner" id="banner"><b>GOAL!</b><span id="bannerT"></span></div>
       <div class="bar" id="bar">Loading the stadium&hellip;</div>
-      <div class="cover" id="cover"><div class="card"><small id="coverK">LOADING</small><b id="coverB">Live Match</b><p id="coverP">Building the stadium and the players&hellip;</p><div class="meter"><i id="meter"></i></div></div></div>
+      <div class="cover" id="cover"><div class="card"><small id="coverK">LOADING</small><b id="coverB">3D Match Broadcast</b><p id="coverP">Building the stadium and the players&hellip;</p><div class="meter"><i id="meter"></i></div></div></div>
     </div>
     <div class="squad" id="squad"></div>
     <div class="row">
@@ -167,7 +165,7 @@ __NAV__
 
 if __name__ == "__main__":
     html = render(load_json("league_config.json"), load_json("matches.json", []))
-    out_dir = os.path.join(BASE, "live-site")
+    out_dir = os.path.join(BASE, "broadcast-site")
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "index.html"), "w") as f:
         f.write(html)

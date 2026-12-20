@@ -27,8 +27,8 @@ APP_SECTIONS = [
         "team's weekly training week; see Player Health Hub) and Head Coach (talk "
         "with your coach before every lineup; see Your Head Coach). The lineup form tells you when a round is "
         "a home match.",
-        "League: League Hub, Table & Results, Fan Zone (fan posts and photos after every match), Schedule, Live Match (a 3D broadcast of every match, about 2 minutes each; in class the instructor "
-        "starts a live broadcast of the round so everyone watches the same moment together), Match Replay (a 2D animated replay of every match: "
+        "League: League Hub, Table & Results, Fan Zone (fan posts and photos after every match), Schedule, 3D Match Broadcast (a 3D game replay of every played match with TV-style camera angles, "
+        "about 2 minutes each), Match Replay (a 2D animated replay of every match: "
         "real lineups, score and goal minutes; the play between goals is illustrative), Player Stats, "
         "Scouting Report, Draft Board, Attendance (ticket revenue report), this Rulebook and the Match Engine walkthrough.",
         "Market: Sponsorship, TV Rights, Trade Center, Owners' Meeting, Player Health Hub and Budget.",

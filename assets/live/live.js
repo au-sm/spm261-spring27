@@ -1,7 +1,6 @@
-// live.js -- Live Match page (live/index.html). Original 3D stadium + broadcast graphics for the league.
-// Play engine: ./sim.js (same as the Matchday Replay). Players: ./players.js (ported from Owner Mode).
-// Sync: GET BACKEND_URL?live=1 -> {live: {round, start_at}, now}. Every open page steps every match of that round to
-// (server now - start_at), so the whole class sees the same moment. Without a broadcast, students watch any round on demand.
+// live.js -- 3D Match Broadcast page (broadcast/index.html): a game replay of every played match, with an original
+// 3D stadium and TV-style graphics. Play engine: ./sim.js (same as the Matchday Replay). Players: ./players.js
+// (ported from Owner Mode). Students pick a round and watch any match, about 2 minutes each.
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
@@ -154,7 +153,7 @@ for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
 /* ------------------------------------------------------------------ LED boards */
 function boardTexture() {
   const c = document.createElement('canvas'); c.width = 4096; c.height = 96; const g = c.getContext('2d');
-  const segs = [['AU SOCCER LEAGUE', '#0b1a3a', '#ffc857'], ['SPORT MANAGEMENT', '#d7263d', '#ffffff'], [((location.pathname.match(/spm(\d+)/i) || [])[1] ? 'SPM ' + location.pathname.match(/spm(\d+)/i)[1] + ' · LIVE' : 'LIVE'), '#101010', '#3ddc84'],
+  const segs = [['AU SOCCER LEAGUE', '#0b1a3a', '#ffc857'], ['SPORT MANAGEMENT', '#d7263d', '#ffffff'], [((location.pathname.match(/spm(\d+)/i) || [])[1] ? 'SPM ' + location.pathname.match(/spm(\d+)/i)[1] : 'MATCH REPLAY'), '#101010', '#3ddc84'],
                 ['ARCADIA KNIGHTS', '#ffc857', '#0b1a3a'], ['MATCHDAY', '#1c6fd1', '#ffffff'], ['GO AU', '#ffffff', '#d7263d'], ['SEASON 2027', '#2a1d5a', '#ffc857'], ['FAN ZONE', '#0f9d58', '#ffffff']];
   const w = c.width / segs.length;
   segs.forEach(([txt, bg, fg], i) => { g.fillStyle = bg; g.fillRect(i * w, 0, w, 96); g.fillStyle = fg; g.font = '900 58px "Big Shoulders Display", Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, i * w + w / 2, 50, w - 30); });
@@ -309,7 +308,7 @@ const byRound = {}; D.matches.forEach((m, i) => { m.i = i; (byRound[m.round] = b
 const rounds = Object.keys(byRound).map(Number).sort((a, b) => a - b);
 $('pick').innerHTML = rounds.map(r => `<option value="${r}">Round ${r}</option>`).join('');
 const myTeam = (() => { try { const s = JSON.parse(localStorage.getItem('aul-session') || 'null'); return s && s.team; } catch (e) { return null; } })();
-let RND = null, sims = [], view = 0, roundT = 0, ff = false, LIVE = null, offset = 0, playing = true, speed = 1;
+let RND = null, sims = [], view = 0, roundT = 0, ff = false, playing = true, speed = 1;
 
 function abbr(n) { const w = String(n).trim().split(/\s+/); return (w.length >= 2 ? w.map(x => x[0]).join('') : n.slice(0, 3)).slice(0, 3).toUpperCase(); }
 function clockText(st) {
@@ -378,7 +377,7 @@ function markSquad(owner) {
 function feedItem(m) { return `<li class="${m.cls || ''}"><span class="m">${m.min}'</span>${esc(m.text)}</li>`; }
 function rebuildFeed() { $('feed').innerHTML = sims[view].st.msgs.slice().reverse().map(feedItem).join(''); }
 function drawScores() {
-  $('scoresH').textContent = `${LIVE ? 'Live scores' : 'Scores'} · Round ${RND}`;
+  $('scoresH').textContent = `Scores · Round ${RND}`;
   $('scores').innerHTML = sims.map((s, k) => `<li data-k="${k}" class="${k === view ? 'on' : ''}"><span class="a">${esc(s.M.home.name)}</span><span class="s" id="s${k}">${s.st.score[0]} – ${s.st.score[1]}</span><span>${esc(s.M.away.name)}</span><span class="mn" id="m${k}">${clockText(s.st)}</span></li>`).join('');
   $('scores').querySelectorAll('li').forEach(li => li.onclick = () => { view = +li.dataset.k; buildView(); });
 }
@@ -493,30 +492,6 @@ function updateRigs(dt) {
   return [bx, bz];
 }
 
-/* ------------------------------------------------------------------ live sync */
-async function pollLive() {
-  if (typeof BACKEND_URL === 'undefined' || !/^https:\/\//.test(BACKEND_URL)) return;
-  try {
-    const t0 = Date.now(), r = await (await fetch(BACKEND_URL + '?live=1&_=' + t0)).json(), t1 = Date.now();
-    if (!r || !r.ok) return;
-    offset = r.now - (t0 + t1) / 2;
-    const lv = r.live && (r.now - r.live.start_at) < (ANIM + 150) * 1000 ? r.live : null;
-    if (lv && byRound[lv.round]) {
-      const changed = !LIVE || LIVE.round !== lv.round || LIVE.start_at !== lv.start_at; LIVE = lv;
-      if (changed) { setRound(lv.round); setMode(); }
-    } else if (lv && !byRound[lv.round]) {
-      $('mode').textContent = `Round ${lv.round} is about to go live: reloading…`; setTimeout(() => location.reload(), 20000);
-    } else if (LIVE && !lv) { LIVE = null; setMode(); }
-  } catch (e) { /* offline: keep going */ }
-}
-function setMode() {
-  const on = !!LIVE;
-  $('mode').textContent = on ? `LIVE · Round ${LIVE.round} · class broadcast` : 'On demand'; $('mode').classList.toggle('on', on);
-  ['pick', 'play', 'restart', 'speeds'].forEach(id => $(id).style.display = on ? 'none' : '');
-  $('bugLive').style.display = on ? '' : 'none'; if (on) speed = 1;
-  drawScores();
-}
-
 /* ------------------------------------------------------------------ controls */
 $('fs').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else (stage.requestFullscreen || stage.webkitRequestFullscreen || (() => {})).call(stage); };
 document.addEventListener('fullscreenchange', () => setTimeout(resize, 50));
@@ -529,12 +504,7 @@ document.querySelectorAll('#speeds .btn').forEach(b => b.onclick = () => { speed
 let last = 0, scrTick = 0;
 function frame(ts) {
   const real = last ? Math.min(.1, (ts - last) / 1000) : 0; last = ts;
-  let target;
-  if (LIVE) {
-    target = (Date.now() + offset - LIVE.start_at) / 1000;
-    if (target < 0) { const s = Math.ceil(-target); showCover('LIVE · ROUND ' + LIVE.round, `Kick-off in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 'Every match this round kicks off together', .2); }
-  } else target = roundT + (playing ? real * speed : 0);
-  target = Math.max(0, target);
+  const target = Math.max(0, roundT + (playing ? real * speed : 0));
   const before = sims[view].st.t, jump = target - before > .6;
   if (jump) ff = true;
   sims.forEach(s => s.advanceTo(target, 60 * 60 * 5));
@@ -560,9 +530,9 @@ function frame(ts) {
   }
   if (!loaded) { $('coverP').textContent = 'Could not load the 3D players. Check your connection and reload.'; return; }
   const want = rounds[rounds.length - 1];
-  setRound(want); setMode(); await pollLive(); setInterval(pollLive, 15000);
+  setRound(want);
   $('cover').classList.add('hide'); bar('Kick-off');
   drawScreen(sims[view].M, sims[view].st);
   requestAnimationFrame(frame);
 })();
-window.__live = { get sims() { return sims; }, get view() { return view; }, renderer, scene, camera };
+window.__bc = { get sims() { return sims; }, get view() { return view; }, renderer, scene, camera };
