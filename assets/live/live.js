@@ -553,9 +553,12 @@ function frame(ts) {
   requestAnimationFrame(frame);
 }
 (async () => {
-  try {
-    await loadPlayers(p => { $('meter').style.width = Math.round(p * 100) + '%'; });
-  } catch (e) { $('coverP').textContent = 'Could not load the 3D players. Check your connection and reload.'; console.error(e); return; }
+  let loaded = false;
+  for (let attempt = 1; attempt <= 3 && !loaded; attempt++) {   // retry a dropped download before giving up
+    try { await loadPlayers(p => { $('meter').style.width = Math.round(p * 100) + '%'; }); loaded = true; }
+    catch (e) { console.error(e); if (attempt < 3) { $('coverP').textContent = 'Slow connection, trying again…'; await new Promise(r => setTimeout(r, 1500 * attempt)); } }
+  }
+  if (!loaded) { $('coverP').textContent = 'Could not load the 3D players. Check your connection and reload.'; return; }
   const want = rounds[rounds.length - 1];
   setRound(want); setMode(); await pollLive(); setInterval(pollLive, 15000);
   $('cover').classList.add('hide'); bar('Kick-off');
