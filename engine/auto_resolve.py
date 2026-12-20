@@ -71,6 +71,7 @@ def regenerate_all_pages():
     run(["python3", "engine/render_player_stats.py"])
     run(["python3", "engine/render_analytics.py"])  # writes analytics/ + data-dashboard/ + data/analytics.json directly
     run(["python3", "engine/render_health_site.py"])
+    run(["python3", "engine/render_training_site.py"])
     run(["python3", "engine/render_tickets_site.py"])
     run(["python3", "engine/render_fanzone_site.py"])
     run(["python3", "engine/build_coach_context.py"])  # reads rulebook/index.html, so after render_rulebook
@@ -123,6 +124,7 @@ print("dashboard OK")
         "scouting-site/index.html": "scouting/index.html",
         "player-stats-site/index.html": "player-stats/index.html",
         "health-site/index.html": "health/index.html",
+        "training-site/index.html": "training/index.html",
         "tickets-site/index.html": "tickets/index.html",
         "fanzone-site/index.html": "fanzone/index.html",
         "coach-site/index.html": "coach/index.html",
@@ -344,6 +346,16 @@ def write_owners_meeting(data):
         json.dump(out, f, indent=1)
 
 
+def write_training_plans(rows):
+    """TrainingPlans tab -> data/training_plans.json (engine/training.py
+    reads it when a round resolves). Skipped if the backend predates it."""
+    if rows is None:
+        return
+    import training
+    with open(os.path.join(BASE, "data", "training_plans.json"), "w") as f:
+        json.dump(training.plans_from_rows(rows), f, indent=1)
+
+
 def main():
     print(f"auto_resolve.py run at {datetime.datetime.utcnow().isoformat()}Z")
     export = pull_submissions.fetch_admin_export()
@@ -353,6 +365,7 @@ def main():
     import coach_mood  # head coach talk mood from the Sheet's CoachMood tab
     coach_mood.write_talk(export.get("coach_mood", []))
     write_owners_meeting(export.get("owners_meeting"))
+    write_training_plans(export.get("training_plans"))
     team_name_by_id = {str(t["id"]): t["name"] for t in sheet_teams}
     team_pin_by_id = {str(t["id"]): t["pin"] for t in sheet_teams}
 

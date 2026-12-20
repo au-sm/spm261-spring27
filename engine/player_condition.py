@@ -132,7 +132,7 @@ def conditions_for_round(season_seed, round_num, players, injuries=None, boosts=
     return mult_by_id, detail_by_id
 
 
-def roll_new_injuries(season_seed, round_num, starter_ids, injuries):
+def roll_new_injuries(season_seed, round_num, starter_ids, injuries, chance_mult=None):
     """Call this AFTER resolving round `round_num`, with the player_ids
     of everyone who actually started a match that round (both sides, all
     fixtures). Mutates and returns `injuries` (a plain dict, load/save it
@@ -147,7 +147,8 @@ def roll_new_injuries(season_seed, round_num, starter_ids, injuries):
         if injuries.get(pid, -1) >= round_num:
             continue  # already out this round, can't get newly hurt on top of it
         rng = random.Random(_injury_seed(season_seed, round_num, pid))
-        if rng.random() < INJURY_CHANCE_PER_START:
+        # chance_mult: {player_id: x} from each team's training plan (engine/training.py)
+        if rng.random() < INJURY_CHANCE_PER_START * (chance_mult or {}).get(pid, 1.0):
             duration = rng.randint(*INJURY_DURATION_RANGE)
             injuries[pid] = round_num + duration
     return injuries

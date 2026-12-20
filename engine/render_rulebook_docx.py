@@ -267,6 +267,21 @@ def build(config, deals, calendar=None, ltv_deals=None):
         "player is worth to your result this round: a star forward back two rounds early in a tight playoff race "
         "is worth far more than a squad player in a match you are expected to win comfortably."
     )
+    doc.add_heading("Weekly Training Plan", level=2)
+    doc.add_paragraph(
+        "On the Training Plan page (Lineup > Training Plan) each owner can set one team-wide week: a session for "
+        "every day from MD+1 (the day after a match) to MD-1 (the day before the next one), plus a separate MD+1 "
+        "choice for the reserves. Sessions are Off day / rest, Active recovery, Strength & high-intensity "
+        "conditioning, Tactical endurance & game model, Speed of play & set pieces, and Pre-match activation."
+    )
+    doc.add_paragraph(
+        "The plan is optional. A saved plan applies from the next round to be played and carries over until you "
+        "change it; a team with no plan trains a standard week (no edge, normal injury risk). A well-balanced week "
+        "raises your team's attack and defense by up to +3% for the match; overloading close to match day costs "
+        "sharpness, down to -2%. The week also sets your starters' chance of a new injury, from 0.8x normal for a "
+        "well-recovered week up to 2x for a heavy one. The page's Coach's read shows what the staff like and what "
+        "worries them as you plan. Your plan is private; explain it in your lineup rationale."
+    )
 
     # ---- 5. The Draft ----
     doc.add_heading("6. The Draft", level=1)
@@ -341,6 +356,7 @@ def build(config, deals, calendar=None, ltv_deals=None):
         "score, weighted by formation.",
         "Your Strategy choice shifts that balance further.",
         "The home team gets a fixed +5% Attack bonus.",
+        "Your weekly Training Plan (Section 5) moves your team's Attack and Defense by -2% to +3%.",
         "Attack vs. opposing Defense produces an expected-goals (xG) number for each side — a big mismatch "
         "caps out rather than producing an unrealistic blowout.",
         "The actual score is drawn randomly around each side's xG — the deliberate \"luck\" every real match "

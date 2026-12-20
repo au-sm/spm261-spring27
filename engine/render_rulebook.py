@@ -157,6 +157,7 @@ def render(config, deals, calendar=None, ltv_deals=None):
 
     import health
     health_url = [u for k, _l, u in PAGES if k == "health"][0]
+    training_url = [u for k, _l, u in PAGES if k == "training"][0]
     health_rows = "".join(
         f'<tr><td>{t["label"]}</td><td>{"Injured players" if t["kind"] == "injury" else "Healthy players"}</td>'
         f'<td>{t["effect"]}</td><td class="num mono">${t["cost"]:,}</td></tr>' for t in health.CATALOG.values())
@@ -283,7 +284,19 @@ def render(config, deals, calendar=None, ltv_deals=None):
           check the Player Condition report to confirm the treatment took effect.</p>
           <p><strong>Thinking like a general manager:</strong> treatment is an investment decision. Weigh the cost against what
           the player is worth to your result this round: a star forward back two rounds early in a tight playoff race is
-          worth far more than a squad player in a match you are expected to win comfortably.</p>'''),
+          worth far more than a squad player in a match you are expected to win comfortably.</p>
+          <h3>Weekly Training Plan</h3>
+          <p>On the <a href="{training_url}">Training Plan</a> page (Lineup &gt; Training Plan) each owner can set one
+          team-wide week: a session for every day from MD+1 (the day after a match) to MD-1 (the day before the next one),
+          plus a separate MD+1 choice for the reserves. Sessions are Off day / rest, Active recovery, Strength &amp;
+          high-intensity conditioning, Tactical endurance &amp; game model, Speed of play &amp; set pieces, and Pre-match
+          activation.</p>
+          <p>The plan is optional. A saved plan applies from the next round to be played and carries over until you change it;
+          a team with no plan trains a standard week (no edge, normal injury risk). A well-balanced week raises your team's
+          attack and defense by up to +3% for the match; overloading close to match day costs sharpness, down to -2%. The week
+          also sets your starters' chance of a new injury, from 0.8&times; normal for a well-recovered week up to 2&times; for a
+          heavy one. The page's Coach's read shows what the staff like and what worries them as you plan. Your plan is private;
+          explain it in your lineup rationale.</p>'''),
 
         ("draft", "6. The Draft", f'''
           <p>Before the season begins, every owner drafts a full roster from the shared player pool. Two hard rules apply:</p>
@@ -345,6 +358,7 @@ def render(config, deals, calendar=None, ltv_deals=None):
             formation.</li>
             <li>Your Strategy choice shifts that balance further.</li>
             <li>The home team gets a fixed +5% Attack bonus.</li>
+            <li>Your weekly Training Plan (Section 5) moves your team's Attack and Defense by -2% to +3%.</li>
             <li>Attack vs. opposing Defense produces an expected-goals (xG) number for each side &mdash; a big mismatch caps
             out rather than producing an unrealistic blowout.</li>
             <li>The actual score is drawn randomly around each side's xG &mdash; the deliberate "luck" every real match has.

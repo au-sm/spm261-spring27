@@ -298,6 +298,12 @@ def main():
     import coach_mood
     _played = list(matches)
     coach_mult = {t["team_id"]: coach_mood.multiplier(t["team_id"], _played) for t in config["teams"]}
+    # weekly training plan (engine/training.py): small rating edge + injury risk
+    import training
+    _plans = training.load_plans()
+    train_eff = {t["team_id"]: training.team_effect(t["team_id"], args.round, _plans) for t in config["teams"]}
+    train_mult = {tid: 1.0 + e["edge_pct"] / 100.0 for tid, e in train_eff.items()}
+    injury_chance_mult = {}
 
     # --- pass 2: simulate every fixture ---
     starters_this_round = []
@@ -378,14 +384,18 @@ def main():
         a_lineup = a_info["lineup"] or fallback_lineup(a_info["roster"], a_formation)
         starters_this_round.extend(flatten_lineup(h_lineup))
         starters_this_round.extend(flatten_lineup(a_lineup))
+        for _pid in flatten_lineup(h_lineup):
+            injury_chance_mult[_pid] = train_eff[h_id]["injury_mult"]
+        for _pid in flatten_lineup(a_lineup):
+            injury_chance_mult[_pid] = train_eff[a_id]["injury_mult"]
 
         rng = random.Random(match_seed(season_seed, args.round, h_id, a_id))
         result = simulate_match(
             h_lineup, h_formation, h_info["strategy"] if h_info["submitted"] else "Balanced",
             a_lineup, a_formation, a_info["strategy"] if a_info["submitted"] else "Balanced",
             rng, conditions,
-            home_health_mult=health.investment_multiplier(h_id) * coach_mult[h_id],
-            away_health_mult=health.investment_multiplier(a_id) * coach_mult[a_id],
+            home_health_mult=health.investment_multiplier(h_id) * coach_mult[h_id] * train_mult[h_id],
+            away_health_mult=health.investment_multiplier(a_id) * coach_mult[a_id] * train_mult[a_id],
         )
 
         record = {
@@ -396,6 +406,8 @@ def main():
             "home_strategy": h_info["strategy"], "away_strategy": a_info["strategy"],
             "home_submitted": h_info["submitted"], "away_submitted": a_info["submitted"],
             "goal_events": result["goal_events"],
+            "home_training": train_eff[h_id]["grade"],
+            "away_training": train_eff[a_id]["grade"],
             "home_health_multiplier": result["home_info"]["health_multiplier"],
             "away_health_multiplier": result["away_info"]["health_multiplier"],
             "home_starters": flatten_lineup(h_lineup),
@@ -452,7 +464,7 @@ def main():
     # roll new injuries for anyone who actually started this round, then
     # persist -- this is what makes NEXT round's conditions report reflect
     # what just happened (see player_condition.py's module docstring)
-    roll_new_injuries(season_seed, args.round, starters_this_round, injuries)
+    roll_new_injuries(season_seed, args.round, starters_this_round, injuries, injury_chance_mult)
     save_json("player_injuries.json", injuries)
     injured_now = {pid: until for pid, until in injuries.items() if until >= args.round}
     if injured_now:

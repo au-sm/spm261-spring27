@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training Plan</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --paper:#eef2ea; --ink:#16201a; --muted:#5b6b5e; --line:#d6decd;
+  --navy:#223a5e; --navy-ink:#eef2ea; --surface:#f7f9f4; --tr:#3d5a8a; --bad:#b4472f; --good:#2f7a4f; --warn:#a5791f;
+  --shadow: 0 1px 2px rgba(22,32,26,.06), 0 4px 14px rgba(22,32,26,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#111611; --ink:#e7ece1; --muted:#93a091; --line:#2a352a;
+    --navy:#4a6693; --navy-ink:#0d130e; --surface:#171d17; --tr:#7d9fd6; --bad:#e07a5c; --good:#4fae76; --warn:#d1a13e;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 18px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+    --paper:#111611; --ink:#e7ece1; --muted:#93a091; --line:#2a352a;
+    --navy:#4a6693; --navy-ink:#0d130e; --surface:#171d17; --tr:#7d9fd6; --bad:#e07a5c; --good:#4fae76; --warn:#d1a13e;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 18px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Source Serif 4",Georgia,serif;line-height:1.5;}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;}
+h1,h2,h3{font-family:"Big Shoulders Display",sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0;}
+.num{font-variant-numeric:tabular-nums;text-align:right;}
+.masthead{background:var(--navy);color:#fff;padding:28px clamp(16px,4vw,48px);}
+.masthead-inner{max-width:1180px;margin:0 auto;}
+.masthead h1{font-size:clamp(26px,4vw,38px);font-weight:800;}
+.masthead p{font-family:"IBM Plex Mono",monospace;font-size:12.5px;opacity:.9;margin:6px 0 0;}
+.wrap{max-width:1180px;margin:0 auto;padding:28px clamp(16px,4vw,48px) 70px;}
+section{margin-bottom:34px;}
+.section-head{border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;}
+.section-head h2{font-size:21px;}
+.note{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);}
+.status{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--tr);border-radius:4px;padding:12px 16px;box-shadow:var(--shadow);margin-bottom:18px;}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start;}
+@media (max-width:860px){.grid{grid-template-columns:1fr;}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);padding:16px 18px;}
+.card h3{margin-bottom:8px;}
+ul.rules{margin:0;padding-left:20px;} ul.rules li{margin-bottom:6px;}
+table{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);}
+thead th{background:var(--navy);color:var(--navy-ink);text-align:left;padding:8px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;}
+thead th.num{text-align:right;}
+tbody td{padding:7px 8px;border-top:1px solid var(--line);vertical-align:top;}
+.table-scroll{overflow-x:auto;}
+label{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:10px 0 4px;}
+select,input{width:100%;padding:9px 10px;font-size:15px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink);font-family:inherit;}
+.tn-days{margin-top:12px;border-top:1px solid var(--line);}
+.tn-day{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 60px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);}
+.tn-day-lab{font-size:14px;}
+.tn-day-lab .mono{display:inline-block;min-width:48px;font-weight:600;color:var(--tr);margin-right:6px;}
+.tn-day select{padding:7px 8px;font-size:14px;}
+.tn-bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;}
+.tn-bar i{display:block;height:100%;width:0;background:var(--tr);border-radius:4px;transition:width .2s;}
+.tn-md .tn-md-text{font-size:13px;color:var(--muted);}
+@media (max-width:520px){.tn-day{grid-template-columns:1fr 46px;} .tn-day-lab{grid-column:1/-1;}}
+.tn-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+button{background:var(--tr);color:#fff;border:0;border-radius:4px;padding:11px 18px;font-size:15px;font-weight:600;cursor:pointer;}
+button.ghost{background:transparent;color:var(--tr);border:1px solid var(--tr);}
+button:disabled{opacity:.5;cursor:not-allowed;}
+.tn-msg{margin-top:10px;font-size:14px;} .tn-msg.ok{color:var(--good);} .tn-msg.err{color:var(--bad);}
+.tn-grade{font-family:"Big Shoulders Display",sans-serif;font-size:30px;font-weight:800;text-transform:uppercase;}
+.tn-grade.g-Excellent,.tn-grade.g-Good{color:var(--good);} .tn-grade.g-Fair{color:var(--warn);} .tn-grade.g-Risky{color:var(--bad);}
+.tn-load{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);}
+.tn-list{list-style:none;margin:8px 0 0;padding:0;font-size:14px;}
+.tn-list li{padding:3px 0 3px 22px;position:relative;}
+.tn-list li::before{position:absolute;left:0;font-weight:700;}
+.tn-list .ok::before{content:"\2713";color:var(--good);}
+.tn-list .bad::before{content:"!";color:var(--bad);left:5px;}
+footer{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:var(--muted);font-size:12px;font-family:"IBM Plex Mono",monospace;}
+/* shared app shell: assets/app.css */
+</style>
+<link rel="manifest" href="/spm261-spring27/manifest.webmanifest">
+<meta name="theme-color" content="#0a1124">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AU League">
+<link rel="apple-touch-icon" href="/spm261-spring27/assets/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/spm261-spring27/assets/icons/icon-192.png">
+<link rel="stylesheet" href="/spm261-spring27/assets/app.css?v=2027.1.35">
+<style>
+</style>
+</head>
+<body>
+<a class="aul-skip" href="#aul-main">Skip to content</a>
+<header class="aul-top" data-active="training">
+  <a class="aul-brand" href="/spm261-spring27/team/" aria-label="AU Soccer League: My Team"><svg class="aul-crest" viewBox="0 0 64 72" aria-hidden="true"><path d="M32 3 59 11v23c0 18-11 29-27 35C16 63 5 52 5 34V11z" fill="#0f1d3d" stroke="#ffd23f" stroke-width="3.5"/><path d="M9 44 55 24v9L11 52z" fill="#e63946"/><circle cx="32" cy="29" r="11" fill="#fff"/><path d="m32 22.5 6 4.4-2.3 7h-7.4l-2.3-7z" fill="#0f1d3d"/><path d="M32 18v4.5M38 26.9l4.6-1.6M35.7 33.9l2.8 3.9M28.3 33.9l-2.8 3.9M26 26.9l-4.6-1.6" stroke="#0f1d3d" stroke-width="1.6"/><text x="32" y="64" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="11" fill="#ffd23f" letter-spacing="1">AU</text></svg><span class="aul-word">AU SOCCER <b>LEAGUE</b></span></a>
+  <nav class="aul-groups" aria-label="Main"><a class="aul-g" href="/spm261-spring27/team/">Home</a><a class="aul-g" href="/spm261-spring27/league-dashboard/">Dashboard</a><div class="aul-grp is-active"><button type="button" class="aul-g" aria-expanded="false" aria-controls="aul-m-lineup" data-grp="lineup">Lineup<span class="aul-caret" aria-hidden="true"></span></button><div class="aul-menu" id="aul-m-lineup" data-title="Lineup"><a href="/spm261-spring27/dashboard/#lineup">Weekly Lineup</a><a href="/spm261-spring27/tickets/">Tickets</a><a href="/spm261-spring27/training/" aria-current="page">Training Plan</a><a href="/spm261-spring27/coach/">Head Coach</a></div></div><div class="aul-grp"><button type="button" class="aul-g" aria-expanded="false" aria-controls="aul-m-league" data-grp="league">League<span class="aul-caret" aria-hidden="true"></span></button><div class="aul-menu" id="aul-m-league" data-title="League"><a href="/spm261-spring27/">League Hub</a><a href="/spm261-spring27/scoreboard/">Table &amp; Results</a><a href="/spm261-spring27/fanzone/">Fan Zone</a><a href="/spm261-spring27/schedule/">Schedule</a><a href="/spm261-spring27/matchday-replay/">Match Replay</a><a href="/spm261-spring27/player-stats/">Player Stats</a><a href="/spm261-spring27/scouting/">Scouting Report</a><a href="/spm261-spring27/draftboard/">Draft Board</a><a href="/spm261-spring27/attendance/">Attendance</a><a href="/spm261-spring27/rulebook/">Rulebook</a><a href="/spm261-spring27/walkthrough/">Match Engine</a></div></div><div class="aul-grp"><button type="button" class="aul-g" aria-expanded="false" aria-controls="aul-m-market" data-grp="market">Market<span class="aul-caret" aria-hidden="true"></span></button><div class="aul-menu" id="aul-m-market" data-title="Market"><a href="/spm261-spring27/sponsorship/">Sponsorship</a><a href="/spm261-spring27/tv/">TV Rights</a><a href="/spm261-spring27/trade/">Trade Center</a><a href="/spm261-spring27/owners-meeting/">Owners' Meeting</a><a href="/spm261-spring27/health/">Health Hub</a><a href="/spm261-spring27/budget/">Budget</a></div></div><div class="aul-grp"><button type="button" class="aul-g" aria-expanded="false" aria-controls="aul-m-ai" data-grp="ai">AI<span class="aul-caret" aria-hidden="true"></span></button><div class="aul-menu" id="aul-m-ai" data-title="AI"><a href="/spm261-spring27/coach/">Head Coach</a><a href="/spm261-spring27/negotiate/">AI Sponsor Rep</a><a href="/spm261-spring27/tv-rep/">AI TV Rep</a></div></div><div class="aul-grp"><button type="button" class="aul-g" aria-expanded="false" aria-controls="aul-m-data" data-grp="data">Data<span class="aul-caret" aria-hidden="true"></span></button><div class="aul-menu" id="aul-m-data" data-title="Data"><a href="/spm261-spring27/data-dashboard/">Data Dashboard</a><a href="/spm261-spring27/analytics/#predict">Win Predictions</a><a href="/spm261-spring27/analytics/#odds">Betting Odds</a></div></div></nav>
+  <div class="aul-tools">
+    <button type="button" class="aul-install" hidden aria-label="Install app"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Install app</span></button>
+    <button type="button" class="aul-bell" aria-label="Notifications" aria-expanded="false" aria-controls="aul-notes"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="aul-badge" hidden>0</span></button>
+    <a class="aul-acct" href="/spm261-spring27/team/">Sign in</a>
+  </div>
+</header>
+<nav class="aul-tabbar" aria-label="App sections"><a class="aul-tab" href="/spm261-spring27/team/"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a class="aul-tab" href="/spm261-spring27/league-dashboard/"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="4" rx="1.5"/><rect x="13" y="10" width="8" height="10" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/></svg><span>Dashboard</span></a><button type="button" class="aul-tab is-active" data-sheet="lineup" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 12h16M12 3v4M12 17v4"/><circle cx="12" cy="12" r="2.5"/></svg><span>Lineup</span></button><button type="button" class="aul-tab" data-sheet="league" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/></svg><span>League</span></button><button type="button" class="aul-tab" data-sheet="market" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Market</span></button><button type="button" class="aul-tab" data-sheet="ai" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 7.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg><span>AI</span></button><button type="button" class="aul-tab" data-sheet="data" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/><path d="m7 9 4-3 4 2 5-4"/></svg><span>Data</span></button></nav>
+<span id="aul-main" tabindex="-1"></span>
+<script src="/spm261-spring27/assets/app.js?v=2027.1.35"></script><script>/* links: same tab inside the site; logo = new window; outside sites = new tab */(function(){function pop(a){return a.classList.contains('aul-brand')}function f(r){(r||document).querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';if(h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h)||a.hasAttribute('download'))return;var u;try{u=new URL(a.href,location.href)}catch(e){return}if(u.origin!==location.origin||pop(a)){a.target='_blank';a.rel='noopener'}else if(a.target==='_blank')a.removeAttribute('target')})}f();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){f()});new MutationObserver(function(){f()}).observe(document.documentElement,{childList:true,subtree:true});function sa(){try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true}catch(e){return false}}document.addEventListener('click',function(e){if(!sa()||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest('a[href]');if(!a||!pop(a))return;var w=Math.min(1280,screen.availWidth-40),ht=Math.min(900,screen.availHeight-40);var nw=window.open(a.href,'_blank','popup=yes,width='+w+',height='+ht+',left='+(30+Math.round(Math.random()*60))+',top='+(30+Math.round(Math.random()*60)));if(nw){e.preventDefault();try{nw.opener=null}catch(x){}}},true)})();</script><script>/* form drafts: unsent entries survive reload/close (PINs are never stored) */(function(){try{var K='spm-draft:'+location.pathname,W=7*864e5,S={},touched=new WeakSet(),t0=Date.now(),restoring=false;try{S=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}if(S._t&&Date.now()-S._t>W)S={};delete S._t;
+function ok(el){if(el.closest&&el.closest('[data-nodraft]'))return false;var ty=(el.type||'').toLowerCase();if(/^(password|hidden|file|submit|button|reset|image)$/.test(ty))return false;if(/pin|password/i.test((el.id||'')+' '+(el.name||'')+' '+(el.className||'')))return false;return true}
+function key(el){if(el.id)return '#'+el.id;var p=el.parentElement;while(p&&!p.id)p=p.parentElement;var root=p||document.body,tag=el.tagName.toLowerCase(),sel=tag+(el.name?'[name="'+el.name+'"]':'')+(el.className?'.'+String(el.className).trim().split(/\s+/)[0]:''),list=[].slice.call(root.querySelectorAll(sel));return (p?'#'+p.id:'body')+'>'+sel+'@'+list.indexOf(el)}
+function get(el){return el.type==='checkbox'||el.type==='radio'?(el.checked?'1':'0'):el.value}
+function save(){var o={_t:Date.now()},n=0;for(var k in S){o[k]=S[k];n++}try{if(n)localStorage.setItem(K,JSON.stringify(o));else localStorage.removeItem(K)}catch(e){}}
+var tm;function later(){clearTimeout(tm);tm=setTimeout(save,300)}
+document.addEventListener('input',rec,true);document.addEventListener('change',rec,true);
+function rec(e){var el=e.target;if(restoring||!el||!/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)||!ok(el))return;touched.add(el);S[key(el)]=get(el);later()}
+var shown=false;function restore(){if(Date.now()-t0>20000)return;[].slice.call(document.querySelectorAll('input,select,textarea')).forEach(function(el){if(!ok(el)||touched.has(el))return;var k=key(el);if(!(k in S))return;var v=S[k];if(get(el)===v)return;if(el.tagName==='SELECT'&&![].some.call(el.options,function(o){return o.value===v}))return;if(el.type==='checkbox'||el.type==='radio')el.checked=v==='1';else el.value=v;restoring=true;try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}finally{restoring=false}if(!shown){shown=true;note()}})}
+function note(){if(!document.body){return setTimeout(note,200)}var d=document.createElement('div');d.textContent='Your unsent entries were restored.';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:9px 16px;border-radius:8px;font:14px system-ui,sans-serif;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,.25)';document.body.appendChild(d);setTimeout(function(){d.remove()},4500)}
+function sent(m){var box=m.closest('form,.sub-card,section,article')||document.body;[].slice.call(box.querySelectorAll('input,select,textarea')).forEach(function(el){delete S[key(el)]});save()}
+var pend;function tick(){clearTimeout(pend);pend=setTimeout(restore,120)}
+new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes'&&m.target.classList&&m.target.classList.contains('ok')&&m.target.classList.contains('sub-msg'))sent(m.target)});tick()}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();addEventListener('load',tick)}catch(e){}})();</script>
+<header class="masthead"><div class="masthead-inner">
+  <h1>Weekly Training Plan</h1>
+  <p>AU Soccer League &middot; plan your squad's week from match day to match day</p>
+</div></header>
+<div class="wrap">
+  <div class="status">Plans saved now apply from <b>Round 1</b> and carry over to every later round until you change them. No plan means a standard week: no edge, normal injury risk.</div>
+
+  <section class="grid">
+    <div class="card">
+      <h3>Plan your week</h3>
+      <p class="sub-backend-warning" hidden>Backend not configured &mdash; saving is disabled.</p>
+      <label for="tn-team">Team</label><select id="tn-team"></select>
+      <label for="tn-pin">Team PIN</label><input id="tn-pin" type="password" inputmode="numeric" autocomplete="off">
+      <div class="tn-days"><div class="tn-day"><div class="tn-day-lab"><span class="mono">MD+1</span>Day after the match &middot; starters</div><select id="tn-md_p1" data-day="md_p1"></select><div class="tn-bar"><i id="tn-bar-md_p1"></i></div></div><div class="tn-day"><div class="tn-day-lab"><span class="mono">MD+1</span>Day after the match &middot; reserves</div><select id="tn-reserves"></select><div class="tn-bar"></div></div><div class="tn-day"><div class="tn-day-lab"><span class="mono">MD-5</span>Five days out</div><select id="tn-md_m5" data-day="md_m5"></select><div class="tn-bar"><i id="tn-bar-md_m5"></i></div></div><div class="tn-day"><div class="tn-day-lab"><span class="mono">MD-4</span>Four days out</div><select id="tn-md_m4" data-day="md_m4"></select><div class="tn-bar"><i id="tn-bar-md_m4"></i></div></div><div class="tn-day"><div class="tn-day-lab"><span class="mono">MD-3</span>Three days out</div><select id="tn-md_m3" data-day="md_m3"></select><div class="tn-bar"><i id="tn-bar-md_m3"></i></div></div><div class="tn-day"><div class="tn-day-lab"><span class="mono">MD-2</span>Two days out</div><select id="tn-md_m2" data-day="md_m2"></select><div class="tn-bar"><i id="tn-bar-md_m2"></i></div></div><div class="tn-day"><div class="tn-day-lab"><span class="mono">MD-1</span>Day before the match</div><select id="tn-md_m1" data-day="md_m1"></select><div class="tn-bar"><i id="tn-bar-md_m1"></i></div></div><div class="tn-day tn-md"><div class="tn-day-lab"><span class="mono">MD</span>Match day</div><div class="tn-md-text">Morning activation walk, pre-game meal about 3.5 hours before, arrive about 100 minutes before kickoff.</div><div></div></div></div>
+      <div class="tn-actions">
+        <button id="tn-save" type="button">Save plan from Round 1</button>
+        <button id="tn-load" class="ghost" type="button">Load my saved plan</button>
+      </div>
+      <div class="tn-msg" id="tn-msg"></div>
+    </div>
+    <div class="card" aria-live="polite">
+      <h3>Coach&rsquo;s read</h3>
+      <div class="tn-grade" id="tn-grade">&mdash;</div>
+      <div class="tn-load" id="tn-loadtxt"></div>
+      <ul class="tn-list" id="tn-read"></ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Session menu</h2><span class="note">load = how hard the day is on the starters (0&ndash;4)</span></div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Session</th><th>Typical activities</th><th class="num">Load</th></tr></thead>
+      <tbody><tr><td><b>Off day / rest</b></td><td>Complete rest away from the facility, optional light treatment.</td><td class="num mono">0</td></tr><tr><td><b>Active recovery</b></td><td>Light flush jog, mobility, massage, cold-water immersion.</td><td class="num mono">1</td></tr><tr><td><b>Strength &amp; high-intensity conditioning</b></td><td>Heavy lower-body lifts, small-sided games (3v3 to 7v7), sprint intervals.</td><td class="num mono">4</td></tr><tr><td><b>Tactical endurance &amp; game model</b></td><td>Full-pitch patterns, pressing triggers, transitions, core and injury-prevention work.</td><td class="num mono">3</td></tr><tr><td><b>Speed of play &amp; set pieces</b></td><td>Short, sharp session: quick ball circulation, finishing, corners and free kicks.</td><td class="num mono">2</td></tr><tr><td><b>Pre-match activation</b></td><td>45-60 minute walk-through, dynamic mobility, light finishing, travel if away.</td><td class="num mono">1</td></tr></tbody>
+    </table></div>
+    <p class="note" style="margin-top:10px">Reserves on MD+1 (players who did not start):</p>
+    <ul class="rules"><li><b>High-intensity scrimmage / conditioning</b>: Reserves who did not play get a match-like workout.</li><li><b>Recovery with the starters</b>: Same light day as the starters.</li><li><b>Day off</b>: No session for the reserves.</li></ul>
+  </section>
+
+  <section class="card">
+    <h3>Rules</h3>
+    <ul class="rules">
+      <li>One plan per team: a session for each day from <b>MD+1</b> (the day after a match) to <b>MD-1</b> (the day before the next one), plus a separate MD+1 choice for the reserves.</li>
+      <li>The plan is <b>optional</b>. A saved plan applies from the next round to be played and <b>carries over</b> to every later round until you save a new one.</li>
+      <li>A well-balanced week gives your team up to <b>+3%</b> attack and defense for the match. Overloading close to match day costs sharpness (down to <b>-2%</b>).</li>
+      <li>The week also sets your starters&rsquo; <b>injury risk</b>: from <b>0.8&times;</b> normal for a well-recovered week up to <b>2&times;</b> for a heavy one.</li>
+      <li>The Coach&rsquo;s read updates as you plan. It shows what the staff like and what worries them, not the exact numbers.</li>
+      <li>Your plan is private: other teams only see whether you have one on file. Explain your training choices in your lineup rationale.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Plans on file</h2><span class="note">for Round 1</span></div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Team</th><th>Training</th></tr></thead>
+      <tbody><tr><td>Team 1</td><td>Standard week (no plan)</td></tr><tr><td>Team 2</td><td>Standard week (no plan)</td></tr><tr><td>Team 3</td><td>Standard week (no plan)</td></tr><tr><td>Team 4</td><td>Standard week (no plan)</td></tr><tr><td>Team 5</td><td>Standard week (no plan)</td></tr><tr><td>Team 6</td><td>Standard week (no plan)</td></tr><tr><td>Team 7</td><td>Standard week (no plan)</td></tr><tr><td>Team 8</td><td>Standard week (no plan)</td></tr><tr><td>Team 9</td><td>Standard week (no plan)</td></tr><tr><td>Team 10</td><td>Standard week (no plan)</td></tr><tr><td>Team 11</td><td>Standard week (no plan)</td></tr><tr><td>Team 12</td><td>Standard week (no plan)</td></tr><tr><td>Team 13</td><td>Standard week (no plan)</td></tr><tr><td>Team 14</td><td>Standard week (no plan)</td></tr><tr><td>Team 15</td><td>Standard week (no plan)</td></tr></tbody>
+    </table></div>
+  </section>
+</div>
+<footer>AU Soccer League &middot; Training Plan &mdash; rules in engine/training.py</footer>
+<script>const TN_DATA = {"next_round": 1, "open": true, "days": [["md_p1", "Day after the match", "MD+1"], ["md_m5", "Five days out", "MD-5"], ["md_m4", "Four days out", "MD-4"], ["md_m3", "Three days out", "MD-3"], ["md_m2", "Two days out", "MD-2"], ["md_m1", "Day before the match", "MD-1"]], "sessions": {"rest": {"label": "Off day / rest", "load": 0, "detail": "Complete rest away from the facility, optional light treatment."}, "recovery": {"label": "Active recovery", "load": 1, "detail": "Light flush jog, mobility, massage, cold-water immersion."}, "strength": {"label": "Strength & high-intensity conditioning", "load": 4, "detail": "Heavy lower-body lifts, small-sided games (3v3 to 7v7), sprint intervals."}, "tactical": {"label": "Tactical endurance & game model", "load": 3, "detail": "Full-pitch patterns, pressing triggers, transitions, core and injury-prevention work."}, "speed": {"label": "Speed of play & set pieces", "load": 2, "detail": "Short, sharp session: quick ball circulation, finishing, corners and free kicks."}, "activation": {"label": "Pre-match activation", "load": 1, "detail": "45-60 minute walk-through, dynamic mobility, light finishing, travel if away."}}, "reserves": {"scrimmage": {"label": "High-intensity scrimmage / conditioning", "detail": "Reserves who did not play get a match-like workout."}, "recovery": {"label": "Recovery with the starters", "detail": "Same light day as the starters."}, "rest": {"label": "Day off", "detail": "No session for the reserves."}}, "teams": {"0": {"name": "Team 1"}, "1": {"name": "Team 2"}, "2": {"name": "Team 3"}, "3": {"name": "Team 4"}, "4": {"name": "Team 5"}, "5": {"name": "Team 6"}, "6": {"name": "Team 7"}, "7": {"name": "Team 8"}, "8": {"name": "Team 9"}, "9": {"name": "Team 10"}, "10": {"name": "Team 11"}, "11": {"name": "Team 12"}, "12": {"name": "Team 13"}, "13": {"name": "Team 14"}, "14": {"name": "Team 15"}}};</script>
+<script src="../assets/config.js"></script>
+<script src="../assets/training.js"></script>
+</body>
+</html>

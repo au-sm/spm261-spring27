@@ -23,7 +23,8 @@ APP_SECTIONS = [
         "Dashboard: standings with the playoff qualification line, every front office's roster and salary "
         "cap, and the formations, strategy and money rules on one page.",
         "Lineup: Weekly Lineup (rename your team, your draft board, and the Weekly Lineup & Strategy form), "
-        "Tickets (your ticket plan for each home match; see Ticket Sales & Attendance) and Head Coach (talk "
+        "Tickets (your ticket plan for each home match; see Ticket Sales & Attendance), Training Plan (your "
+        "team's weekly training week; see Player Health Hub) and Head Coach (talk "
         "with your coach before every lineup; see Your Head Coach). The lineup form tells you when a round is "
         "a home match.",
         "League: League Hub, Table & Results, Fan Zone (fan posts and photos after every match), Schedule, Match Replay (a 2D animated replay of every match: "

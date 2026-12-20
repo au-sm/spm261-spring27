@@ -186,11 +186,17 @@ function ensureSheets_() {
     tickets.appendRow(["team_id", "round", "ga_price", "group_discount", "club_price", "suite_price", "submitted_at"]);
   }
 
+  var training = ss.getSheetByName("TrainingPlans");
+  if (!training) {
+    training = ss.insertSheet("TrainingPlans");
+    training.appendRow(["team_id", "from_round", "plan_json", "submitted_at"]);
+  }
+
   // remove the default blank "Sheet1" left by spreadsheet creation, if still present and empty
   var sheet1 = ss.getSheetByName("Sheet1");
   if (sheet1 && sheet1.getLastRow() === 0) ss.deleteSheet(sheet1);
 
-  return { teams: teams, boards: boards, lineups: lineups, sponsorships: sponsorships, localTv: localTv, trades: trades, health: health, tickets: tickets };
+  return { teams: teams, boards: boards, lineups: lineups, sponsorships: sponsorships, localTv: localTv, trades: trades, health: health, tickets: tickets, training: training };
 }
 
 function readTeams_(teamsSheet) {
@@ -334,6 +340,22 @@ function readHealthTreatments_(sheet) {
   }
   return out;
 }
+
+function readTrainingPlans_(sheet) {
+  var rows = sheet.getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i][0] === "" || rows[i][0] == null) continue;
+    out.push({ team_id: rows[i][0], from_round: rows[i][1], plan: String(rows[i][2]), submitted_at: rows[i][3] });
+  }
+  return out;
+}
+
+// Weekly training plan -- keys must match engine/training.py (DAYS, SESSIONS, RESERVE_SESSIONS)
+var TRAINING_DAYS = ["md_p1", "md_m5", "md_m4", "md_m3", "md_m2", "md_m1"];
+var TRAINING_SESSIONS = ["rest", "recovery", "strength", "tactical", "speed", "activation"];
+var TRAINING_RESERVES = ["scrimmage", "recovery", "rest"];
+var TRAINING_MAX_ROUND = 30;
 
 function readTicketPlans_(sheet) {
   var rows = sheet.getDataRange().getValues();
@@ -1479,6 +1501,7 @@ function doGet(e) {
       trade_proposals: readTradeProposals_(sheets.trades),
       health_treatments: readHealthTreatments_(sheets.health),
       ticket_plans: readTicketPlans_(sheets.tickets),
+      training_plans: readTrainingPlans_(sheets.training),
       coach_mood: readCoachMood_(),
       owners_meeting: readOwnersMeeting_(),
     });
@@ -1783,6 +1806,39 @@ function doPost(e) {
     if (tAt > 0) sheets.tickets.getRange(tAt, 1, 1, tRow.length).setValues([tRow]);
     else sheets.tickets.appendRow(tRow);
     return jsonOut_({ ok: true, team_id: body.team_id, round: tRound });
+  }
+
+  if (body.type === "training_get") {
+    // a team reads back only its own plans (other teams' plans stay private)
+    var mine = readTrainingPlans_(sheets.training).filter(function (r) {
+      return String(r.team_id) === String(pinCheck.team.id);
+    });
+    return jsonOut_({ ok: true, team_id: pinCheck.team.id, plans: mine });
+  }
+
+  if (body.type === "training_plan") {
+    var trRound = Number(body.round);
+    if (!(trRound >= 1 && trRound <= TRAINING_MAX_ROUND) || Math.floor(trRound) !== trRound) {
+      return jsonOut_({ ok: false, error: "Pick a round." });
+    }
+    var plan = body.plan || {}, clean = {};
+    for (var di = 0; di < TRAINING_DAYS.length; di++) {
+      var dv = plan[TRAINING_DAYS[di]];
+      if (TRAINING_SESSIONS.indexOf(dv) < 0) return jsonOut_({ ok: false, error: "Pick a session for every day." });
+      clean[TRAINING_DAYS[di]] = dv;
+    }
+    if (TRAINING_RESERVES.indexOf(plan.reserves) < 0) return jsonOut_({ ok: false, error: "Pick the reserves' MD+1 session." });
+    clean.reserves = plan.reserves;
+    var trTeam = pinCheck.team.id;
+    var trRow = [trTeam, trRound, JSON.stringify(clean), now];
+    // one row per (team, from_round): resaving before that round is played replaces it
+    var trRows = sheets.training.getDataRange().getValues(), trAt = -1;
+    for (var tri = 1; tri < trRows.length; tri++) {
+      if (String(trRows[tri][0]) === String(trTeam) && String(trRows[tri][1]) === String(trRound)) { trAt = tri + 1; break; }
+    }
+    if (trAt > 0) sheets.training.getRange(trAt, 1, 1, trRow.length).setValues([trRow]);
+    else sheets.training.appendRow(trRow);
+    return jsonOut_({ ok: true, team_id: trTeam, round: trRound });
   }
 
   if (body.type === "health_treatment") {

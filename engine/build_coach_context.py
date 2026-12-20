@@ -284,6 +284,21 @@ def main():
     else:
         session_txt = "no trade session is open right now"
 
+    import training
+    _tplans = training.load_plans()
+
+    def training_line(tid):
+        row = training.plan_for(tid, next_round, _tplans)
+        if not row:
+            return ["TRAINING PLAN: none saved, so the squad trains a standard week (no edge, normal injury risk). "
+                    "Owners can set one on the Training Plan page (Lineup > Training Plan)."]
+        ev = training.evaluate(row["plan"])
+        days = "; ".join(f"{off} {training.SESSIONS[row['plan'][k]]['label']}" for k, _l, off in training.DAYS)
+        notes = " ".join(ev["good"] + ev["warnings"])
+        return [f"TRAINING PLAN (in force since Round {row['from_round']}; staff rate it {ev['grade']}, weekly load {ev['load']}): "
+                f"{days}; reserves MD+1 {training.RESERVE_SESSIONS[row['plan']['reserves']]['label']}. Staff notes: {notes} "
+                "Discuss it in plain words; never quote percentages or injury multipliers."]
+
     def trade_market(tid):
         mine = line_avgs(tid)
         gaps = ", ".join(f"{pos} {mine[pos]} vs league {league_avg[pos]}" for pos in ("GK", "DF", "MF", "FW") if mine[pos] is not None)
@@ -374,6 +389,7 @@ def main():
             *(scouting(next_fixture[tid][0]) if tid in next_fixture else []),
             *trends_txt,
             *trade_market(tid),
+            *training_line(tid),
         ])
         teams_out[str(tid)] = {"name": names[tid], "position": position[tid],
                                "avg_star_power": round(avg_star, 1), "leverage": round(leverage, 1),
