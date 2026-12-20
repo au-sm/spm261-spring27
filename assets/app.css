@@ -389,3 +389,7 @@ button.aul-spot:focus-visible{outline:2px solid #fff;outline-offset:2px;border-r
 /* Head Coach step on the Weekly Lineup form */
 .lu-coach-step{margin:8px 0 12px;padding:10px 12px;border-radius:10px;border-left:4px solid var(--accent,#b8811f);background:rgba(184,129,31,.1);font-size:14.5px;}
 .lu-coach-step.done{border-left-color:var(--good,#2f7a4f);background:rgba(47,122,79,.1);}
+
+#lu-decide.lu-locked > :not(.lu-lock-msg){opacity:.45;filter:grayscale(.6);pointer-events:none;user-select:none;}
+.lu-lock-msg{margin:6px 0 12px;padding:12px 14px;border-radius:10px;border:2px dashed var(--accent,#b8811f);font-size:15px;}
+.lu-lock-msg::before{content:"\1F512  ";}

@@ -365,6 +365,8 @@ footer{{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 60px;color
       <div class="sub-field"><label for="lu-pin">Team PIN</label><input type="password" inputmode="numeric" maxlength="4" id="lu-pin" class="sub-pin" placeholder="4-digit PIN"></div>
       <div class="sub-field"><label for="lu-round">Round number</label><input type="number" id="lu-round" min="1" max="17" placeholder="e.g. 1"></div>
     </div>
+    <div id="lu-decide">
+    <div class="lu-lock-msg" id="lu-lock-msg" hidden></div>
     <div class="sub-grid">
       <div class="sub-field"><label for="lu-formation">Formation</label>
         <select id="lu-formation">
@@ -383,6 +385,7 @@ footer{{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 60px;color
       <textarea id="lu-rationale" rows="3" placeholder="Why this formation, strategy, and lineup against this week's opponent?"></textarea>
     </div>
     <button class="sub-btn" id="lu-submit" style="margin-top:12px;">Submit Weekly Lineup</button>
+    </div>
     <p class="sub-msg" id="lu-msg"></p>
   </div>
 
@@ -477,6 +480,7 @@ footer{{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 60px;color
 
 <script>const HOME_ROUNDS = {json.dumps({str(tid): {str(r["round"]): team_map[fx["away_id"]]["name"] for r in (schedule or []) for fx in r["fixtures"] if fx["home_id"] == tid and fx["away_id"] in team_map} for tid in team_ids})};</script>
 <script src="../assets/config.js"></script>
+<script>const NEXT_ROUND = {upcoming_rounds[0]};</script>
 <script src="../assets/submissions.js"></script>
 <script>
 (async function initDashboardForms() {{

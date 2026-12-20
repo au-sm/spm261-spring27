@@ -553,28 +553,64 @@ function initLineupForm() {
   roundIn.addEventListener('input', updateTicketNote);
   updateTicketNote();
 
-  // Head Coach meeting status for the chosen round (signed-in teams only;
-  // with a PIN the backend still checks it on submit)
+  // Head Coach meeting: the decision part of the form (formation, strategy,
+  // lineup, rationale, submit) stays locked until the team has talked with
+  // its Head Coach about the chosen round. The backend checks it again on
+  // submit, so this is the visible half of the rule.
   const coachNote = document.getElementById('lu-coach-note');
-  let coachTimer = null;
+  const decide = document.getElementById('lu-decide');
+  const lockMsg = document.getElementById('lu-lock-msg');
+  let coachTimer = null, coachSeq = 0;
+  function setLocked(locked, text) {
+    if (!decide) return;
+    decide.classList.toggle('lu-locked', locked);
+    decide.querySelectorAll('select,textarea,input,button').forEach(el => { el.disabled = locked; });
+    decide.setAttribute('aria-disabled', locked ? 'true' : 'false');
+    lockMsg.hidden = !locked;
+    if (locked) lockMsg.innerHTML = text;
+  }
+  function coachText(r, met) {
+    return met
+      ? `<b>Step 1 done:</b> you've talked with your Head Coach about Round ${r}. <b>Step 2:</b> choose your formation, strategy and lineup, and write your rationale in your own words.`
+      : `<b>Step 1:</b> talk with your <a href="../coach/">Head Coach</a> about Round ${r} first (Lineup &gt; Head Coach). <b>Step 2</b> unlocks after that: formation, strategy, lineup and your rationale.`;
+  }
   function updateCoachNote() {
-    if (!coachNote || typeof hasToken !== 'function' || !hasToken() || !backendOk()) return;
+    if (!coachNote || !backendOk()) return;
     const r = parseInt(roundIn.value, 10);
-    if (!r || !teamSel.value) return;
+    const pinNow = (document.getElementById('lu-pin') || {}).value || '';
+    if (!r || !teamSel.value) {
+      setLocked(true, '<b>Locked:</b> pick your team and the round number, then talk with your <a href="../coach/">Head Coach</a> about that round to unlock your formation, strategy, lineup and rationale.');
+      return;
+    }
+    if (!hasToken() && pinNow.trim().length !== 4) {
+      // app.js (the sign-in session) may not be ready yet: look again shortly
+      if ((updateCoachNote.tries = (updateCoachNote.tries || 0) + 1) < 12) setTimeout(updateCoachNote, 300);
+      setLocked(true, '<b>Locked:</b> enter your team PIN (or sign in on My Team) so we can check your Head Coach meeting for Round ' + r + '.');
+      return;
+    }
     clearTimeout(coachTimer);
+    const seq = ++coachSeq;
     coachTimer = setTimeout(async () => {
       try {
-        const res = await postSubmission({ type: 'coach_status', team_id: teamSel.value, round: r });
-        if (!res.ok) return;
+        const res = await postSubmission({ type: 'coach_status', team_id: teamSel.value, pin: pinNow.trim(), round: r });
+        if (seq !== coachSeq) return;
+        if (!res.ok) { setLocked(true, '<b>Locked:</b> ' + (res.error || 'could not check your Head Coach meeting.')); return; }
         coachNote.classList.toggle('done', !!res.met);
-        coachNote.innerHTML = res.met
-          ? `<b>Step 1 done:</b> you've talked with your Head Coach about Round ${r}. <b>Step 2:</b> choose your formation, strategy and lineup, and write your rationale in your own words.`
-          : `<b>Step 1:</b> talk with your <a href="../coach/">Head Coach</a> about Round ${r} first (Lineup &gt; Head Coach). <b>Step 2:</b> then choose your formation, strategy and lineup, and write your rationale. A lineup can't be submitted until Step 1 is done.`;
-      } catch (e) { /* offline: keep the note */ }
+        coachNote.innerHTML = coachText(r, res.met);
+        if (res.met) setLocked(false);
+        else setLocked(true, `<b>Locked until you meet your coach:</b> talk with your <a href="../coach/">Head Coach</a> about Round ${r} (at least one real message), then come back. This form will unlock by itself.`);
+      } catch (e) { setLocked(false); /* offline: the backend still checks on submit */ }
     }, 400);
   }
   teamSel.addEventListener('change', updateCoachNote);
   roundIn.addEventListener('input', updateCoachNote);
+  const luPin = document.getElementById('lu-pin');
+  if (luPin) luPin.addEventListener('input', updateCoachNote);
+  // re-check when the student comes back from the Head Coach tab/page
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) updateCoachNote(); });
+  window.addEventListener('pageshow', updateCoachNote);
+  window.addEventListener('load', updateCoachNote);  // app.js (sign-in session) may load after this file
+  if (!roundIn.value && typeof NEXT_ROUND !== 'undefined') roundIn.value = NEXT_ROUND;
   updateCoachNote();
   formationSel.addEventListener('change', () => { rebuildSlots(); renderCards(); });
   rebuildSlots();
