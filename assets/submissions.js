@@ -436,6 +436,13 @@ function initLineupForm() {
       ).join('');
       return `<div class="sub-slot-group"><h4>${pos} (${n})</h4>${selects}</div>`;
     }).join('');
+    // start each slot on a different player (best first) instead of the same one
+    ['GK', 'DF', 'MF', 'FW'].forEach(pos => {
+      const sorted = teamRoster().filter(p => p.position === pos).sort((a, b) => b.ovr - a.ovr);
+      slotsEl.querySelectorAll(`.sub-lineup-slot[data-pos="${pos}"]`).forEach((sel, i) => {
+        if (sorted[i]) sel.value = sorted[i].name;
+      });
+    });
   }
   // Visual player cards: tap a card to put him in the XI (he replaces a
   // duplicate pick or the lowest-rated starter at his position); tap a
@@ -449,6 +456,7 @@ function initLineupForm() {
   const attr = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   function renderCards() {
     const roster = teamRoster().slice().sort((a, b) => ORDER.indexOf(a.position) - ORDER.indexOf(b.position) || b.ovr - a.ovr);
+    if (typeof renderPitch === 'function') renderPitch();
     if (!roster.length) { cardsHost.innerHTML = ''; return; }
     const chosen = new Set(Array.from(slotsEl.querySelectorAll('.sub-lineup-slot')).map(x => x.value));
     cardsHost.innerHTML = `<div class="aul-pcards-head"><b>Tap players to pick your XI</b><span aria-live="polite">${chosen.size} of 11 picked &middot; tap a starter to swap him for the best bench player</span></div>` +
@@ -457,6 +465,40 @@ function initLineupForm() {
         `<span class="aul-pos aul-pos-${p.position}">${p.position}</span><span class="aul-ovr">${p.ovr}</span><span class="aul-nm">${attr(p.name)}</span>` +
         `<span class="aul-sal">$${(p.salary / 1e6).toFixed(2)}M</span></button>`).join('') + '</div>';
   }
+  // Formation graphic: a pitch drawn from the chosen formation, attack at
+  // the top, keeper at the bottom. Each spot shows the picked starter; tap
+  // one to swap him for the best bench player at that position.
+  const pitchHost = document.createElement('div');
+  pitchHost.id = 'lu-pitch';
+  cardsHost.parentNode.insertBefore(pitchHost, cardsHost);
+  function renderPitch() {
+    const counts = SUB_FORMATIONS[formationSel.value];
+    const rows = ['FW', 'MF', 'DF', 'GK'].map(pos => {
+      const picks = Array.from(slotsEl.querySelectorAll(`.sub-lineup-slot[data-pos="${pos}"]`)).map(x => x.value);
+      const spots = Array.from({ length: counts[pos] }, (_, i) => {
+        const name = picks[i] || '';
+        const p = PLAYERS.find(q => q.name === name && String(q.team_id) === teamSel.value);
+        const last = name ? name.split(' ').slice(-1)[0] : '';
+        return p
+          ? `<button type="button" class="aul-spot aul-pos-${pos}" data-name="${attr(name)}" data-pos="${pos}" title="${attr(name)} (OVR ${p.ovr}) - tap to swap">` +
+            `<span class="aul-spot-dot">${p.ovr}</span><span class="aul-spot-nm">${attr(last)}</span></button>`
+          : `<span class="aul-spot aul-spot-empty"><span class="aul-spot-dot">${pos}</span><span class="aul-spot-nm">Empty</span></span>`;
+      }).join('');
+      return `<div class="aul-pitch-row">${spots}</div>`;
+    }).join('');
+    pitchHost.innerHTML = `<div class="aul-pitch-head"><b>${formationSel.value}</b><span>${document.getElementById('lu-strategy') ? document.getElementById('lu-strategy').value : ''}</span></div>` +
+      `<div class="aul-pitch" role="img" aria-label="${formationSel.value} formation on the pitch">` +
+      '<i class="aul-pitch-half"></i><i class="aul-pitch-circle"></i><i class="aul-pitch-box aul-pitch-box-t"></i><i class="aul-pitch-box aul-pitch-box-b"></i>' +
+      rows + '</div>';
+  }
+  pitchHost.addEventListener('click', e => {
+    const spot = e.target.closest('button.aul-spot');
+    if (!spot) return;
+    const card = cardsHost.querySelector(`.aul-pcard[data-name="${CSS.escape(spot.dataset.name)}"]`);
+    if (card) card.click();
+  });
+  const strategySel = document.getElementById('lu-strategy');
+  if (strategySel) strategySel.addEventListener('change', renderPitch);
   function setSlot(sel, name) {
     sel.value = name;
     sel.dispatchEvent(new Event('change', { bubbles: true }));
