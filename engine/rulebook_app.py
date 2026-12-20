@@ -41,8 +41,10 @@ APP_SECTIONS = [
         "will not write your decision rationale for you.",
         "Required every round: before you submit a Weekly Lineup, talk with your Head Coach about that round "
         "(at least one message of 20 characters or more, sent after the previous round was played). The lineup "
-        "form will not accept your formation, strategy and rationale until that meeting is done. Use the "
-        "meeting to test your plan, then write the rationale in your own words.",
+        "form stays locked (formation, strategy, lineup, rationale and Submit) until that meeting is done, "
+        "then it unlocks by itself when you come back to the Lineup page. One meeting counts for the whole "
+        "team (owner or GM), and each round needs a new one. Use the meeting to test your plan, then write "
+        "the rationale in your own words.",
         "Your coach's mood runs from Furious (-3) to Delighted (+3) and has two parts, both shown on the Head "
         "Coach page. Recent results: your last 3 league matches, +1 for each win and -1 for each loss (at most "
         "+2 or -2). How you treat your coach: respect and backing can raise it, while rudeness, blame or threats "
