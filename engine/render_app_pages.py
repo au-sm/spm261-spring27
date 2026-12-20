@@ -80,7 +80,19 @@ def render_admin(config):
     teams = [{"id": t["team_id"], "name": t["name"], "owner": t.get("owner", "")} for t in config["teams"]]
     body = '''<section class="aul-login"><div class="aul-card"><h1>Instructor</h1><p class="aul-msg">Loading&hellip;</p></div></section>'''
     return _page(f'Instructor | {config.get("league_name", "")}', "admin", body,
-                 {"league": config.get("league_name", ""), "teams": teams}, "admin.js")
+                 {"league": config.get("league_name", ""), "teams": teams,
+                  "sessions": [s["name"] for s in load_json("deals.json")["trade_rules"]["sessions"]],
+                  "open_session": _open_session()}, "admin.js")
+
+
+def _open_session():
+    import sys as _s
+    _s.path.insert(0, os.path.dirname(__file__))
+    import resolve_trade
+    sessions = load_json("deals.json")["trade_rules"]["sessions"]
+    matches = load_json("matches.json") if os.path.exists(os.path.join(BASE, "data", "matches.json")) else []
+    i = resolve_trade.open_session(sessions, matches)
+    return 0 if i is None else i
 
 
 def main():

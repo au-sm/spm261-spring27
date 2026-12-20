@@ -481,8 +481,9 @@ def build(config, deals, calendar=None, ltv_deals=None):
     doc.add_paragraph(f'Cash considerations: {tr["cash_considerations"]}')
     doc.add_paragraph(f'Approval: {tr["approval"]}')
     doc.add_paragraph(f'Free-agent priority: {tr["free_agent_priority"]}')
-    doc.add_heading("Trade Day", level=2)
+    doc.add_heading("Owners' Meeting (Trade Day)", level=2)
     doc.add_paragraph(tr["mid_season_trade_day"])
+    doc.add_paragraph(f'Owners\' Meeting (required): {tr["owners_meeting"]}')
 
     # ---- 13. Standings ----
     doc.add_heading("14. Standings", level=1)
@@ -526,7 +527,7 @@ def build(config, deals, calendar=None, ltv_deals=None):
         doc.add_heading("18. Season Calendar", level=1)
         doc.add_paragraph(f'Draft Day: {calendar["draft_day"]}')
         doc.add_paragraph(f'Match days: {calendar["match_days"]}')
-        doc.add_paragraph(f'Mandatory Mid-Season Trade Day: {calendar["trade_day"]}')
+        doc.add_paragraph("Owners' Meetings (Trade Days, in class): " + ("; ".join(f'Session {m["session"]}: {m["date"]}' for m in calendar.get("owners_meetings", [])) or calendar["trade_day"]))
         doc.add_paragraph(f'Season ends: {calendar["season_end"]} (Round {total_rounds} of {total_rounds})')
         add_table(doc, ["Date", "Round(s)"], [
             (d["date"], f'Round {d["rounds"][0]}' if len(d["rounds"]) == 1

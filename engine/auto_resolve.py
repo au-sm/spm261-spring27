@@ -66,6 +66,7 @@ def regenerate_all_pages():
     run(["python3", "engine/render_schedule_site.py"])
     run(["python3", "engine/render_scoreboard.py"])
     run(["python3", "engine/render_trade_site.py"])
+    run(["python3", "engine/render_owners_meeting_site.py"])
     run(["python3", "engine/render_scouting_site.py"])
     run(["python3", "engine/render_player_stats.py"])
     run(["python3", "engine/render_analytics.py"])  # writes analytics/ + data-dashboard/ + data/analytics.json directly
@@ -118,6 +119,7 @@ print("dashboard OK")
         "schedule-site/index.html": "schedule/index.html",
         "scoreboard-site/index.html": "scoreboard/index.html",
         "trade-site/index.html": "trade/index.html",
+        "owners-meeting-site/index.html": "owners-meeting/index.html",
         "scouting-site/index.html": "scouting/index.html",
         "player-stats-site/index.html": "player-stats/index.html",
         "health-site/index.html": "health/index.html",
@@ -321,11 +323,25 @@ def resolve_trades(trade_proposals):
     for t in after.get("voided", []):
         if t["proposal_id"] not in before_ids:
             actions.append(f"trade voided: {t.get('void_reason', '')}")
-    for sess, fines in after.get("missed_move_fines", {}).items():
-        for tid in fines:
-            if tid not in before.get("missed_move_fines", {}).get(sess, {}):
-                actions.append(f"missed-move fine: team {tid}, session {int(sess) + 1}")
+    for key, label in (("missed_move_fines", "missed-move fine"), ("missed_meeting_fines", "missed Owners' Meeting fine")):
+        for sess, fines in after.get(key, {}).items():
+            for tid in fines:
+                if tid not in before.get(key, {}).get(sess, {}):
+                    actions.append(f"{label}: team {tid}, session {int(sess) + 1}")
     return actions
+
+
+def write_owners_meeting(data):
+    """Owners' Meeting room posts + in-class attendance from the Sheet ->
+    data/owners_meeting.json (read by resolve_trade.py for the meeting fine
+    and by the Owners' Meeting page). Skipped if the backend predates it."""
+    if not isinstance(data, dict):
+        return
+    out = {"posts": [{"session": p.get("session"), "team_id": p.get("team_id"), "text": p.get("text", ""),
+                      "kind": p.get("kind", ""), "at": p.get("at", "")} for p in data.get("posts", [])],
+           "attendance": {str(k): [str(t) for t in v] for k, v in (data.get("attendance") or {}).items()}}
+    with open(os.path.join(BASE, "data", "owners_meeting.json"), "w") as f:
+        json.dump(out, f, indent=1)
 
 
 def main():
@@ -336,6 +352,7 @@ def main():
     pull_submissions.write_draft_boards(export["draft_boards"])
     import coach_mood  # head coach talk mood from the Sheet's CoachMood tab
     coach_mood.write_talk(export.get("coach_mood", []))
+    write_owners_meeting(export.get("owners_meeting"))
     team_name_by_id = {str(t["id"]): t["name"] for t in sheet_teams}
     team_pin_by_id = {str(t["id"]): t["pin"] for t in sheet_teams}
 

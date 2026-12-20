@@ -1350,6 +1350,19 @@ function handleAppAuth_(body, teams, sheets) {
     var aexp = new Date(Date.now() + ADMIN_SESSION_HOURS * 3600 * 1000);
     return jsonOut_({ ok: true, admin_token: createSession_("ADMIN", aexp), expires: aexp.toISOString() });
   }
+  if (t === "admin_meeting_attendance") {
+    if (!adminSession_(body.admin_token)) return jsonOut_({ ok: false, session_expired: true, error: "Instructor session ended. Sign in again." });
+    var msess = Number(body.session);
+    if (!(msess >= 0 && msess <= 5)) return jsonOut_({ ok: false, error: "Pick a trade session." });
+    var ash = meetingAttendanceSheet_(), arows = ash.getDataRange().getValues(), keep = [arows[0]];
+    for (var ai = 1; ai < arows.length; ai++) if (Number(arows[ai][0]) !== msess && arows[ai][1] !== "") keep.push(arows[ai]);
+    var stamp = new Date().toISOString();
+    (body.team_ids || []).forEach(function (id) { if (findTeam_(teams, id)) keep.push([msess, String(id), stamp]); });
+    ash.clearContents();
+    ash.getRange(1, 1, keep.length, 3).setValues(keep);
+    ash.getRange(1, 1, 1, 3).setFontWeight("bold");
+    return jsonOut_({ ok: true, session: msess, present: keep.length - 1 - arows.slice(1).filter(function (r) { return Number(r[0]) !== msess && r[1] !== ""; }).length });
+  }
   if (t === "admin_overview" || t === "admin_reset_pin" || t === "admin_revoke" || t === "admin_team_detail") {
     if (!adminSession_(body.admin_token)) return jsonOut_({ ok: false, session_expired: true, error: "Instructor session ended. Sign in again." });
     if (t === "admin_team_detail") return jsonOut_(adminTeamDetail_(teams, body.team_id));
@@ -1387,6 +1400,64 @@ function handleAppAuth_(body, teams, sheets) {
   return null;
 }
 
+// ---------------- OWNERS' MEETING ----------------
+// Online room for each trade session's Owners' Meeting, plus the in-class
+// attendance the instructor marks on the Admin page. A team takes part by
+// either one (engine/resolve_trade.py fines teams that did neither when
+// the session closes). Posts are public to the class, like trade offers.
+var OWNERS_KINDS = { offer: "Offering", need: "Looking for", reply: "Reply", note: "Note" };
+function ownersSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName("Owners Meeting");
+  if (!sh) {
+    sh = ss.insertSheet("Owners Meeting");
+    sh.appendRow(["timestamp", "session", "team_id", "team_name", "kind", "text"]);
+    sh.getRange(1, 1, 1, 6).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function meetingAttendanceSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName("Meeting Attendance");
+  if (!sh) {
+    sh = ss.insertSheet("Meeting Attendance");
+    sh.appendRow(["session", "team_id", "marked_at"]);
+    sh.getRange(1, 1, 1, 3).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function readOwnersMeeting_() {
+  var rows = ownersSheet_().getDataRange().getValues(), posts = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i][2] === "" || rows[i][2] === null) continue;
+    posts.push({ at: rows[i][0] instanceof Date ? rows[i][0].toISOString() : String(rows[i][0]),
+                 session: Number(rows[i][1]), team_id: String(rows[i][2]), team_name: String(rows[i][3]),
+                 kind: String(rows[i][4]), text: String(rows[i][5]) });
+  }
+  var arows = meetingAttendanceSheet_().getDataRange().getValues(), att = {};
+  for (var j = 1; j < arows.length; j++) {
+    if (arows[j][1] === "" || arows[j][1] === null) continue;
+    var k = String(Number(arows[j][0]));
+    (att[k] = att[k] || []).push(String(arows[j][1]));
+  }
+  return { posts: posts, attendance: att };
+}
+function handleOwnersPost_(body, team) {
+  var text = String(body.text || "").trim();
+  var session = Number(body.session);
+  var kind = OWNERS_KINDS[body.kind] ? body.kind : "note";
+  if (!(session >= 0 && session <= 5) || Math.floor(session) !== session) return jsonOut_({ ok: false, error: "No trade session is open right now." });
+  if (text.length < 20) return jsonOut_({ ok: false, error: "Write at least 20 characters: a player you would move, a position you need, or a reply." });
+  if (text.length > 600) text = text.slice(0, 600);
+  var sh = ownersSheet_(), rows = sh.getDataRange().getValues(), mine = 0;
+  for (var i = 1; i < rows.length; i++) if (String(rows[i][2]) === String(team.id) && Number(rows[i][1]) === session) mine++;
+  if (mine >= 40) return jsonOut_({ ok: false, error: "That's the post limit for this session. Talk in class or on the Trade Center." });
+  sh.appendRow([new Date().toISOString(), session, team.id, team.name, kind, text]);
+  return jsonOut_({ ok: true, session: session, team_id: team.id, team_name: team.name });
+}
+
 function doGet(e) {
   var sheets = ensureSheets_();
   var params = (e && e.parameter) || {};
@@ -1409,6 +1480,7 @@ function doGet(e) {
       health_treatments: readHealthTreatments_(sheets.health),
       ticket_plans: readTicketPlans_(sheets.tickets),
       coach_mood: readCoachMood_(),
+      owners_meeting: readOwnersMeeting_(),
     });
   }
 
@@ -1419,6 +1491,11 @@ function doGet(e) {
   // client, even inside a JSON response nobody's UI happens to display.
   // The full SPONSOR_CATALOG / LOCAL_TV_BASE constants (with base_revenue)
   // stay in memory here and are used directly by doPost's own handlers.
+  if (params.owners === "1") {
+    var om = readOwnersMeeting_();
+    return jsonOut_({ ok: true, posts: om.posts, attendance: om.attendance });
+  }
+
   if (params.catalog === "1") {
     return jsonOut_({
       ok: true,
@@ -1505,6 +1582,7 @@ function doPost(e) {
   if (!pinCheck.ok) return jsonOut_({ ok: false, error: pinCheck.error, locked: !!pinCheck.locked, session_expired: !!pinCheck.session_expired });
 
   if (body.type === "coach_chat") return handleCoachChat_(body, pinCheck.team);
+  if (body.type === "owners_post") return handleOwnersPost_(body, pinCheck.team);
   if (body.type === "coach_status") {
     return jsonOut_({ ok: true, round: Number(body.round), met: coachMetForRound_(pinCheck.team.id, Number(body.round)) });
   }

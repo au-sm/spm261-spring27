@@ -1,5 +1,5 @@
 {
-  "_notes": "Spring 2027, Tue/Thu class. Draft Day Thu Jan 21. One round per match day: Round 1 the first class after the draft (Tue Jan 26), then Thursdays, one round a week. Spring break Mar 13-21 has no matches. Trade Day (Session 1) is Tue Feb 23, a class with no match, before Session 1 closes ahead of Round 7 (Mar 4). The last week has two match days (Tue Apr 27, Thu Apr 29) so all 15 rounds finish on Apr 29.",
+  "_notes": "Spring 2027, Tue/Thu class. Draft Day Thu Jan 21. One round per match day: Round 1 the first class after the draft (Tue Jan 26), then Thursdays, one round a week. Spring break Mar 13-21 has no matches. Three trade sessions, each with an in-class Owners' Meeting (Trade Day) on a Tuesday with no match: Session 1 Tue Feb 23 (closes before Round 7), Session 2 Tue Mar 30 (closes before Round 10), Session 3 Tue Apr 20 (closes before Round 13). The last week has two match days (Tue Apr 27, Thu Apr 29) so all 15 rounds finish on Apr 29.",
   "draft_day": "2027-01-21",
   "match_days": "Thursdays, one round per match day, plus Tue Jan 26 (Round 1) and Tue Apr 27 (Round 14). No matches during spring break (Mar 13-21).",
   "trade_day": "2027-02-23",
@@ -95,5 +95,22 @@
       ]
     }
   ],
-  "season_end": "2027-04-29"
+  "season_end": "2027-04-29",
+  "owners_meetings": [
+    {
+      "session": 1,
+      "date": "2027-02-23",
+      "closes_before_round": 7
+    },
+    {
+      "session": 2,
+      "date": "2027-03-30",
+      "closes_before_round": 10
+    },
+    {
+      "session": 3,
+      "date": "2027-04-20",
+      "closes_before_round": 13
+    }
+  ]
 }

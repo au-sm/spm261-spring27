@@ -98,8 +98,55 @@ def assess_missed_moves(trades, sessions, matches, team_ids):
     return fined
 
 
+# Owners' Meeting: every team must take part in each session's meeting,
+# either marked present in class by the instructor or with at least one
+# real post (MEETING_POST_MIN characters) in the online room for that
+# session. Data comes from data/owners_meeting.json, written by
+# auto_resolve.py from the Sheet. A team that did neither is fined once
+# when the session closes.
+MISSED_MEETING_FINE = 100_000
+MEETING_POST_MIN = 20
+
+
+def meeting_participants(meeting, session_idx):
+    """Team ids (str) that took part in a session's Owners' Meeting."""
+    took = {str(t) for t in meeting.get("attendance", {}).get(str(session_idx), [])}
+    for p in meeting.get("posts", []):
+        if str(p.get("session")) == str(session_idx) and len(str(p.get("text", "")).strip()) >= MEETING_POST_MIN:
+            took.add(str(p.get("team_id")))
+    return took
+
+
+def assess_missed_meetings(trades, sessions, matches, team_ids, meeting):
+    played = max((m["round"] for m in matches if m.get("stage", "regular") == "regular"), default=0)
+    fines = trades.setdefault("missed_meeting_fines", {})
+    fined = []
+    for i, s in enumerate(sessions):
+        close = s.get("closes_before_round")
+        if close is None or played < close or str(i) in fines:
+            continue
+        took = meeting_participants(meeting, i)
+        fines[str(i)] = {}
+        for tid in sorted(team_ids):
+            if str(tid) not in took:
+                fines[str(i)][str(tid)] = MISSED_MEETING_FINE
+                trades["team_cash_net"][str(tid)] = trades["team_cash_net"].get(str(tid), 0) - MISSED_MEETING_FINE
+                fined.append((s["name"], tid))
+    return fined
+
+
+def load_meeting():
+    path = os.path.join(BASE, "data", "owners_meeting.json")
+    if not os.path.exists(path):
+        return {"posts": [], "attendance": {}}
+    with open(path) as f:
+        return json.load(f)
+
+
 def team_fines(trades, team_id):
-    return sum(f.get(str(team_id), 0) for f in trades.get("missed_move_fines", {}).values())
+    return sum(f.get(str(team_id), 0)
+               for key in ("missed_move_fines", "missed_meeting_fines")
+               for f in trades.get(key, {}).values())
 
 
 def team_cap_used(players_by_id, team_id):
@@ -291,6 +338,8 @@ def main():
 
     for name, tid in assess_missed_moves(trades, sessions, matches, team_ids):
         print(f"  Fined team {tid} ${MISSED_MOVE_FINE:,}: no move in {name}")
+    for name, tid in assess_missed_meetings(trades, sessions, matches, team_ids, load_meeting()):
+        print(f"  Fined team {tid} ${MISSED_MEETING_FINE:,}: missed the Owners' Meeting for {name}")
 
     save_players(list(players_by_id.values()))
     save_json("trades.json", trades)

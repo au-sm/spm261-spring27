@@ -29,7 +29,7 @@ APP_SECTIONS = [
         "League: League Hub, Table & Results, Fan Zone (fan posts and photos after every match), Schedule, Match Replay (a 2D animated replay of every match: "
         "real lineups, score and goal minutes; the play between goals is illustrative), Player Stats, "
         "Scouting Report, Draft Board, Attendance (ticket revenue report), this Rulebook and the Match Engine walkthrough.",
-        "Market: Sponsorship, TV Rights, Trade Center, Player Health Hub and Budget.",
+        "Market: Sponsorship, TV Rights, Trade Center, Owners' Meeting, Player Health Hub and Budget.",
         "AI: Head Coach (also under Lineup), AI Sponsor Rep and AI TV Rep.",
         "Data: Data Dashboard, Win Predictions and Betting Odds (below).",
     ]),

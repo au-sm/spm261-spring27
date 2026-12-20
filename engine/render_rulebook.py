@@ -134,7 +134,7 @@ def render(config, deals, calendar=None, ltv_deals=None):
         calendar_html = f'''
           <p><strong>Draft Day:</strong> {calendar["draft_day"]}</p>
           <p><strong>Match days:</strong> {calendar["match_days"]}</p>
-          <p><strong>Mandatory Mid-Season Trade Day:</strong> {calendar["trade_day"]}</p>
+          <p><strong>Owners' Meetings (Trade Days, in class):</strong> {"; ".join(f'Session {m["session"]}: {m["date"]}' for m in calendar.get("owners_meetings", [])) or calendar["trade_day"]}</p>
           <p><strong>Season ends:</strong> {calendar["season_end"]} (Round {total_rounds} of {total_rounds})</p>
           <table><thead><tr><th>Date</th><th class="num">Round(s)</th></tr></thead><tbody>{cal_rows}</tbody></table>'''
 
@@ -388,8 +388,9 @@ def render(config, deals, calendar=None, ltv_deals=None):
           <p><strong>Cash considerations:</strong> {tr["cash_considerations"]}</p>
           <p><strong>Approval:</strong> {tr["approval"]}</p>
           <p><strong>Free-agent priority:</strong> {tr["free_agent_priority"]}</p>
-          <h3>Trade Day</h3>
+          <h3>Owners' Meeting (Trade Day)</h3>
           <p>{tr["mid_season_trade_day"]}</p>
+          <p><strong>Owners' Meeting (required):</strong> {tr["owners_meeting"]}</p>
           <p>Propose and respond to real trades on the <a href="{trade_center_url}">Trade Center</a> page.</p>'''),
 
         ("standings", "14. Standings", '''

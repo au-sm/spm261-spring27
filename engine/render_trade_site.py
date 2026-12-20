@@ -81,7 +81,7 @@ def render(config, deals, trades, calendar):
 
     if session is not None:
         close = sessions[session]["closes_before_round"]
-        banner = (f'<b>{sessions[session]["name"]} is OPEN.</b> Every team must make one move: a 1-for-1 trade both teams accept, or a free-agent swap. No move by the close means a $500,000 fine. '
+        banner = (f'<b>{sessions[session]["name"]} is OPEN.</b> Every team must make one move: a 1-for-1 trade both teams accept, or a free-agent swap. No move by the close means a $500,000 fine. Take part in this session\'s <a href="../owners-meeting/">Owners\' Meeting</a> too (in class or in the online room) or pay $100,000. '
                   f'It closes when Round {close} is simulated.')
         banner_cls = "open"
     else:
@@ -189,7 +189,7 @@ footer{{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
 <div class="masthead">
   <div class="masthead-inner">
     <h1>Trade Center</h1>
-    <p>{config["league_name"]} &middot; propose a trade, respond to one sent to you, two trade sessions, one move each</p>
+    <p>{config["league_name"]} &middot; propose a trade, respond to one sent to you, three trade sessions, one move each</p>
   </div>
 </div>
 
@@ -209,6 +209,7 @@ footer{{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
       <p><b>Approval.</b> {tr["approval"]}</p>
       <p><b>Free-agent priority.</b> {tr["free_agent_priority"]}</p>
       <p><b>Trade Day.</b> {tr["mid_season_trade_day"]}</p>
+      <p><b>Owners' Meeting (required).</b> {tr["owners_meeting"]} <a href="../owners-meeting/">Open the Owners' Meeting room</a>.</p>
     </div>
   </section>
 

@@ -271,7 +271,7 @@ def main():
         players_txt = ", ".join(f"{p['position']} {p['name']} {p['ovr']} {short_money(p['salary'])}{flag(p)}" for p in squad)
         moved = session_counts.get(str(tid), 0) if open_idx is not None else "-"
         return (f"  {names[tid]} (table {position[tid]}, cap room {short_money(cap - payrolls[tid])}, "
-                f"moved {moved}/3): {players_txt}")
+                f"moved {moved}/1 this session): {players_txt}")
 
     claimed = {int(p["id"]) for c in trades_state.get("waiver_queue", []) for p in c.get("players_in", [])}
     free_agents = sorted((p for p in players if p["team_id"] in ("", None) and int(p["player_id"]) not in claimed),

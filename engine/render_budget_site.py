@@ -242,7 +242,7 @@ footer{{max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
     <p class="section-note">National and Local TV revenue post together on TV Revenue Day. Both read {money(0)} until then &mdash; that's expected, not a bug.
     Medical Spend is what a team has paid at the Player Health Hub; it comes out of cash on hand but does not
     reduce the Revenue component of the Season Scorecard.
-    Trades &amp; Fines is cash paid or received in trades, minus any {money(500_000)} fine for ending a trade session without making the one required move.</p>
+    Trades &amp; Fines is cash paid or received in trades, minus fines: {money(500_000)} for ending a trade session without making the one required move, and {money(100_000)} for missing that session's Owners' Meeting.</p>
   </section>
 </div>
 

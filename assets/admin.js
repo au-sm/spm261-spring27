@@ -60,7 +60,9 @@
             '<td><div style="display:flex;gap:6px;flex-wrap:wrap"><input aria-label="New PIN for ' + esc(t.name) + '" data-pin="' + esc(t.id) + '" inputmode="numeric" maxlength="4" placeholder="new PIN" style="width:96px;padding:0 8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)">' +
             '<button class="aul-btn ghost" type="button" data-reset="' + esc(t.id) + '" style="min-height:44px;font-size:13px">Reset PIN</button>' +
             '<button class="aul-btn ghost" type="button" data-revoke="' + esc(t.id) + '" style="min-height:44px;font-size:13px">Sign out</button></div></td></tr>';
-        }).join('') + '</tbody></table><p class="aul-msg" id="ad-msg" role="status"></p></section>';
+        }).join('') + '</tbody></table><p class="aul-msg" id="ad-msg" role="status"></p></section>' +
+        '<section class="aul-card aul-admin" id="ad-om" style="margin-top:12px"></section>';
+      ownersPanel(r.teams);
       var msg = document.getElementById('ad-msg');
       document.getElementById('ad-refresh').onclick = function () { overview(Number(document.getElementById('ad-round').value) || null); };
       document.getElementById('ad-out').onclick = function () { setTok(null); login(); };
@@ -93,6 +95,45 @@
     }).catch(function () { app.innerHTML = '<p class="aul-msg err">Could not reach the league server.</p>'; });
   }
 
+
+  /* ---------- Owners' Meeting: mark who was at the in-class meeting ---------- */
+  function ownersPanel(teams) {
+    var box = document.getElementById('ad-om'), sessions = P.sessions || [];
+    if (!box || !sessions.length) return;
+    var att = {}, posted = {};
+    function draw(si) {
+      var here = {}; (att[String(si)] || []).forEach(function (id) { here[id] = true; });
+      box.innerHTML = '<h3 style="margin-top:0">Owners\' Meeting attendance (in class)</h3>' +
+        '<p style="color:var(--muted);margin:0 0 10px">Tick every team at the live meeting, then Save. A team counts as taking part if it is ticked here or posted in the online room; a team with neither is fined $100,000 when the session closes.</p>' +
+        '<label style="display:inline-grid;margin-bottom:10px"><span style="font-size:12px;font-weight:800;color:var(--muted)">SESSION</span><select id="ad-om-s" style="padding:6px 10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)">' +
+        sessions.map(function (n, i) { return '<option value="' + i + '"' + (i === si ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></label>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px">' +
+        teams.map(function (t) {
+          var on = (posted[si] || {})[String(t.id)];
+          return '<label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-om="' + esc(t.id) + '"' + (here[String(t.id)] ? ' checked' : '') + ' style="width:20px;height:20px">' +
+            esc(t.name) + (on ? ' <span class="aul-pill yes" title="posted in the online room">online</span>' : '') + '</label>';
+        }).join('') + '</div>' +
+        '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="aul-btn" type="button" id="ad-om-save">Save attendance</button>' +
+        '<button class="aul-btn ghost" type="button" id="ad-om-all">Tick all</button>' +
+        '<a class="aul-btn ghost" href="../owners-meeting/">Open the room</a></div><p class="aul-msg" id="ad-om-msg" role="status"></p>';
+      document.getElementById('ad-om-s').onchange = function () { draw(Number(this.value)); };
+      document.getElementById('ad-om-all').onclick = function () { box.querySelectorAll('[data-om]').forEach(function (c) { c.checked = true; }); };
+      document.getElementById('ad-om-save').onclick = function () {
+        var ids = [].map.call(box.querySelectorAll('[data-om]:checked'), function (c) { return c.dataset.om; });
+        var m = document.getElementById('ad-om-msg'); m.className = 'aul-msg'; m.textContent = 'Saving…';
+        A.post({ type: 'admin_meeting_attendance', admin_token: tok(), session: si, team_ids: ids }).then(function (x) {
+          if (x && x.ok) { att[String(si)] = ids; m.className = 'aul-msg ok'; m.textContent = ids.length + ' team(s) marked present for ' + sessions[si] + '.'; }
+          else { m.className = 'aul-msg err'; m.textContent = (x && x.error) || 'Could not save.'; }
+        }).catch(function () { m.className = 'aul-msg err'; m.textContent = 'Could not reach the league server.'; });
+      };
+    }
+    box.innerHTML = '<p class="aul-msg">Loading Owners\' Meeting&hellip;</p>';
+    fetch(BACKEND_URL + '?owners=1').then(function (r) { return r.json(); }).then(function (r) {
+      att = (r && r.attendance) || {};
+      ((r && r.posts) || []).forEach(function (p) { if (String(p.text).trim().length >= 20) (posted[p.session] = posted[p.session] || {})[String(p.team_id)] = true; });
+      draw(P.open_session || 0);
+    }).catch(function () { draw(P.open_session || 0); });
+  }
 
   /* ---------- one team, everything: public data + every Sheet row about it ---------- */
   var TAB_TITLES = {
