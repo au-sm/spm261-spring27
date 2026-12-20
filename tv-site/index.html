@@ -45,6 +45,9 @@ h1,h2,h3{font-family:"Big Shoulders Display",sans-serif;text-transform:uppercase
 section{margin-bottom:36px;}
 .section-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:16px;}
 .section-head h2{font-size:21px;}
+.sim-callout{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:10px 0 16px;padding:16px 20px;border-left:6px solid var(--accent);background:var(--surface,#fff);border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.06);}
+.sim-callout p{margin:0;font-family:"Big Shoulders Display",sans-serif;font-weight:800;font-size:clamp(22px,2.6vw,30px);line-height:1.15;letter-spacing:.01em;flex:1 1 320px;}
+.sim-callout a.go{font-family:"Big Shoulders Display",sans-serif;font-weight:800;font-size:18px;letter-spacing:.03em;text-transform:uppercase;background:var(--accent);color:var(--accent-ink,#fff);text-decoration:none;border-radius:6px;padding:12px 22px;white-space:nowrap;}
 .section-note{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);}
 
 .how-it-works{background:var(--surface);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);padding:18px 22px;}
@@ -200,8 +203,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <section>
     <div class="section-head">
       <h2>Try a Negotiation</h2>
-      <span class="section-note">a rehearsal &mdash; the real negotiation is on the AI TV Rep page</span>
+      
     </div>
+    <div class="sim-callout"><p>This is only a rehearsal. The real negotiation is on the AI TV Rep page.</p><a class="go" href="../tv-rep/">Go to the AI TV Rep &rarr;</a></div>
     <div class="sim">
       <p class="sim-note">Practice the math with a hypothetical rate. It leaves out the pitch bonus of up to 2% the AI TV Rep can give -- real market-tier base rates aren't posted
       publicly anywhere on this site; the AI TV Rep opens with yours.</p>

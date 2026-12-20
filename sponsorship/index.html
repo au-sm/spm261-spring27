@@ -45,6 +45,9 @@ h1,h2,h3{font-family:"Big Shoulders Display",sans-serif;text-transform:uppercase
 section{margin-bottom:36px;}
 .section-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:16px;}
 .section-head h2{font-size:21px;}
+.sim-callout{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:10px 0 16px;padding:16px 20px;border-left:6px solid var(--accent);background:var(--surface,#fff);border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.06);}
+.sim-callout p{margin:0;font-family:"Big Shoulders Display",sans-serif;font-weight:800;font-size:clamp(22px,2.6vw,30px);line-height:1.15;letter-spacing:.01em;flex:1 1 320px;}
+.sim-callout a.go{font-family:"Big Shoulders Display",sans-serif;font-weight:800;font-size:18px;letter-spacing:.03em;text-transform:uppercase;background:var(--accent);color:var(--accent-ink,#fff);text-decoration:none;border-radius:6px;padding:12px 22px;white-space:nowrap;}
 .section-note{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);}
 
 .how-it-works{background:var(--surface);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);padding:18px 22px;}
@@ -439,43 +442,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   </section>
 
   <section>
-    <p class="sub-backend-warning" hidden>Backend not configured yet &mdash; submissions are disabled until BACKEND_URL is set in assets/config.js.</p>
     <div class="sub-card">
-      <h2>Sign Your Sponsorship Deal</h2>
-      <p class="sub-sub">The real thing -- saved live. One brand per category, 6 categories required.</p>
-      <p class="sub-sub"><b>Negotiating with the AI Sponsor Rep?</b> Use the <a href="../negotiate/">AI Sponsor Rep page</a>: deals you sign there are saved automatically. This form is for deals agreed in person.</p>
-      <div class="sub-grid">
-        <div class="sub-field"><label for="sp-team">Team</label><select id="sp-team" class="sub-team-select"></select></div>
-        <div class="sub-field"><label for="sp-pin">Team PIN</label><input type="password" inputmode="numeric" maxlength="4" id="sp-pin" class="sub-pin" placeholder="4-digit PIN"></div>
-      </div>
-      <p class="sub-tier-note" id="sp-owned-note"></p>
-      <div class="sub-grid">
-        <div class="sub-field"><label for="sp-category">Category</label><select id="sp-category"></select></div>
-        <div class="sub-field"><label for="sp-brand">Brand</label><select id="sp-brand"></select></div>
-        <div class="sub-field"><label for="sp-mode">Result</label>
-          <select id="sp-mode">
-            <option value="base">Take Base terms exactly</option>
-            <option value="negotiate">Negotiated different terms</option>
-          </select>
-        </div>
-      </div>
-      <div class="sub-grid" id="sp-negotiate-fields" hidden>
-        <div class="sub-field"><label for="sp-revenue">Final agreed revenue ($/season)</label><input type="number" id="sp-revenue" placeholder="e.g. 3800000"></div>
-        <div class="sub-field"><label for="sp-clause">Final agreed clause</label>
-          <select id="sp-clause"><option value="strict">Strict</option><option value="standard">Standard</option><option value="loose">Loose</option><option value="none">None</option></select>
-        </div>
-        <div class="sub-field"><label for="sp-rep">Sponsor rep (if revenue differs from base, either direction)</label><select id="sp-rep" class="sub-team-select"></select></div>
-      </div>
-      <button class="sub-btn" id="sp-submit">Submit Sponsorship Deal</button>
-      <p class="sub-msg" id="sp-msg"></p>
+      <h2>Sign Your Sponsors</h2>
+      <p class="sub-sub">Every sponsorship deal is negotiated and signed on the <a href="../negotiate/"><b>AI Sponsor Rep</b></a> page.
+      Deals you sign there are saved automatically and show up here, in your cash and in your Revenue. One brand per category,
+      6 categories required.</p>
     </div>
   </section>
 
   <section>
     <div class="section-head">
       <h2>Try a Negotiation</h2>
-      <span class="section-note">a rehearsal &mdash; the real negotiation is on the <a href="../negotiate/">AI Sponsor Rep</a> page</span>
+      
     </div>
+    <div class="sim-callout"><p>This is only a rehearsal. The real negotiation is on the AI Sponsor Rep page.</p><a class="go" href="../negotiate/">Go to the AI Sponsor Rep &rarr;</a></div>
     <div class="sim">
       <p class="sim-note">Practice the math with a hypothetical price to see the range you can reach. It leaves out the small pitch bonus
       the AI Sponsor Rep can add for a strong pitch -- real brand prices aren't posted anywhere on this site; the AI Sponsor Rep tells you yours.</p>
@@ -611,12 +591,5 @@ document.getElementById('sim-go').addEventListener('click', () => {
 </script>
 <script src="../assets/config.js"></script>
 <script src="../assets/submissions.js"></script>
-<script>
-(async function initSponsorshipDealForm() {
-  await Promise.all([loadPlayers(), loadTeams(), loadCatalog()]);
-  populateTeamSelects();
-  initSponsorshipForm();
-})();
-</script>
 </body>
 </html>

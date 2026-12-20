@@ -1714,6 +1714,9 @@ function doPost(e) {
   }
 
   if (body.type === "sponsorship_deal") {
+    // retired 2026-12-20: every sponsorship deal is signed with the AI Sponsor Rep (sponsor_negotiation),
+    // which keeps the price inside base -10%..+10%. The old free-typed form had no cap.
+    return jsonOut_({ ok: false, error: "Sponsorship deals are signed on the AI Sponsor Rep page." });
     var brand = null;
     for (var bi = 0; bi < SPONSOR_CATALOG.length; bi++) {
       if (SPONSOR_CATALOG[bi].name === body.brand) { brand = SPONSOR_CATALOG[bi]; break; }
