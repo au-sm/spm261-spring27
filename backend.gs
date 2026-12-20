@@ -439,11 +439,27 @@ function coachLogSheet_() {
   var log = ss.getSheetByName("Coach Log");
   if (!log) {
     log = ss.insertSheet("Coach Log");
-    log.appendRow(["timestamp", "team_id", "team_name", "question", "answer", "model"]);
-    log.getRange(1, 1, 1, 6).setFontWeight("bold");
+    log.appendRow(["timestamp", "team_id", "team_name", "question", "answer", "model", "for_round"]);
+    log.getRange(1, 1, 1, 7).setFontWeight("bold");
     log.setFrozenRows(1);
+  } else if (String(log.getRange(1, 7).getValue()) !== "for_round") {
+    log.getRange(1, 7).setValue("for_round").setFontWeight("bold");
   }
   return log;
+}
+
+// Coach meeting rule: a team must talk with its head coach (one message of
+// at least COACH_MEETING_MIN characters) about a round before it can submit
+// that round's lineup. Coach Log column G records the round each message
+// was for (the next unplayed round when it was sent).
+var COACH_MEETING_MIN = 20;
+function coachMetForRound_(teamId, round) {
+  var rows = coachLogSheet_().getDataRange().getValues();
+  for (var i = rows.length - 1; i >= 1; i--) {
+    if (String(rows[i][1]) === String(teamId) && String(rows[i][6]) === String(round) &&
+        String(rows[i][3] || "").trim().length >= COACH_MEETING_MIN) return true;
+  }
+  return false;
 }
 
 // Head coach talk mood (engine/coach_mood.py adds the results part).
@@ -614,13 +630,15 @@ function handleCoachChat_(body, team) {
   if (!brief) return jsonOut_({ ok: false, error: "No coach briefing for this team yet." });
 
   var coach = brief.coach || null;
+  var forRound = Number(ctx.current_round || 0) + 1;   // the round the owner is preparing
   var mood = coachMoodSummary_(brief.coach_results_mood, coachTalkMood_(team.id));
 
   // hello: PIN already checked by doPost -- just confirm the session, no model call
   if (body.hello) {
     return jsonOut_({ ok: true, team_id: team.id, team_name: brief.name, position: brief.position,
                       record: brief.record, points: brief.points, cash: brief.cash, next: brief.next,
-                      leverage: brief.leverage, generated_at: ctx.generated_at, coach: coach, mood: mood });
+                      leverage: brief.leverage, generated_at: ctx.generated_at, coach: coach, mood: mood,
+                      for_round: forRound, met: coachMetForRound_(team.id, forRound) });
   }
 
   var message = String(body.message || "").trim();
@@ -639,6 +657,7 @@ function handleCoachChat_(body, team) {
     (mood.results > 0 ? "+" : "") + mood.results + ", how the owner has treated you " + (mood.talk > 0 ? "+" : "") + mood.talk + ").";
   var system = COACH_INSTRUCTIONS.split("{COACH}").join(coach ? coach.name : "the head coach").split("{TEAM}").join(brief.name)
     .replace("{LEAGUE}", ctx.league_name).replace("{PROFILE}", profile) + "\n" + moodLine +
+    "\nTHIS MEETING: the owner is preparing the Round " + forRound + " lineup. They must meet you before they submit their formation, strategy and decision rationale, so help them think it through (opponent, squad condition, your preferred setup) without writing the rationale for them." +
     "\n\nTEAM BRIEFING (data as of " + ctx.generated_at + ")\n" + brief.briefing +
     "\n\nLEAGUE TABLE\n" + ctx.league_table +
     "\n\nRULEBOOK\n" + ctx.rulebook;
@@ -682,9 +701,10 @@ function handleCoachChat_(body, team) {
     catch (err) { /* mood must never block the reply */ }
   }
   try {
-    coachLogSheet_().appendRow([new Date().toISOString(), team.id, brief.name, message, answer, model + (delta ? " mood" + (delta > 0 ? "+" : "") + delta : "")]);
+    coachLogSheet_().appendRow([new Date().toISOString(), team.id, brief.name, message, answer, model + (delta ? " mood" + (delta > 0 ? "+" : "") + delta : ""), forRound]);
   } catch (err) { /* logging must never block the reply */ }
-  return jsonOut_({ ok: true, reply: answer, fallback: !result.ok, retry: retry, mood: mood, coach_name: coach ? coach.name : "Coach" });
+  return jsonOut_({ ok: true, reply: answer, fallback: !result.ok, retry: retry, mood: mood, coach_name: coach ? coach.name : "Coach",
+                    for_round: forRound, met: message.length >= COACH_MEETING_MIN || coachMetForRound_(team.id, forRound) });
 }
 
 // ---------------------------------------------------------------------------
@@ -1485,6 +1505,9 @@ function doPost(e) {
   if (!pinCheck.ok) return jsonOut_({ ok: false, error: pinCheck.error, locked: !!pinCheck.locked, session_expired: !!pinCheck.session_expired });
 
   if (body.type === "coach_chat") return handleCoachChat_(body, pinCheck.team);
+  if (body.type === "coach_status") {
+    return jsonOut_({ ok: true, round: Number(body.round), met: coachMetForRound_(pinCheck.team.id, Number(body.round)) });
+  }
   if (body.type === "sponsor_negotiation" || body.type === "tv_negotiation") return handleNegotiation_(body, pinCheck.team, sheets);
 
   var now = new Date().toISOString();
@@ -1523,6 +1546,11 @@ function doPost(e) {
   }
 
   if (body.type === "weekly_lineup") {
+    // talk to the head coach first (the instructor's ADMIN_PIN skips this)
+    if (!pinCheck.as_admin && !coachMetForRound_(pinCheck.team.id, body.round)) {
+      return jsonOut_({ ok: false, coach_required: true,
+        error: "Talk to your Head Coach about Round " + body.round + " first (Lineup > Head Coach), then submit your lineup, strategy and rationale." });
+    }
     var rowData2 = [
       body.team_id, body.round, body.formation, body.strategy,
       body.gk || "", (body.df || []).join("\n"), (body.mf || []).join("\n"), (body.fw || []).join("\n"),

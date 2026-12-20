@@ -552,6 +552,30 @@ function initLineupForm() {
   teamSel.addEventListener('change', updateTicketNote);
   roundIn.addEventListener('input', updateTicketNote);
   updateTicketNote();
+
+  // Head Coach meeting status for the chosen round (signed-in teams only;
+  // with a PIN the backend still checks it on submit)
+  const coachNote = document.getElementById('lu-coach-note');
+  let coachTimer = null;
+  function updateCoachNote() {
+    if (!coachNote || typeof hasToken !== 'function' || !hasToken() || !backendOk()) return;
+    const r = parseInt(roundIn.value, 10);
+    if (!r || !teamSel.value) return;
+    clearTimeout(coachTimer);
+    coachTimer = setTimeout(async () => {
+      try {
+        const res = await postSubmission({ type: 'coach_status', team_id: teamSel.value, round: r });
+        if (!res.ok) return;
+        coachNote.classList.toggle('done', !!res.met);
+        coachNote.innerHTML = res.met
+          ? `<b>Step 1 done:</b> you've talked with your Head Coach about Round ${r}. <b>Step 2:</b> choose your formation, strategy and lineup, and write your rationale in your own words.`
+          : `<b>Step 1:</b> talk with your <a href="../coach/">Head Coach</a> about Round ${r} first (Lineup &gt; Head Coach). <b>Step 2:</b> then choose your formation, strategy and lineup, and write your rationale. A lineup can't be submitted until Step 1 is done.`;
+      } catch (e) { /* offline: keep the note */ }
+    }, 400);
+  }
+  teamSel.addEventListener('change', updateCoachNote);
+  roundIn.addEventListener('input', updateCoachNote);
+  updateCoachNote();
   formationSel.addEventListener('change', () => { rebuildSlots(); renderCards(); });
   rebuildSlots();
   renderCards();
@@ -602,6 +626,9 @@ function initLineupForm() {
         if (homeOpp()) msg.innerHTML += ` <b>Next: this is a home match, so submit your <a href="../tickets/">ticket plan</a> too.</b>`;
         msg.className = 'sub-msg ok';
         pinInput.value = '';
+      } else if (result.coach_required) {
+        msg.innerHTML = `Not submitted: talk with your <a href="../coach/">Head Coach</a> about Round ${round} first, then come back and submit. Your entries are kept.`;
+        msg.className = 'sub-msg';
       } else {
         msg.textContent = result.error || 'Something went wrong.';
         msg.className = 'sub-msg';

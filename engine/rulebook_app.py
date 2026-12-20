@@ -22,22 +22,27 @@ APP_SECTIONS = [
         "(latest results, trades and sponsorship signings).",
         "Dashboard: standings with the playoff qualification line, every front office's roster and salary "
         "cap, and the formations, strategy and money rules on one page.",
-        "Lineup: Weekly Lineup (rename your team, your draft board, and the Weekly Lineup & Strategy form) "
-        "and Tickets (your ticket plan for each home match; see Ticket Sales & Attendance). The lineup form "
-        "tells you when a round is a home match.",
+        "Lineup: Weekly Lineup (rename your team, your draft board, and the Weekly Lineup & Strategy form), "
+        "Tickets (your ticket plan for each home match; see Ticket Sales & Attendance) and Head Coach (talk "
+        "with your coach before every lineup; see Your Head Coach). The lineup form tells you when a round is "
+        "a home match.",
         "League: League Hub, Table & Results, Fan Zone (fan posts and photos after every match), Schedule, Match Replay (a 2D animated replay of every match: "
         "real lineups, score and goal minutes; the play between goals is illustrative), Player Stats, "
         "Scouting Report, Draft Board, Attendance (ticket revenue report), this Rulebook and the Match Engine walkthrough.",
         "Market: Sponsorship, TV Rights, Trade Center, Player Health Hub and Budget.",
-        "AI: Head Coach, AI Sponsor Rep and AI TV Rep.",
+        "AI: Head Coach (also under Lineup), AI Sponsor Rep and AI TV Rep.",
         "Data: Data Dashboard, Win Predictions and Betting Odds (below).",
     ]),
     ("Your Head Coach", [
         "Every club has its own head coach, with a name, a background, a coaching philosophy (and a "
-        "preferred formation), and a personality. Open AI > Head Coach and sign in to talk with your coach: "
+        "preferred formation), and a personality. Open Lineup > Head Coach and sign in to talk with your coach: "
         "ask about your form, your squad, your next opponent or the business side. Your coach answers in "
         "character, gives an opinion and may push back, but the lineup is always your call, and your coach "
         "will not write your decision rationale for you.",
+        "Required every round: before you submit a Weekly Lineup, talk with your Head Coach about that round "
+        "(at least one message of 20 characters or more, sent after the previous round was played). The lineup "
+        "form will not accept your formation, strategy and rationale until that meeting is done. Use the "
+        "meeting to test your plan, then write the rationale in your own words.",
         "Your coach's mood runs from Furious (-3) to Delighted (+3) and has two parts, both shown on the Head "
         "Coach page. Recent results: your last 3 league matches, +1 for each win and -1 for each loss (at most "
         "+2 or -2). How you treat your coach: respect and backing can raise it, while rudeness, blame or threats "

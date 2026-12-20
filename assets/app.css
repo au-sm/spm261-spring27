@@ -385,3 +385,7 @@ button.aul-spot:hover .aul-spot-dot,button.aul-spot:focus-visible .aul-spot-dot{
 button.aul-spot:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:10px;}
 .aul-spot-empty .aul-spot-dot{background:rgba(255,255,255,.18);color:#fff;border-style:dashed;border-color:rgba(255,255,255,.8);font-size:12px;}
 @media (max-width:380px){.aul-spot-dot{width:36px;height:36px;font-size:13px}.aul-spot-nm{font-size:11px}}
+
+/* Head Coach step on the Weekly Lineup form */
+.lu-coach-step{margin:8px 0 12px;padding:10px 12px;border-radius:10px;border-left:4px solid var(--accent,#b8811f);background:rgba(184,129,31,.1);font-size:14.5px;}
+.lu-coach-step.done{border-left-color:var(--good,#2f7a4f);background:rgba(47,122,79,.1);}

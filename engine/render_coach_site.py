@@ -152,6 +152,7 @@ footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
         <div><b>Cash</b><span id="co-s-cash"></span></div>
       </div>
       <div class="snap-next" id="co-s-next"></div>
+      <div class="lu-coach-step" id="co-meet" hidden></div>
     </div>
     <div class="card">
       <div class="chips">{chips}</div>

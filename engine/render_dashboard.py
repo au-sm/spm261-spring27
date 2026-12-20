@@ -359,6 +359,7 @@ footer{{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 60px;color
   <div class="sub-card" id="lineup">
     <h2>Weekly Lineup</h2>
     <p class="sub-sub">{round_label} &middot; submit every round before the deadline -- resubmitting before the deadline replaces your earlier answer. Requires a drafted roster.</p>
+    <p class="lu-coach-step" id="lu-coach-note"><b>Step 1:</b> talk with your <a href="../coach/">Head Coach</a> about this round (Lineup &gt; Head Coach). <b>Step 2:</b> choose your formation, strategy and lineup, and write your rationale in your own words. A lineup can't be submitted until Step 1 is done.</p>
     <div class="sub-grid">
       <div class="sub-field"><label for="lu-team">Team</label><select id="lu-team" class="sub-team-select"></select></div>
       <div class="sub-field"><label for="lu-pin">Team PIN</label><input type="password" inputmode="numeric" maxlength="4" id="lu-pin" class="sub-pin" placeholder="4-digit PIN"></div>

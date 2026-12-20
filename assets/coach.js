@@ -19,6 +19,15 @@
     const sign = n => (n > 0 ? '+' : '') + n;
     $('co-mood-why').textContent = `Recent results ${sign(m.results)}, how you treat your coach ${sign(m.talk)}. Team strength ${m.total ? sign(Math.round(m.total * 2 / 3 * 10) / 10) + '%' : 'unchanged'}.`;
   }
+  function showMeet(round, met) {
+    const el = $('co-meet');
+    if (!el || !round) return;
+    el.hidden = false;
+    el.classList.toggle('done', !!met);
+    el.innerHTML = met
+      ? `<b>Round ${round} meeting done.</b> You can now submit your <a href="../dashboard/#lineup">Weekly Lineup</a>: formation, strategy and your own rationale.`
+      : `<b>Round ${round} coach meeting:</b> talk your plan through with your coach (one message of 20+ characters) before you submit your <a href="../dashboard/#lineup">Weekly Lineup</a>.`;
+  }
   function renderCoach(c, m) {
     coach = c;
     const host = $('co-coach');
@@ -94,6 +103,7 @@
       $('co-signin').hidden = true; $('co-session').hidden = false;
       const t = CO_TEAMS.find(x => x.id === String(r.team_id)) || {};
       renderCoach(r.coach || t.coach, r.mood);
+      showMeet(r.for_round, r.met);
       const greet = !r.mood || r.mood.total === 0 ? 'Come in, sit down.' : r.mood.total > 0 ? 'Boss! Good to see you, come in.' : 'You wanted to see me. Let\'s talk.';
       bubble('coach', `${greet} We're ${ordinal(r.position)} with ${r.points} points right now. What's on your mind: the squad, the next match, or the business side?`);
       input.focus();
@@ -124,6 +134,7 @@
       if (r.ok) {
         bubble('coach', r.reply);
         if (r.mood) showMood(r.mood);
+        if (r.for_round) showMeet(r.for_round, r.met);
         if (!r.fallback) history.push({ role: 'user', text }, { role: 'coach', text: r.reply });
         history = history.slice(-10);
       } else {
