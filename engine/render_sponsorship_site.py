@@ -327,11 +327,11 @@ footer{{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
   <section>
     <div class="section-head">
       <h2>Try a Negotiation</h2>
-      <span class="section-note">a rehearsal &mdash; the real pick still happens live, on your draft turn</span>
+      <span class="section-note">a rehearsal &mdash; the real negotiation is on the <a href="../negotiate/">AI Sponsor Rep</a> page</span>
     </div>
     <div class="sim">
-      <p class="sim-note">Practice the math with a hypothetical price -- real brand prices aren't posted publicly
-      anywhere on this site; your sponsor rep tells you yours face to face.</p>
+      <p class="sim-note">Practice the math with a hypothetical price to see the range you can reach. It leaves out the small pitch bonus
+      the AI Sponsor Rep can add for a strong pitch -- real brand prices aren't posted anywhere on this site; the AI Sponsor Rep tells you yours.</p>
       <div class="sim-grid">
         <div class="field">
           <label for="sim-base">Hypothetical Base Revenue ($/season)</label>
