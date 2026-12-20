@@ -75,6 +75,7 @@ def regenerate_all_pages():
     run(["python3", "engine/render_training_site.py"])
     run(["python3", "engine/render_tickets_site.py"])
     run(["python3", "engine/render_fanzone_site.py"])
+    run(["python3", "engine/render_fans_site.py"])
     run(["python3", "engine/build_coach_context.py"])  # reads rulebook/index.html, so after render_rulebook
     run(["python3", "engine/render_coach_site.py"])
     run(["python3", "engine/render_negotiate_site.py"])
@@ -124,6 +125,7 @@ print("dashboard OK")
         "owners-meeting-site/index.html": "owners-meeting/index.html",
         "scouting-site/index.html": "scouting/index.html",
         "player-stats-site/index.html": "player-stats/index.html",
+        "fans-site/index.html": "fans/index.html",
         "health-site/index.html": "health/index.html",
         "training-site/index.html": "training/index.html",
         "broadcast-site/index.html": "broadcast/index.html",

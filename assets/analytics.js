@@ -1,3 +1,6 @@
+// player headshot <img> (assets/heads/<player_id>.jpg); the site root is found from the shared stylesheet link
+var AUL_HBASE = ((document.querySelector('link[href*="assets/app.css"]') || {}).href || '').replace(/assets\/app\.css.*$/, '');
+function aulHead(id, cls) { return id == null || id === '' ? '' : '<img class="ph' + (cls ? ' ' + cls : '') + '" loading="lazy" alt="" src="' + AUL_HBASE + 'assets/heads/' + id + '.jpg" onerror="this.style.visibility=\'hidden\'">'; }
 /* AU Soccer League: Data Analysis page (Dashboard / Predictions / Analysis Lab).
    Data comes from the JSON block engine/render_analytics.py embeds in the page.
    Charts are plain SVG; statistics (OLS, logistic regression, correlations)
@@ -518,7 +521,7 @@
     }
     function profile(p) {
       cur = p; var box = document.getElementById('an-prof'), a = posAvg[p.position];
-      box.innerHTML = '<p style="margin:0 0 6px"><b style="font-size:18px">' + esc(p.name) + '</b> · ' + p.position + ' · ' + esc(p.team) + ' · age ' + p.age + ' · ' + money(p.salary_m) + '</p>' +
+      box.innerHTML = '<p style="margin:0 0 6px;display:flex;align-items:center;flex-wrap:wrap">' + aulHead(p.player_id, 'ph-lg') + '<b style="font-size:18px">' + esc(p.name) + '</b> · ' + p.position + ' · ' + esc(p.team) + ' · age ' + p.age + ' · ' + money(p.salary_m) + '</p>' +
         '<div class="an-tiles">' + tile('Starts', p.starts) + tile('Goals', p.goals, f(p.goals_per_start, 2) + ' per start') +
         (p.position === 'GK' ? tile('Clean sheets', p.clean_sheets) + tile('Conceded', p.goals_against) : tile('Headers', p.header_goals) + tile('Set pieces', p.set_piece_goals)) + '</div>' +
         legend([{ label: p.name, color: c.s1 }, { label: p.position + ' average', color: c.n }]) + '<div class="an-chart" id="an-pbars"></div>';

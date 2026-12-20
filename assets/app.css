@@ -393,3 +393,8 @@ button.aul-spot:focus-visible{outline:2px solid #fff;outline-offset:2px;border-r
 #lu-decide.lu-locked > :not(.lu-lock-msg){opacity:.45;filter:grayscale(.6);pointer-events:none;user-select:none;}
 .lu-lock-msg{margin:6px 0 12px;padding:12px 14px;border-radius:10px;border:2px dashed var(--accent,#b8811f);font-size:15px;}
 .lu-lock-msg::before{content:"\1F512  ";}
+
+/* player headshots (assets/heads/<player_id>.jpg) */
+.ph{width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;background:#22335f;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.12);}
+.ph-lg{width:76px;height:76px;margin-right:14px;}
+td.pl{white-space:nowrap;}

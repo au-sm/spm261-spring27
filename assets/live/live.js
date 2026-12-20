@@ -326,6 +326,8 @@ function setRound(r) {
 /* ------------------------------------------------------------------ the 22 + referee */
 let rigs = [], ref = null, rigByP = new Map(), rigByKey = new Map(), squadSide = 0;
 const rigRoot = new THREE.Group(); scene.add(rigRoot);
+// the same player always gets the same face, here and in the headshots (assets/heads)
+function nameSeed(n) { let h = 2166136261; for (const ch of String(n)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function seeded(s) { return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function buildView() {
   rigRoot.clear(); rigByP.clear(); rigByKey.clear(); rigs = [];
@@ -333,7 +335,7 @@ function buildView() {
   const r = seeded(m.seed);
   sim.P.forEach(p => {
     const isGk = p === p.team.gk, kit = isGk ? gk : (p.team.side === 0 ? kh : ka);
-    const f = new Footballer(playerLook(r, kit, p.num, isGk)); f.p = p; f.yaw = p.team.side === 0 ? Math.PI / 2 : -Math.PI / 2; f.prev = null;
+    const f = new Footballer(playerLook(seeded(nameSeed(p.name || p.short || String(p.num))), kit, p.num, isGk)); f.p = p; f.yaw = p.team.side === 0 ? Math.PI / 2 : -Math.PI / 2; f.prev = null;
     rigRoot.add(f.group); rigs.push(f); rigByP.set(p, f); rigByKey.set(pkey(p), f);
   });
   const dark = lum(m.home.kit) < 60 || lum(m.away.kit) < 60;
@@ -353,8 +355,8 @@ const W2 = W / 2, H2 = H / 2;
    are queued, and each real player starts the move early enough that the foot meets the ball exactly when the ball
    leaves, and the keeper is at full stretch when the ball arrives. */
 const LEAD = 1.1;
-const STRIKE = { m_pass: .65, m_shot_r1: .78, m_shot_r2: .78, m_shot_l: .75 };     // seconds into each clip
-const REACH = { m_dive_l: .95, m_dive_r: .95, m_catch_l: .85, m_catch_r: .85, m_save_low: 1.1 };
+const STRIKE = { m_pass: .417, m_shot_r1: .717, m_shot_r2: .467, m_shot_l: .717 };     // seconds into each clip
+const REACH = { m_dive_l: 1.833, m_dive_r: 1.767, m_catch_l: .733, m_catch_r: .4, m_save_low: .767 };
 function pkey(p) { return p ? p.team.side + ':' + p.num : ''; }
 let ahead = null, plan = [];
 function resetAhead() {
@@ -416,7 +418,7 @@ function drawSquad() {
   const kit = kitOf(info.kit), gk = gkKit(m.home.kit, m.away.kit), toHex = n => '#' + n.toString(16).padStart(6, '0');
   $('squad').innerHTML = `<div class="lead"><b style="font-family:'Big Shoulders Display';font-size:18px;text-transform:uppercase">${esc(info.name)}</b><span style="font:600 11px 'IBM Plex Mono';color:var(--muted)">${esc(info.form)}</span>
     <div style="display:flex;gap:4px"><button data-side="0" class="${squadSide ? '' : 'on'}">${esc(abbr(m.home.name))}</button><button data-side="1" class="${squadSide ? 'on' : ''}">${esc(abbr(m.away.name))}</button></div></div>` +
-    team.players.map((p, k) => { const g = p === team.gk, kk = g ? gk : kit; return `<div class="c" data-k="${k}"><div class="ps">${labels.get(p)}</div>${shirtSvg(toHex(kk.top), toHex(kk.num), p.num)}<div class="nm">${esc(p.short)}</div></div>`; }).join('');
+    team.players.map((p, k) => { const g = p === team.gk, kk = g ? gk : kit; return `<div class="c" data-k="${k}"><div class="ps">${labels.get(p)}</div>${p.id != null ? `<img class="hs" loading="lazy" alt="" src="../assets/heads/${p.id}.jpg" style="border-color:${toHex(kk.top)}" onerror="this.replaceWith(document.createRange().createContextualFragment(this.dataset.s))" data-s='${shirtSvg(toHex(kk.top), toHex(kk.num), p.num).replace(/'/g, '&#39;')}'>` : shirtSvg(toHex(kk.top), toHex(kk.num), p.num)}<div class="nm">${esc(p.short)}</div></div>`; }).join('');
   $('squad').querySelectorAll('[data-side]').forEach(b => b.onclick = () => { squadSide = +b.dataset.side; drawSquad(); });
 }
 let lastBall = null;
@@ -514,6 +516,7 @@ function updateRigs(dt) {
     else { f.watchT = 0; want = f.moving ? Math.atan2(vx, vz) : Math.atan2(bx - x, bz - z); }
     f.yaw += angDiff(want, f.yaw) * Math.min(1, dt * turn);
     f.group.position.set(x, 0, z); f.group.rotation.y = f.yaw;
+    f.hasBall = b.owner === p;
     f.update(dt);
   }
   // referee trails the play

@@ -1,3 +1,6 @@
+// player headshot <img> (assets/heads/<player_id>.jpg); the site root is found from the shared stylesheet link
+var AUL_HBASE = ((document.querySelector('link[href*="assets/app.css"]') || {}).href || '').replace(/assets\/app\.css.*$/, '');
+function aulHead(id, cls) { return id == null || id === '' ? '' : '<img class="ph' + (cls ? ' ' + cls : '') + '" loading="lazy" alt="" src="' + AUL_HBASE + 'assets/heads/' + id + '.jpg" onerror="this.style.visibility=\'hidden\'">'; }
 // AU Soccer League -- shared submission frontend, mounted directly
 // on Dashboard (Rename Team / Draft Board / Weekly Lineup), Sponsorship
 // Marketplace (Sponsorship Deal), and TV Rights Marketplace (Local TV
@@ -145,7 +148,7 @@ function renderBoard() {
       <li>
         <span class="sub-rank">${i + 1}</span>
         <span class="sub-pos sub-pos-${p.position}">${p.position}</span>
-        <span class="sub-name">${p.name}</span>
+        ${aulHead(p.id ?? p.player_id)}<span class="sub-name">${p.name}</span>
         <span class="sub-ovr">OVR ${p.ovr}</span>
         <button type="button" class="sub-up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>&uarr;</button>
         <button type="button" class="sub-down" data-i="${i}" ${i === boardPicks.length - 1 ? 'disabled' : ''}>&darr;</button>
@@ -187,7 +190,7 @@ function renderSearchResults() {
   results.innerHTML = matches.map(p => `
     <li>
       <span class="sub-pos sub-pos-${p.position}">${p.position}</span>
-      <span class="sub-name">${p.name}</span>
+      ${aulHead(p.id ?? p.player_id)}<span class="sub-name">${p.name}</span>
       <span class="sub-ovr">OVR ${p.ovr}</span>
       <button type="button" class="sub-add" data-id="${p.id}">add</button>
     </li>`).join('');
@@ -462,7 +465,7 @@ function initLineupForm() {
     cardsHost.innerHTML = `<div class="aul-pcards-head"><b>Tap players to pick your XI</b><span aria-live="polite">${chosen.size} of 11 picked &middot; tap a starter to swap him for the best bench player</span></div>` +
       '<div class="aul-pcards" role="group" aria-label="Your squad">' + roster.map(p =>
         `<button type="button" class="aul-pcard" data-name="${attr(p.name)}" data-pos="${p.position}" aria-pressed="${chosen.has(p.name)}">` +
-        `<span class="aul-pos aul-pos-${p.position}">${p.position}</span><span class="aul-ovr">${p.ovr}</span><span class="aul-nm">${attr(p.name)}</span>` +
+        `<span class="aul-pos aul-pos-${p.position}">${p.position}</span><span class="aul-ovr">${p.ovr}</span>${aulHead(p.id ?? p.player_id)}<span class="aul-nm">${attr(p.name)}</span>` +
         `<span class="aul-sal">$${(p.salary / 1e6).toFixed(2)}M</span></button>`).join('') + '</div>';
   }
   // Formation graphic: a pitch drawn from the chosen formation, attack at
@@ -740,7 +743,7 @@ function renderTradeSide(listId, picks, countLabelId) {
     list.innerHTML = picks.map((p, i) => `
       <li>
         <span class="sub-pos sub-pos-${p.position}">${p.position}</span>
-        <span class="sub-name">${p.name}</span>
+        ${aulHead(p.id ?? p.player_id)}<span class="sub-name">${p.name}</span>
         <span class="sub-ovr">OVR ${p.ovr} &middot; $${p.salary.toLocaleString()}</span>
         ${listId === 'tp-give-list'
           ? `<select class="sub-dest" data-i="${i}"><option value="partner" ${p.release ? '' : 'selected'}>to partner</option><option value="release" ${p.release ? 'selected' : ''}>release to free agents</option></select>`
@@ -768,7 +771,7 @@ function renderTradeSearch(resultsId, searchId, posFilterId, rosterFn, picks, li
     : matches.map(p => `
       <li>
         <span class="sub-pos sub-pos-${p.position}">${p.position}</span>
-        <span class="sub-name">${p.name}</span>
+        ${aulHead(p.id ?? p.player_id)}<span class="sub-name">${p.name}</span>
         <span class="sub-ovr">OVR ${p.ovr} &middot; $${p.salary.toLocaleString()}</span>
         <button type="button" class="sub-add" data-id="${p.id}" ${picks.length >= 1 ? 'disabled' : ''}>add</button>
       </li>`).join('');

@@ -13,7 +13,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from site_nav import NAV_CSS, render_nav
+from site_nav import NAV_CSS, render_nav, BASE_PATH
 import render_dashboard
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -93,7 +93,7 @@ def render(config, players, matches):
 
     table_rows = sorted(stats, key=lambda s: (-s["goals"], -s["apps"], tn(s), s["name"]))
     data_rows = "".join(
-        f'<tr data-team="{s["team_id"]}" data-pos="{s["pos"]}"><td><b>{s["name"]}</b></td><td>{tn(s)}</td>'
+        f'<tr data-team="{s["team_id"]}" data-pos="{s["pos"]}"><td class="pl"><img class="ph" loading="lazy" alt="" src="{BASE_PATH}assets/heads/{s["id"]}.jpg"><b>{s["name"]}</b></td><td>{tn(s)}</td>'
         f'<td class="pos">{s["pos"]}</td><td class="num">{s["ovr"]}</td><td class="num">{s["apps"]}</td>'
         f'<td class="num">{s["goals"]}</td>'
         + "".join(f'<td class="num">{s["types"][t]}</td>' for t in GOAL_TYPES)

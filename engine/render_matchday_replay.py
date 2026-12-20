@@ -64,7 +64,7 @@ def xi_for(m, side, players):
     for pid in ids:
         p = players.get(pid)
         if p:
-            xi.append({"n": p["name"], "p": p["position"]})
+            xi.append({"n": p["name"], "p": p["position"], "i": p["player_id"]})
     if len(xi) != 11:  # no stored lineup: a neutral XI in the stored formation
         form = (m.get(f"{side}_formation") or "4-4-2").split("-")
         xi = [{"n": "", "p": "GK"}]

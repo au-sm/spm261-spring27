@@ -17,7 +17,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from site_nav import NAV_CSS, render_nav
+from site_nav import NAV_CSS, render_nav, BASE_PATH
 import render_dashboard
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -186,7 +186,7 @@ function render() {{
     <tr>
       <td class="pos pos-${{p.position}}">${{p.position}}</td>
       <td class="num mono">${{p.player_id}}</td>
-      <td>${{p.name}}</td>
+      <td class="pl"><img class="ph" loading="lazy" alt="" src="{BASE_PATH}assets/heads/${{p.player_id}}.jpg">${{p.name}}</td>
       <td class="num">${{p.age}}</td>
       <td class="num">${{p.att}}</td>
       <td class="num">${{p.def}}</td>

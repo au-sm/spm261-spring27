@@ -93,6 +93,7 @@ h1{font-family:"Big Shoulders Display",sans-serif;font-weight:900;text-transform
 .squad .c:last-child{border-right:0;}
 .squad .c .ps{font:700 11px Inter,sans-serif;color:var(--muted);letter-spacing:.04em;}
 .squad .c svg{display:block;margin:4px auto 2px;}
+.squad .c .hs{display:block;width:34px;height:34px;margin:4px auto 2px;border-radius:50%;object-fit:cover;border:2px solid;background:#22335f;}
 .squad .c .nm{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .squad .c.ball{background:rgba(255,200,87,.12);} .squad .c.ball .nm{color:var(--gold);}
 .row{display:grid;grid-template-columns:1fr 340px;gap:12px;margin-top:12px;}

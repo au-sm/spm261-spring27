@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from simulate import Standings, FORMATIONS
 from player_condition import conditions_for_round, INJURED_LABEL
 from scorecard import WEIGHTS as SCORECARD_WEIGHTS
-from site_nav import NAV_CSS, render_nav
+from site_nav import NAV_CSS, render_nav, BASE_PATH
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -122,7 +122,7 @@ def render(players, config, deals, matches, schedule=None, calendar=None, injuri
 
         rows_html = "".join(
             f'<tr><td class="pos pos-{p["position"]}">{p["position"]}</td>'
-            f'<td>{p["name"]}</td><td class="num">{p["ovr"]}</td>'
+            f'<td class="pl"><img class="ph" loading="lazy" alt="" src="{BASE_PATH}assets/heads/{p["player_id"]}.jpg">{p["name"]}</td><td class="num">{p["ovr"]}</td>'
             f'<td class="num">{money(p["salary"])}</td>'
             f'<td class="cond-col">{cond_cell(p)}</td></tr>'
             for p in roster

@@ -1,3 +1,6 @@
+// player headshot <img> (assets/heads/<player_id>.jpg); the site root is found from the shared stylesheet link
+var AUL_HBASE = ((document.querySelector('link[href*="assets/app.css"]') || {}).href || '').replace(/assets\/app\.css.*$/, '');
+function aulHead(id, cls) { return id == null || id === '' ? '' : '<img class="ph' + (cls ? ' ' + cls : '') + '" loading="lazy" alt="" src="' + AUL_HBASE + 'assets/heads/' + id + '.jpg" onerror="this.style.visibility=\'hidden\'">'; }
 /* Instructor page (admin/index.html). Sign in with the admin PIN that is
    stored ONLY in Apps Script Script Properties (ADMIN_PIN). The server
    returns a 12-hour instructor token, kept in sessionStorage for this tab
@@ -187,7 +190,7 @@
         '<tr><td>Sponsors owned</td><td style="text-align:right">' + esc((fin.sponsors_owned || []).join(', ') || 'none') + '</td></tr></tbody></table></section>' +
         '<details class="aul-card aul-admin" style="margin-top:12px"' + (roster.length ? ' open' : '') + '><summary style="cursor:pointer;font-weight:900;font-size:18px">Roster <span class="aul-pill' + (roster.length ? ' yes' : '') + '">' + roster.length + '</span></summary>' +
         (roster.length ? '<div style="overflow-x:auto"><table><thead><tr><th>Player</th><th>Pos</th><th>OVR</th><th>Salary</th></tr></thead><tbody>' +
-          roster.map(function (p) { return '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.position) + '</td><td>' + esc(p.ovr) + '</td><td>' + money(p.salary) + '</td></tr>'; }).join('') +
+          roster.map(function (p) { return '<tr><td class="pl">' + aulHead(p.player_id ?? p.id) + esc(p.name) + '</td><td>' + esc(p.position) + '</td><td>' + esc(p.ovr) + '</td><td>' + money(p.salary) + '</td></tr>'; }).join('') +
           '</tbody></table></div>' : '<p style="color:var(--muted);margin:4px 0 0">No players yet (before the draft).</p>') + '</details>' +
         Object.keys(TAB_TITLES).map(function (k) { return tabTable(k, r.tabs[k], pname); }).join('');
       document.getElementById('ad-back').onclick = function () { overview(round); };

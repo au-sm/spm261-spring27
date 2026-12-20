@@ -33,7 +33,7 @@ function mkTeam(info, side){
   let num = 1;
   const add = (q, bx, by) => {
     const pos = frame(t, bx, by);
-    t.players.push({team: t, name: q.n || '', short: surname(q.n) || ('#'+num), pos: q.p, num: num++, bx, by,
+    t.players.push({team: t, id: q.i ?? null, name: q.n || '', short: surname(q.n) || ('#'+num), pos: q.p, num: num++, bx, by,
                     x: pos.x, y: pos.y, vx: 0, vy: 0, tx: pos.x, ty: pos.y, ov: null});
   };
   groups[0].forEach(q => add(q, 4.5, H/2));
