@@ -122,7 +122,7 @@ def render(players, config, deals, matches, schedule=None, calendar=None, injuri
 
         rows_html = "".join(
             f'<tr><td class="pos pos-{p["position"]}">{p["position"]}</td>'
-            f'<td class="pl"><img class="ph" loading="lazy" alt="" src="{BASE_PATH}assets/heads/{p["player_id"]}.jpg">{p["name"]}</td><td class="num">{p["ovr"]}</td>'
+            f'<td class="pl"><img class="ph" loading="lazy" alt="" src="{BASE_PATH}assets/heads/{p["player_id"]}.svg">{p["name"]}</td><td class="num">{p["ovr"]}</td>'
             f'<td class="num">{money(p["salary"])}</td>'
             f'<td class="cond-col">{cond_cell(p)}</td></tr>'
             for p in roster

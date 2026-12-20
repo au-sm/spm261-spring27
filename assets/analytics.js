@@ -1,6 +1,6 @@
-// player headshot <img> (assets/heads/<player_id>.jpg); the site root is found from the shared stylesheet link
+// player headshot <img> (assets/heads/<player_id>.svg); the site root is found from the shared stylesheet link
 var AUL_HBASE = ((document.querySelector('link[href*="assets/app.css"]') || {}).href || '').replace(/assets\/app\.css.*$/, '');
-function aulHead(id, cls) { return id == null || id === '' ? '' : '<img class="ph' + (cls ? ' ' + cls : '') + '" loading="lazy" alt="" src="' + AUL_HBASE + 'assets/heads/' + id + '.jpg" onerror="this.style.visibility=\'hidden\'">'; }
+function aulHead(id, cls) { return id == null || id === '' ? '' : '<img class="ph' + (cls ? ' ' + cls : '') + '" loading="lazy" alt="" src="' + AUL_HBASE + 'assets/heads/' + id + '.svg" onerror="this.style.visibility=\'hidden\'">'; }
 /* AU Soccer League: Data Analysis page (Dashboard / Predictions / Analysis Lab).
    Data comes from the JSON block engine/render_analytics.py embeds in the page.
    Charts are plain SVG; statistics (OLS, logistic regression, correlations)

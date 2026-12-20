@@ -73,7 +73,7 @@ def render(config, players, finances, injuries, state):
         for _k, v in sorted(teams.items(), key=lambda kv: int(kv[0])))
 
     injured_rows = "".join(
-        f'<tr><td>{escape(team_name.get(r["team_id"], ""))}</td><td class="pl"><img class="ph" loading="lazy" alt="" src="{BASE_PATH}assets/heads/{r["id"]}.jpg">{escape(r["name"])}</td><td>{r["pos"]}</td>'
+        f'<tr><td>{escape(team_name.get(r["team_id"], ""))}</td><td class="pl"><img class="ph" loading="lazy" alt="" src="{BASE_PATH}assets/heads/{r["id"]}.svg">{escape(r["name"])}</td><td>{r["pos"]}</td>'
         f'<td class="num mono">{r["ovr"]}</td><td class="num mono">Round {r["injured_until"]}</td>'
         f'<td class="num mono"><b>Round {r["injured_until"] + 1}</b></td></tr>'
         for r in sorted(roster, key=lambda r: (int(r["team_id"]), r["name"])) if r["injured_until"])

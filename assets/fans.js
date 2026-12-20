@@ -13,7 +13,7 @@
   var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
   var kfmt = function (n) { return n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "k" : fmt(n); };
   var money = function (n) { return "$" + fmt(n); };
-  var head = function (id) { return '<img class="ph" loading="lazy" alt="" src="' + BASE + "assets/heads/" + esc(id) + '.jpg" onerror="this.style.visibility=\'hidden\'">'; };
+  var head = function (id) { return '<img class="ph" loading="lazy" alt="" src="' + BASE + "assets/heads/" + esc(id) + '.svg" onerror="this.style.visibility=\'hidden\'">'; };
   var shortName = function (n) { return n.length <= 12 ? n : n.split(" ").slice(-1)[0].slice(0, 12); };
   var teamById = {}; D.teams.forEach(function (t) { teamById[t.id] = t; });
   var sel = $("fd-team");

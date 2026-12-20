@@ -1,6 +1,6 @@
-// player headshot <img> (assets/heads/<player_id>.jpg); the site root is found from the shared stylesheet link
+// player headshot <img> (assets/heads/<player_id>.svg); the site root is found from the shared stylesheet link
 var AUL_HBASE = ((document.querySelector('link[href*="assets/app.css"]') || {}).href || '').replace(/assets\/app\.css.*$/, '');
-function aulHead(id, cls) { return id == null || id === '' ? '' : '<img class="ph' + (cls ? ' ' + cls : '') + '" loading="lazy" alt="" src="' + AUL_HBASE + 'assets/heads/' + id + '.jpg" onerror="this.style.visibility=\'hidden\'">'; }
+function aulHead(id, cls) { return id == null || id === '' ? '' : '<img class="ph' + (cls ? ' ' + cls : '') + '" loading="lazy" alt="" src="' + AUL_HBASE + 'assets/heads/' + id + '.svg" onerror="this.style.visibility=\'hidden\'">'; }
 /* Instructor page (admin/index.html). Sign in with the admin PIN that is
    stored ONLY in Apps Script Script Properties (ADMIN_PIN). The server
    returns a 12-hour instructor token, kept in sessionStorage for this tab

@@ -186,7 +186,7 @@ function render() {{
     <tr>
       <td class="pos pos-${{p.position}}">${{p.position}}</td>
       <td class="num mono">${{p.player_id}}</td>
-      <td class="pl"><img class="ph" loading="lazy" alt="" src="{BASE_PATH}assets/heads/${{p.player_id}}.jpg">${{p.name}}</td>
+      <td class="pl"><img class="ph" loading="lazy" alt="" src="{BASE_PATH}assets/heads/${{p.player_id}}.svg">${{p.name}}</td>
       <td class="num">${{p.age}}</td>
       <td class="num">${{p.att}}</td>
       <td class="num">${{p.def}}</td>
