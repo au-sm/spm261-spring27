@@ -81,7 +81,7 @@ def render(config, deals, trades, calendar):
 
     if session is not None:
         close = sessions[session]["closes_before_round"]
-        banner = (f'<b>{sessions[session]["name"]} is OPEN.</b> Every team must make one move: a 1-for-1 trade both teams accept, or a free-agent swap. '
+        banner = (f'<b>{sessions[session]["name"]} is OPEN.</b> Every team must make one move: a 1-for-1 trade both teams accept, or a free-agent swap. No move by the close means a $500,000 fine. '
                   f'It closes when Round {close} is simulated.')
         banner_cls = "open"
     else:

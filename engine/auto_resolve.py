@@ -298,8 +298,7 @@ def resolve_trades(trade_proposals):
     local TV, since it needs to catch newly-accepted trades AND
     re-check anything still sitting accepted-but-unapplied against
     today's deadline."""
-    if not trade_proposals:
-        return []
+    # runs even with no proposals so a closed session's missed-move fines are assessed
     proposals_path = os.path.join(BASE, "_pulled_trade_proposals.json")
     with open(proposals_path, "w") as f:
         json.dump(trade_proposals, f)
@@ -322,6 +321,10 @@ def resolve_trades(trade_proposals):
     for t in after.get("voided", []):
         if t["proposal_id"] not in before_ids:
             actions.append(f"trade voided: {t.get('void_reason', '')}")
+    for sess, fines in after.get("missed_move_fines", {}).items():
+        for tid in fines:
+            if tid not in before.get("missed_move_fines", {}).get(sess, {}):
+                actions.append(f"missed-move fine: team {tid}, session {int(sess) + 1}")
     return actions
 
 
@@ -380,6 +383,8 @@ def main():
                 actions.append(resolve_round_now(next_round, team_name_by_id, team_pin_by_id, export["lineups"],
                                                export.get("ticket_plans", [])))
                 config = load_json("league_config.json")
+                # the round just played may have closed a trade session
+                actions.extend(resolve_trades([]))
         elif config["phase"] in ("draft", "season"):
             print("Round resolution is manual-only: skipping (set RESOLVE_ROUNDS=1).")
 

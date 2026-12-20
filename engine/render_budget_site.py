@@ -58,6 +58,10 @@ def render(config, players, finances):
         ("tv_revenue", "National TV"),
     ]
 
+    trades_path = os.path.join(BASE, "data", "trades.json")
+    trades = load_json("trades.json") if os.path.exists(trades_path) else {}
+    cash_net = trades.get("team_cash_net", {})
+
     rows = []
     total_cap_used = 0
     total_budget_available = 0
@@ -68,7 +72,8 @@ def render(config, players, finances):
         cap_left = cap - cap_used
         revenue_total = sum(rec.get(field, 0) for field, _ in REVENUE_FIELDS)
         medical = health.team_spend(tid)
-        available = starting_budget + revenue_total - medical
+        trade_cash = cash_net.get(str(tid), 0)  # cash sent/received in trades, minus missed-move fines
+        available = starting_budget + revenue_total - medical + trade_cash
         total_cap_used += cap_used
         total_budget_available += available
 
@@ -87,6 +92,7 @@ def render(config, players, finances):
           <td class="cap-cell"><div class="cap-bar"><div class="cap-bar-fill" style="width:{cap_pct}%"></div></div></td>
           {revenue_cells}
           <td class="num mono">{"&minus;" + money(medical) if medical else money(0)}</td>
+          <td class="num mono">{"&minus;" + money(-trade_cash) if trade_cash < 0 else money(trade_cash)}</td>
           <td class="num mono total-cell">{money(available)}</td>
         </tr>''')
     team_rows_html = "".join(rows)
@@ -226,6 +232,7 @@ footer{{max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
             <th>Cap Room</th>
             {revenue_header_cells}
             <th class="num">Medical Spend</th>
+            <th class="num">Trades &amp; Fines</th>
             <th class="num">Cash Available</th>
           </tr>
         </thead>
@@ -234,7 +241,8 @@ footer{{max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
     </div>
     <p class="section-note">National and Local TV revenue post together on TV Revenue Day. Both read {money(0)} until then &mdash; that's expected, not a bug.
     Medical Spend is what a team has paid at the Player Health Hub; it comes out of cash on hand but does not
-    reduce the Revenue component of the Season Scorecard.</p>
+    reduce the Revenue component of the Season Scorecard.
+    Trades &amp; Fines is cash paid or received in trades, minus any {money(500_000)} fine for ending a trade session without making the one required move.</p>
   </section>
 </div>
 

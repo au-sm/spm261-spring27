@@ -291,6 +291,7 @@ def main():
             f"  Session: {session_txt}. This team has made {moved}/1 move this session.",
             f"  Rule summary: each team makes exactly ONE move per session (1 player out, 1 in): either a 1-for-1 trade "
             f"that both teams accept, or release 1 player and sign 1 free agent. A trade counts as the move for both teams. "
+            f"The move is mandatory: a team with no move when the session closes is fined $500,000 cash. "
             f"Both teams must stay at or under the {short_money(cap)} salary cap after a deal. "
             f"Free agents go to the lowest-ranked team first: this team is #{priority.index(tid) + 1} of {len(team_ids)} in free-agent priority (1 = first pick).",
             f"  This team: payroll {short_money(payrolls[tid])}, cap room {short_money(cap - payrolls[tid])}. "

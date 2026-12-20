@@ -32,6 +32,10 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # teams accept, or release 1 player and sign 1 free agent.
 MOVES_PER_SESSION = 1
 
+# A team that ends a trade session without making its one move is fined
+# this much cash, once per session, when that session closes.
+MISSED_MOVE_FINE = 500_000
+
 
 def load_json(name):
     with open(os.path.join(BASE, "data", name)) as f:
@@ -70,6 +74,32 @@ def open_session(sessions, matches):
         if played < close:
             return i
     return None
+
+
+def assess_missed_moves(trades, sessions, matches, team_ids):
+    """Fines every team that made no move in a trade session that has now
+    closed (its closes_before_round has been simulated). Each session is
+    assessed once; the fine comes out of the team's cash via team_cash_net
+    and is also listed in missed_move_fines for the pages."""
+    played = max((m["round"] for m in matches if m.get("stage", "regular") == "regular"), default=0)
+    fines = trades.setdefault("missed_move_fines", {})
+    fined = []
+    for i, s in enumerate(sessions):
+        close = s.get("closes_before_round")
+        if close is None or played < close or str(i) in fines:
+            continue
+        counts = trades["session_trade_count"].get(str(i), {})
+        fines[str(i)] = {}
+        for tid in sorted(team_ids):
+            if counts.get(str(tid), 0) < MOVES_PER_SESSION:
+                fines[str(i)][str(tid)] = MISSED_MOVE_FINE
+                trades["team_cash_net"][str(tid)] = trades["team_cash_net"].get(str(tid), 0) - MISSED_MOVE_FINE
+                fined.append((s["name"], tid))
+    return fined
+
+
+def team_fines(trades, team_id):
+    return sum(f.get(str(team_id), 0) for f in trades.get("missed_move_fines", {}).values())
 
 
 def team_cap_used(players_by_id, team_id):
@@ -258,6 +288,9 @@ def main():
         trades["applied"].append({**prop, "applied_at": today, "session": session})
         applied_count += 1
         print(f"  Applied trade {pid}: team {proposer} <-> team {receiver} ({count} out/in, {len(signed)} free agent)")
+
+    for name, tid in assess_missed_moves(trades, sessions, matches, team_ids):
+        print(f"  Fined team {tid} ${MISSED_MOVE_FINE:,}: no move in {name}")
 
     save_players(list(players_by_id.values()))
     save_json("trades.json", trades)
