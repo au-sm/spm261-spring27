@@ -16,7 +16,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from scorecard import WEIGHTS, RANK_STEP, linear_rank_points
+from scorecard import WEIGHTS, RANK_STEP, linear_rank_points, fan_rank_step
 from player_condition import (
     TIERS as CONDITION_TIERS, INJURED_MULTIPLIER, INJURY_CHANCE_PER_START, INJURY_DURATION_RANGE,
 )
@@ -151,7 +151,7 @@ def render(config, deals, calendar=None, ltv_deals=None):
     dummy_ranked = list(range(config["n_teams"]))
     worked_revenue_pts = linear_rank_points(dummy_ranked, WEIGHTS["revenue"])[dummy_ranked[2]]  # 3rd place
     worked_rationale_pts = round(0.875 * WEIGHTS["rationale"], 2)  # illustrative strong-but-not-perfect score
-    worked_fan_pts = linear_rank_points(dummy_ranked, WEIGHTS["fan_satisfaction"])[dummy_ranked[1]]  # 2nd place
+    worked_fan_pts = linear_rank_points(dummy_ranked, WEIGHTS["fan_satisfaction"], fan_rank_step(config))[dummy_ranked[1]]  # 2nd place
     worked_total = round(WEIGHTS["ranking"] + WEIGHTS["playoffs"] + worked_revenue_pts + worked_fan_pts + worked_rationale_pts, 2)
     last_ranking_pts = linear_rank_points(dummy_ranked, WEIGHTS["ranking"])[dummy_ranked[-1]]
     last_revenue_pts = linear_rank_points(dummy_ranked, WEIGHTS["revenue"])[dummy_ranked[-1]]
@@ -190,7 +190,7 @@ def render(config, deals, calendar=None, ltv_deals=None):
             <tr><td>Standings Rank</td><td class="num">{WEIGHTS["ranking"]}</td><td>Did your team win?</td><td>1st = {WEIGHTS["ranking"]}, &minus;{RANK_STEP} pt per place down (last of {config["n_teams"]} = {last_ranking_pts})</td></tr>
             <tr><td>Playoff Qualification</td><td class="num">{WEIGHTS["playoffs"]}</td><td>Did you make the playoffs?</td><td>Flat: full {WEIGHTS["playoffs"]} pts for finishing in the top {config["playoff_teams"]}, 0 otherwise &mdash; not tiered, since finishing 1st vs. {config["playoff_teams"]}th is already rewarded by Ranking</td></tr>
             <tr><td>Business Revenue</td><td class="num">{WEIGHTS["revenue"]}</td><td>Did you run it as a business?</td><td>1st = {WEIGHTS["revenue"]}, &minus;{RANK_STEP} pt per place down (last of {config["n_teams"]} = {last_revenue_pts}) &mdash; ticket + sponsorship + national TV + local TV + jersey revenue</td></tr>
-            <tr><td>Fan Satisfaction</td><td class="num">{WEIGHTS["fan_satisfaction"]}</td><td>Do your fans love the club?</td><td>1st = {WEIGHTS["fan_satisfaction"]}, &minus;{RANK_STEP} pt per place down, never below 0 &mdash; final fan satisfaction on the Fan Dashboard</td></tr>
+            <tr><td>Fan Satisfaction</td><td class="num">{WEIGHTS["fan_satisfaction"]}</td><td>Do your fans love the club?</td><td>1st = {WEIGHTS["fan_satisfaction"]}, &minus;{fan_rank_step(config):g} pt per place down (last of {config["n_teams"]} = {linear_rank_points(list(range(config["n_teams"])), WEIGHTS["fan_satisfaction"], fan_rank_step(config))[config["n_teams"] - 1]:g}) &mdash; final fan satisfaction on the Fan Dashboard</td></tr>
             <tr><td>Decision Rationale</td><td class="num">{WEIGHTS["rationale"]}</td><td>Could you explain your calls?</td><td>Average grade on the written explanation you submit with your Weekly Lineup, as a % of {WEIGHTS["rationale"]}</td></tr>
           </tbody></table>
           <p class="callout">A well-reasoned decision that loses to bad luck scores exactly as well, on Rationale, as one
@@ -203,7 +203,7 @@ def render(config, deals, calendar=None, ltv_deals=None):
           <strong>Fan satisfaction</strong> (0&ndash;100, every club starts near 60) moves after every match:
           win +5, draw +1, loss &minus;5; &plusmn;1 per goal of margin (up to 3); a starting XI with more Star Power helps;
           at home, cheaper tickets and fuller stands help; 3 wins in a row +2, 3 losses in a row &minus;3; and it drifts 20% of
-          the way back toward 60 each match. The final value is ranked for the Fan Satisfaction points.
+          the way back toward 60 each match. <strong>Your replies to your own fans in the Fan Zone count too:</strong> each reply is rated &minus;2 (rude) to +2 (respectful, answers what the fan said, honest and specific), an ignored post counts as &minus;1, and that match's satisfaction moves by 2.5 &times; the average (all ignored &minus;2.5, all excellent +5, all rude &minus;5). The final value is ranked for the Fan Satisfaction points.
           <strong>Jersey sales</strong> ($85 each) come from your followers and how happy your fans are; stars, forwards
           and goal scorers sell the most. Jersey money is added to your cash and counts toward Business Revenue.</p>
           <h3>Worked Example</h3>

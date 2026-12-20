@@ -40,6 +40,9 @@ def round_dates(calendar):
 
 def render(config, calendar, matches):
     feed = fan_posts.build_feed(config, matches, round_dates(calendar))
+    # post id -> text, read by the backend to rate an owner's reply (backend.gs rateFanReply_)
+    with open(os.path.join(BASE, "data", "fan_posts.json"), "w") as f:
+        json.dump({p["id"]: p["text"] for p in feed if p.get("id")}, f, separators=(",", ":"))
     teams = [{"id": t["team_id"], "name": t["name"]} for t in config["teams"]]
     team_opts = "".join(f'<option value="{t["id"]}">{escape(t["name"])}</option>'
                         for t in sorted(teams, key=lambda t: t["name"].lower()))
@@ -121,6 +124,7 @@ footer{{text-align:center;color:var(--muted);font-size:12px;padding:20px;}}
   <section class="fz-owner" id="fz-owner">
     <h2>Owners: answer your fans</h2>
     <p>Every post by <b>your own club&rsquo;s fans</b> needs a reply from you, the owner, before the next round is played. Thank them, explain a decision, or tell them your plan. Replies are public and appear under the post.</p>
+    <p><b>Your replies move your Fan Satisfaction</b> (worth 10 points of your Season Scorecard). Each reply is rated for how fans take it, from &minus;2 (rude) to +2 (respectful, answers what the fan actually said, honest and specific). An ignored post counts as &minus;1. Bland copy-paste replies count as 0.</p>
     <div class="fz-owner-row">
       <select id="fz-owner-team" class="sub-team-select" aria-label="Your team"><option value="">Your team</option>{team_opts}</select>
       <input id="fz-owner-pin" class="sub-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Team PIN" aria-label="Team PIN">

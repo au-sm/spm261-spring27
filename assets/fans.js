@@ -145,12 +145,16 @@
     var emo = lastEmo(T);
     var topEmo = emo ? D.emotions.slice().sort(function (a, b) { return emo[b] - emo[a]; })[0] : null;
     var satD = T.sat - T.start.sat, folG = (T.followers / T.start.followers - 1) * 100;
+    var rep = { due: 0, ans: 0, tsum: 0, eff: 0, tone: null };
+    T.hist.forEach(function (h) { var r = h.replies || {}; rep.due += r.due || 0; rep.ans += r.answered || 0; rep.eff += r.effect || 0; if (r.tone != null) rep.tsum += r.tone * r.answered; });
+    if (rep.ans) rep.tone = rep.tsum / rep.ans;
     var satRank = D.teams.slice().sort(function (a, b) { return b.sat - a.sat; }).indexOf(T) + 1;
 
     $("fd-tiles").innerHTML = [
       ["Fan satisfaction", T.sat.toFixed(0) + "/100", (satD >= 0 ? "+" : "") + satD.toFixed(1) + " this season" + (D.rounds.length ? " · #" + satRank + " of " + D.teams.length : "")],
       ["Social followers", kfmt(T.followers), (folG >= 0 ? "+" : "") + folG.toFixed(1) + "% since the start"],
       ["Jerseys sold", fmt(T.jersey_units), money(T.jersey_units * D.jersey_price) + " in sales"],
+      ["Fan replies", rep.due ? rep.ans + "/" + rep.due : "—", rep.due ? (rep.tone == null ? "no replies yet" : "avg tone " + (rep.tone > 0 ? "+" : "") + rep.tone.toFixed(1) + " of ±2") + " · " + (rep.eff >= 0 ? "+" : "") + rep.eff.toFixed(1) + " satisfaction" : "no fan posts yet"],
       ["Fan mood now", topEmo || "—", topEmo ? emo[topEmo].toFixed(0) + "% of fan reactions" : "no match played yet"]
     ].map(function (t) { return '<div class="tile"><div class="k">' + t[0] + '</div><div class="v">' + esc(t[1]) + '</div><div class="d">' + esc(t[2]) + "</div></div>"; }).join("");
 
@@ -164,15 +168,18 @@
       tip: function (i) {
         var p = satS[i], h = p.h;
         return "<b>" + p.r + "</b> " + (h ? h.res + " " + h.score + " vs " + esc(h.opp) : p.bye ? "bye" : "before Round 1") +
-          "<br>" + esc(T.name) + ": " + p.v.toFixed(1) + " · league avg " + satAvg[i].v.toFixed(1);
+          "<br>" + esc(T.name) + ": " + p.v.toFixed(1) + " · league avg " + satAvg[i].v.toFixed(1) +
+          (h && h.replies && h.replies.due ? "<br>Owner replies: " + h.replies.answered + "/" + h.replies.due + " answered (" + (h.replies.effect >= 0 ? "+" : "") + h.replies.effect.toFixed(1) + ")" : "");
       }
     });
     bars($("fd-sat-all"), D.teams.slice().sort(function (a, b) { return b.sat - a.sat; }).map(function (t) {
       return { name: t.name, v: t.sat, label: t.sat.toFixed(0), me: t.id === me };
     }), 100);
-    table($("fd-sat-tab"), ["Round", "Result", "Satisfaction", "League avg"], satS.map(function (p, i) {
-      return [p.r, p.h ? p.h.res + " " + p.h.score + " vs " + esc(p.h.opp) : (p.bye ? "bye" : "—"), p.v.toFixed(1), satAvg[i].v.toFixed(1)];
-    }), [2, 3]);
+    table($("fd-sat-tab"), ["Round", "Result", "Owner replies", "Reply effect", "Satisfaction", "League avg"], satS.map(function (p, i) {
+      var r = p.h && p.h.replies;
+      return [p.r, p.h ? p.h.res + " " + p.h.score + " vs " + esc(p.h.opp) : (p.bye ? "bye" : "—"),
+        r && r.due ? r.answered + "/" + r.due : "—", r && r.due ? (r.effect >= 0 ? "+" : "") + r.effect.toFixed(1) : "—", p.v.toFixed(1), satAvg[i].v.toFixed(1)];
+    }), [3, 4, 5]);
 
     /* sentiment */
     $("fd-emo-leg").innerHTML = D.emotions.map(function (e, i) { return '<span><i class="e' + i + '"></i>' + e + "</span>"; }).join("");

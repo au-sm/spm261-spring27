@@ -26,7 +26,7 @@ from docx.shared import Pt, Inches
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 sys.path.insert(0, os.path.dirname(__file__))
-from scorecard import WEIGHTS, RANK_STEP, linear_rank_points
+from scorecard import WEIGHTS, RANK_STEP, linear_rank_points, fan_rank_step
 from rulebook_app import APP_TITLE, APP_SECTIONS, GLOSSARY_EXTRA
 import rulebook_app
 from player_condition import (
@@ -94,7 +94,7 @@ def build(config, deals, calendar=None, ltv_deals=None):
     dummy_ranked = list(range(config["n_teams"]))
     worked_revenue_pts = linear_rank_points(dummy_ranked, WEIGHTS["revenue"])[dummy_ranked[2]]
     worked_rationale_pts = round(0.875 * WEIGHTS["rationale"], 2)
-    worked_fan_pts = linear_rank_points(dummy_ranked, WEIGHTS["fan_satisfaction"])[dummy_ranked[1]]  # 2nd place
+    worked_fan_pts = linear_rank_points(dummy_ranked, WEIGHTS["fan_satisfaction"], fan_rank_step(config))[dummy_ranked[1]]  # 2nd place
     worked_total = round(WEIGHTS["ranking"] + WEIGHTS["playoffs"] + worked_revenue_pts + worked_fan_pts + worked_rationale_pts, 2)
     last_ranking_pts = linear_rank_points(dummy_ranked, WEIGHTS["ranking"])[dummy_ranked[-1]]
     last_revenue_pts = linear_rank_points(dummy_ranked, WEIGHTS["revenue"])[dummy_ranked[-1]]
@@ -139,7 +139,7 @@ def build(config, deals, calendar=None, ltv_deals=None):
          f'1st = {WEIGHTS["revenue"]}, -{RANK_STEP} pt per place down (last of {config["n_teams"]} = {last_revenue_pts}) '
          f'— ticket + sponsorship + national TV + local TV + jersey revenue'),
         ("Fan Satisfaction", WEIGHTS["fan_satisfaction"], "Do your fans love the club?",
-         f'1st = {WEIGHTS["fan_satisfaction"]}, -{RANK_STEP} pt per place down, never below 0 — final fan satisfaction on the Fan Dashboard'),
+         f'1st = {WEIGHTS["fan_satisfaction"]}, -{fan_rank_step(config):g} pt per place down (last of {config["n_teams"]} = {linear_rank_points(list(range(config["n_teams"])), WEIGHTS["fan_satisfaction"], fan_rank_step(config))[config["n_teams"] - 1]:g}) — final fan satisfaction on the Fan Dashboard'),
         ("Decision Rationale", WEIGHTS["rationale"], "Could you explain your calls?",
          f'Average grade on the written explanation you submit with your Weekly Lineup, as a % of {WEIGHTS["rationale"]}'),
     ])
@@ -155,7 +155,10 @@ def build(config, deals, calendar=None, ltv_deals=None):
         "Both are on the Fan Dashboard and are rebuilt from the played matches after every round. Fan satisfaction "
         "(0-100, every club starts near 60) moves after every match: win +5, draw +1, loss -5; +/-1 per goal of margin "
         "(up to 3); a starting XI with more Star Power helps; at home, cheaper tickets and fuller stands help; 3 wins in a "
-        "row +2, 3 losses in a row -3; and it drifts 20% of the way back toward 60 each match. The final value is ranked "
+        "row +2, 3 losses in a row -3; and it drifts 20% of the way back toward 60 each match. Your replies to your own fans "
+        "in the Fan Zone count too: each reply is rated -2 (rude) to +2 (respectful, answers what the fan said, honest and "
+        "specific), an ignored post counts as -1, and that match's satisfaction moves by 2.5 x the average (all ignored "
+        "-2.5, all excellent +5, all rude -5). The final value is ranked "
         "for the Fan Satisfaction points. Jersey sales ($85 each) come from your followers and how happy your fans are; "
         "stars, forwards and goal scorers sell the most. Jersey money is added to your cash and counts toward Business Revenue."
     )

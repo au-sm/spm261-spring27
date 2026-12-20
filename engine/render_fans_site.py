@@ -46,7 +46,7 @@ def render(config, data):
 <label class="pick">Club <select id="fd-team"></select></label></div>
 <section class="tiles" id="fd-tiles" aria-live="polite"></section>
 
-<section class="card"><h2>Fan satisfaction</h2><p class="lede">0&ndash;100 after every match. Your final satisfaction rank is worth 10 points of your Season Scorecard. Wins, goals, star players, fair ticket prices and full stands raise it; losses and losing streaks lower it.</p>
+<section class="card"><h2>Fan satisfaction</h2><p class="lede">0&ndash;100 after every match. Your final satisfaction rank is worth 10 points of your Season Scorecard. Wins, goals, star players, fair ticket prices and full stands raise it; losses and losing streaks lower it. How the owner answers fans in the Fan Zone moves it too: good replies raise it, ignored or rude replies lower it.</p>
 <div class="grid2"><div><h3 id="fd-sat-t">Satisfaction by round</h3><div class="chart" id="fd-sat"></div></div>
 <div><h3>All clubs, latest</h3><div class="bars" id="fd-sat-all"></div></div></div>
 <details><summary>Show as a table</summary><div id="fd-sat-tab"></div></details></section>

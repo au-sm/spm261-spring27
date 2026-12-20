@@ -351,6 +351,19 @@ def write_owners_meeting(data):
         json.dump(out, f, indent=1)
 
 
+def write_fan_replies(rows):
+    """FanReplies tab -> data/fan_replies.json (no reply text, which stays on the Fan Zone page):
+    who answered which fan post, and how fans took it (tone -2..+2, rated by the backend).
+    engine/fan_metrics.py turns this into the Fan Satisfaction reply effect."""
+    if rows is None:
+        return
+    out = [{"team_id": int(r["team_id"]), "post_id": str(r["post_id"]),
+            "tone": 0 if r.get("tone") in (None, "") else max(-2, min(2, int(r["tone"])))}
+           for r in rows if str(r.get("team_id", "")).lstrip("-").isdigit() and r.get("post_id")]
+    with open(os.path.join(BASE, "data", "fan_replies.json"), "w") as f:
+        json.dump(out, f, indent=1)
+
+
 def write_training_plans(rows):
     """TrainingPlans tab -> data/training_plans.json (engine/training.py
     reads it when a round resolves). Skipped if the backend predates it."""
@@ -371,6 +384,7 @@ def main():
     coach_mood.write_talk(export.get("coach_mood", []))
     write_owners_meeting(export.get("owners_meeting"))
     write_training_plans(export.get("training_plans"))
+    write_fan_replies(export.get("fan_replies"))
     team_name_by_id = {str(t["id"]): t["name"] for t in sheet_teams}
     team_pin_by_id = {str(t["id"]): t["pin"] for t in sheet_teams}
 

@@ -67,7 +67,13 @@ def load_rationale_scores():
 RANK_STEP = 1  # points lost per rank below 1st -- see linear_rank_points()
 
 
-def linear_rank_points(ranked_team_ids, max_points):
+def fan_rank_step(config):
+    """Points lost per place in Fan Satisfaction: league_config.json fan_rank_step
+    (default RANK_STEP). SPM261 (14 teams) uses 0.75 so 14th still earns 0.25 (user, 2026-12-20)."""
+    return float(config.get("fan_rank_step", RANK_STEP))
+
+
+def linear_rank_points(ranked_team_ids, max_points, step=RANK_STEP):
     """ranked_team_ids: best-first list of team_ids (ties broken by caller).
     1st place gets max_points; every place below the one above it costs
     exactly RANK_STEP point, not a fraction of max_points spread evenly
@@ -75,7 +81,7 @@ def linear_rank_points(ranked_team_ids, max_points):
     zero -- last place still loses relative to everyone else (that's the
     point of ranking it at all), but isn't wiped out for simply finishing
     18th out of 18 in one component of a four-part grade."""
-    return {tid: max(0, max_points - RANK_STEP * i) for i, tid in enumerate(ranked_team_ids)}
+    return {tid: round(max(0, max_points - step * i), 2) for i, tid in enumerate(ranked_team_ids)}
 
 
 def compute_scorecards():
@@ -121,7 +127,7 @@ def compute_scorecards():
     sat = {t["id"]: t["sat"] for t in fan["teams"]}
     table_pos = {tid: i for i, tid in enumerate(ranked_ids)}
     fan_ranked = sorted(team_ids, key=lambda tid: (-sat.get(tid, 0), table_pos.get(tid, 99)))
-    fan_points = linear_rank_points(fan_ranked, WEIGHTS["fan_satisfaction"])
+    fan_points = linear_rank_points(fan_ranked, WEIGHTS["fan_satisfaction"], fan_rank_step(config))
 
     # --- RATIONALE (20 pts, average % across graded rounds) ---
     rationale_points = {}

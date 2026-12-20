@@ -17,6 +17,10 @@ FAN SATISFACTION (0-100), after every match:
   crowd_effect (home matches): (attendance rate - 0.6) * 10
   streak_effect: 3 wins in a row +2, 3 losses in a row -3
   the last term (0.2 x the gap) pulls satisfaction back toward 60 (fans forgive and forget)
+  reply_effect: after every match some of your own fans post in the Fan Zone and expect the
+    owner to answer. Each post scores its reply's tone (-2 rude .. +2 excellent, rated when
+    sent) or -1 if ignored; reply_effect = 2.5 x the average over that match's posts
+    (all ignored -2.5, all excellent +5, all rude -5). It lands on that match's value.
 
 FAN SENTIMENT: six emotions scored from the same match facts and shown as shares
   of 100%: Joy, Excitement, Trust, Surprise, Frustration, Sadness.
@@ -88,7 +92,33 @@ def _avg(xs, d=55.0):
     return sum(xs) / len(xs) if xs else d
 
 
-def compute(config, players, matches):
+def load_replies(base=None):
+    import json
+    import os
+    base = base or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    p = os.path.join(base, "data", "fan_replies.json")
+    if not os.path.exists(p):
+        return []
+    with open(p) as f:
+        return json.load(f)
+
+
+def owed_posts(config, matches):
+    """{(team_id, round_label): [post_id, ...]} -- the fan posts each owner should answer."""
+    import fan_posts
+    owed = {}
+    for p in fan_posts.build_feed(config, matches):
+        if not p.get("id"):
+            continue
+        lab = p["id"].split(".")[0]
+        owed.setdefault((int(p["author"]["team"]), lab), []).append(p["id"])
+    return owed
+
+
+def compute(config, players, matches, replies=None):
+    replies = load_replies() if replies is None else replies
+    tone_by_post = {(int(r["team_id"]), str(r["post_id"])): int(r.get("tone") or 0) for r in replies}
+    owed = owed_posts(config, matches)
     teams = config["teams"]
     seed = config.get("season_seed", 0)
     by_id = {str(p["player_id"]): p for p in players}
@@ -164,15 +194,18 @@ def compute(config, players, matches):
             sat = prev + {"W": 5, "D": 1, "L": -5}[res] + max(-3, min(3, gd)) + (star - 55) * 0.05 \
                 + price_eff + crowd + (2 if wstreak else 0) - (3 if lstreak else 0) \
                 - 0.2 * (prev - 60)
-            sat = max(5.0, min(98.0, sat))
+            due = owed.get((tid, lab), [])
+            answered = [tone_by_post[(tid, pid)] for pid in due if (tid, pid) in tone_by_post]
+            reply_eff = 2.5 * (sum(answered) - (len(due) - len(answered))) / len(due) if due else 0.0
+            sat = max(5.0, min(98.0, sat + reply_eff))
             S["sat"] = sat
             emo = {
                 "Joy": (5 if res == "W" else 1 if res == "D" else 0) + gf * 0.6,
                 "Excitement": 0.5 + gf * 0.8 + (gf + ga) * 0.3 + star / 60 + (2 if res == "W" and gd >= 2 else 0),
-                "Trust": 1 + max(0.0, sat - 50) / 8 + (1.5 if wstreak else 0),
+                "Trust": 1 + max(0.0, sat - 50) / 8 + (1.5 if wstreak else 0) + max(0.0, reply_eff) * 0.6,
                 "Surprise": 0.5 + (4 if upset else 0) + (1.5 if abs(gd) >= 3 else 0),
                 "Frustration": 0.5 + (4 if res == "L" else 0) + (1.5 if lstreak else 0)
-                + (1.5 if res == "L" and price_eff < 0 else 0),
+                + (1.5 if res == "L" and price_eff < 0 else 0) + max(0.0, -reply_eff) * 0.8,
                 "Sadness": 0.3 + (2.5 if res == "L" else 0) + (2 if gd <= -3 else 0) + (0.5 if res == "D" else 0),
             }
             tot = sum(emo.values())
@@ -195,7 +228,10 @@ def compute(config, players, matches):
             S["units"] += sold
             S["hist"].append({"r": lab, "opp": next((t["name"] for t in teams if int(t["team_id"]) == int(m[f"{other}_id"])), ""),
                               "res": res, "score": f"{gf}-{ga}", "sat": round(sat, 1), "followers": round(S["followers"]),
-                              "emo": emo, "jersey": round(sold)})
+                              "emo": emo, "jersey": round(sold),
+                              "replies": {"due": len(due), "answered": len(answered),
+                                          "tone": round(sum(answered) / len(answered), 2) if answered else None,
+                                          "effect": round(reply_eff, 2)}})
 
     out_teams = []
     for tid, S in T.items():

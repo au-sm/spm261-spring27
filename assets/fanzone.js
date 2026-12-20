@@ -288,8 +288,9 @@
       var body = { type: 'fan_reply', team_id: OWNER.team, pin: ($('fz-owner-pin').value || '').trim(), post_id: id, text: text };
       AUL.post(window.aulAuth ? aulAuth(body) : body).then(function (r) {
         if (!r.ok) { sb.disabled = false; sb.textContent = 'Reply as owner'; ownerMsg('Not sent: ' + r.error, 'err'); return; }
-        REPLIES[id] = { post_id: id, team_id: OWNER.team, text: r.text }; delete EDIT[id];
+        REPLIES[id] = { post_id: id, team_id: OWNER.team, text: r.text, tone: r.tone }; delete EDIT[id];
         drawTracker(); ownerStatus(); draw();
+        if (r.tone_label) ownerMsg('Reply posted. ' + r.tone_label + (r.tone_reason && r.tone_reason !== 'not rated' ? ': ' + r.tone_reason : '') + '. This moves your Fan Satisfaction.', r.tone < 0 ? 'err' : 'ok');
       }).catch(function () { sb.disabled = false; sb.textContent = 'Reply as owner'; ownerMsg('Could not reach the league server. Please try again.', 'err'); });
       return;
     }

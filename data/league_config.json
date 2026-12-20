@@ -5,6 +5,7 @@
   "current_round": 0,
   "season_seed": 20270101,
   "n_teams": 15,
+  "fan_rank_step": 0.75,
   "roster_size": 18,
   "starting_budget": 15000000,
   "salary_cap": 18000000,
