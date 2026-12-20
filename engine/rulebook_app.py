@@ -29,9 +29,23 @@ APP_SECTIONS = [
         "real lineups, score and goal minutes; the play between goals is illustrative), Player Stats, "
         "Scouting Report, Draft Board, Attendance (ticket revenue report), this Rulebook and the Match Engine walkthrough.",
         "Market: Sponsorship, TV Rights, Trade Center, Player Health Hub and Budget.",
-        "AI: AI Coach, AI Sponsor Rep and AI TV Rep.",
+        "AI: Head Coach, AI Sponsor Rep and AI TV Rep.",
         "Data: Data Dashboard, Win Predictions and Betting Odds (below).",
     ]),
+    ("Your Head Coach", [
+        "Every club has its own head coach, with a name, a background, a coaching philosophy (and a "
+        "preferred formation), and a personality. Open AI > Head Coach and sign in to talk with your coach: "
+        "ask about your form, your squad, your next opponent or the business side. Your coach answers in "
+        "character, gives an opinion and may push back, but the lineup is always your call, and your coach "
+        "will not write your decision rationale for you.",
+        "Your coach's mood runs from Furious (-3) to Delighted (+3) and has two parts, both shown on the Head "
+        "Coach page. Recent results: your last 3 league matches, +1 for each win and -1 for each loss (at most "
+        "+2 or -2). How you treat your coach: respect and backing can raise it, while rudeness, blame or threats "
+        "lower it (at most +2 or -2, and at most one step up or down per round, so chatting more does not help). "
+        "Flattery alone does not count.",
+        "Mood affects matches a little: a Delighted coach adds 2% to your team's attack and defense, and a "
+        "Furious coach takes 2% away. Each step of mood is worth about 0.67%.",
+    ], []),
     ("Data Dashboard", [
         "Charts built from the league's public results, updated automatically after every round: league "
         "averages (goals per match, home win and draw rates, attendance), any team's numbers against the "

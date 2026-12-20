@@ -293,6 +293,12 @@ def main():
                 print(f"    - {e}")
         return
 
+    # head coach mood (engine/coach_mood.py), fixed from results BEFORE this
+    # round so the order fixtures are simulated in can't change it
+    import coach_mood
+    _played = list(matches)
+    coach_mult = {t["team_id"]: coach_mood.multiplier(t["team_id"], _played) for t in config["teams"]}
+
     # --- pass 2: simulate every fixture ---
     starters_this_round = []
     for fx in fixtures:
@@ -378,8 +384,8 @@ def main():
             h_lineup, h_formation, h_info["strategy"] if h_info["submitted"] else "Balanced",
             a_lineup, a_formation, a_info["strategy"] if a_info["submitted"] else "Balanced",
             rng, conditions,
-            home_health_mult=health.investment_multiplier(h_id),
-            away_health_mult=health.investment_multiplier(a_id),
+            home_health_mult=health.investment_multiplier(h_id) * coach_mult[h_id],
+            away_health_mult=health.investment_multiplier(a_id) * coach_mult[a_id],
         )
 
         record = {

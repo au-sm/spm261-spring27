@@ -1,4 +1,4 @@
-// AI Coach chat (coach/index.html). Sign-in sends a "coach_chat" hello to
+// Head Coach chat (coach/index.html). Sign-in sends a "coach_chat" hello to
 // backend.gs, which checks the PIN and returns the team snapshot; every
 // question then goes to the same type with the recent history. The model
 // call and the team briefing both live server-side. Top-level names are
@@ -9,7 +9,26 @@
   const ordinal = n => n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
   const teamSel = $('co-team'), pinIn = $('co-pin'), startBtn = $('co-start'), signMsg = $('co-signin-msg');
   const chat = $('co-chat'), input = $('co-input'), sendBtn = $('co-send');
-  let session = null, history = [], busy = false;
+  let session = null, history = [], busy = false, coach = null;
+  const coachName = () => (coach && coach.name) || 'Coach';
+  function showMood(m) {
+    const el = $('co-mood');
+    if (!el || !m) return;
+    el.dataset.m = m.total > 0 ? 'pos' : m.total < 0 ? 'neg' : 'mid';
+    el.textContent = 'Mood: ' + m.label;
+    const sign = n => (n > 0 ? '+' : '') + n;
+    $('co-mood-why').textContent = `Recent results ${sign(m.results)}, how you treat your coach ${sign(m.talk)}. Team strength ${m.total ? sign(Math.round(m.total * 2 / 3 * 10) / 10) + '%' : 'unchanged'}.`;
+  }
+  function renderCoach(c, m) {
+    coach = c;
+    const host = $('co-coach');
+    if (!c) { host.hidden = true; return; }
+    host.innerHTML = `<img src="../${c.portrait}" alt="Portrait of ${esc(c.name)}"><div><div class="role">Head Coach</div><h2>${esc(c.name)}</h2>` +
+      `<div class="facts">${esc(c.age)} &middot; ${esc(c.nationality)} &middot; ${esc(c.years_coaching)} years coaching</div>` +
+      `<div class="facts"><b>${esc(c.philosophy)}</b>, likes a ${esc(c.preferred_formation)} ${esc(c.preferred_strategy)} &middot; ${esc(c.personality)}</div>` +
+      `<span class="hc-mood" id="co-mood" data-m="mid"></span><div class="hc-why" id="co-mood-why"></div></div>`;
+    showMood(m);
+  }
 
   teamSel.innerHTML = '<option value="">Select your team</option>' +
     CO_TEAMS.map(t => `<option value="${t.id}">${t.name}${t.owner ? ' (' + t.owner + ')' : ''}</option>`).join('');
@@ -38,6 +57,7 @@
   function bubble(role, text, extra) {
     const el = document.createElement('div');
     el.className = 'bubble ' + role + (extra ? ' ' + extra : '');
+    if (role === 'coach') el.dataset.who = coachName();
     el.innerHTML = role === 'coach' ? format(text) : esc(text);
     chat.appendChild(el);
     chat.scrollTop = chat.scrollHeight;
@@ -55,7 +75,7 @@
   }
 
   function friendly(err) {
-    if (/unknown submission type/i.test(err || '')) return 'The AI Coach isn\'t switched on yet. Your instructor still needs to connect it.';
+    if (/unknown submission type/i.test(err || '')) return 'The head coach chat isn\'t switched on yet. Your instructor still needs to connect it.';
     return err;
   }
 
@@ -72,7 +92,10 @@
       $('co-s-cash').textContent = money(r.cash);
       $('co-s-next').textContent = 'Next: ' + r.next;
       $('co-signin').hidden = true; $('co-session').hidden = false;
-      bubble('coach', `Hi, owner of **${r.team_name}**. I've got your numbers in front of me: you're ${ordinal(r.position)} with ${r.points} points and ${money(r.cash)} in cash. Ask me how your team is performing, what's behind your results, or how to approach your next match. What do you want to work on?`);
+      const t = CO_TEAMS.find(x => x.id === String(r.team_id)) || {};
+      renderCoach(r.coach || t.coach, r.mood);
+      const greet = !r.mood || r.mood.total === 0 ? 'Come in, sit down.' : r.mood.total > 0 ? 'Boss! Good to see you, come in.' : 'You wanted to see me. Let\'s talk.';
+      bubble('coach', `${greet} We're ${ordinal(r.position)} with ${r.points} points right now. What's on your mind: the squad, the next match, or the business side?`);
       input.focus();
     } catch (e) {
       signMsg.textContent = 'Could not reach the league server. Please try again.'; signMsg.className = 'co-msg err';
@@ -100,6 +123,7 @@
       wait.remove();
       if (r.ok) {
         bubble('coach', r.reply);
+        if (r.mood) showMood(r.mood);
         if (!r.fallback) history.push({ role: 'user', text }, { role: 'coach', text: r.reply });
         history = history.slice(-10);
       } else {

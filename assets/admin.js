@@ -98,7 +98,7 @@
   var TAB_TITLES = {
     'DraftBoards': 'Draft board', 'Lineups': 'Lineups', 'SponsorshipDeals': 'Sponsorship deals',
     'LocalTVDeals': 'Local TV deal', 'TradeProposals': 'Trades', 'HealthTreatments': 'Health treatments',
-    'Coach Log': 'AI Coach conversations', 'Negotiations': 'AI Sponsor Rep + AI TV Rep negotiations'
+    'Coach Log': 'Head Coach conversations', 'Negotiations': 'AI Sponsor Rep + AI TV Rep negotiations'
   };
   function money(n) { n = Number(n) || 0; return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US'); }
   function cell(v, pname) {

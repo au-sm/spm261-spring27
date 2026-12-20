@@ -1,5 +1,5 @@
 """
-Renders coach-site/index.html -- the AI Coach page: team + PIN sign-in,
+Renders coach-site/index.html -- the Head Coach page: team + PIN sign-in,
 a snapshot of the team's position/record/cash/next match, quick-ask
 chips, and the chat (assets/coach.js). The answers come from backend.gs
 (type "coach_chat"), which reads data/coach_context.json (built by
@@ -19,15 +19,15 @@ from site_nav import NAV_CSS, render_nav
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 QUICK_ASKS = [
-    "How is my team performing so far?",
-    "What are my team's strengths and weaknesses?",
-    "Scout my next opponent",
-    "Which formation and strategy fit my roster?",
-    "Which players are in form, and who is a fitness risk?",
+    "Coach, how do you think we're playing?",
+    "What are our strengths and weaknesses?",
+    "Talk me through our next opponent",
+    "Which formation and strategy would you pick, and why?",
+    "Who's sharp in training, and who's a fitness risk?",
+    "Great job last match. What do you need from me?",
     "Why did my attendance change?",
     "Am I spending my cash wisely?",
     "Prep me for a sponsorship negotiation",
-    "Prep me for my Local TV negotiation",
     "How does my TV money work?",
 ]
 
@@ -41,14 +41,16 @@ def load_json(name, default=None):
 
 
 def render(config):
-    teams = [{"id": str(t["team_id"]), "name": t["name"], "owner": t.get("owner", "")} for t in config["teams"]]
+    coaches = (load_json("coaches.json", {"coaches": {}}) or {"coaches": {}})["coaches"]
+    teams = [{"id": str(t["team_id"]), "name": t["name"], "owner": t.get("owner", ""),
+              "coach": coaches.get(str(t["team_id"]))} for t in config["teams"]]
     chips = "".join(f'<button type="button" class="co-chip">{escape(q)}</button>' for q in QUICK_ASKS)
     return f'''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Coach</title>
+<title>Head Coach</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 :root{{
@@ -102,7 +104,7 @@ button:disabled{{opacity:.5;cursor:not-allowed;}}
 .chat{{display:flex;flex-direction:column;gap:12px;min-height:180px;max-height:62vh;overflow-y:auto;padding:4px 2px 8px;}}
 .bubble{{max-width:86%;padding:10px 14px;border-radius:14px;font-size:15.5px;overflow-wrap:anywhere;}}
 .bubble.coach{{align-self:flex-start;background:var(--bubble);border-bottom-left-radius:4px;}}
-.bubble.coach::before{{content:"Coach";display:block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--coach);margin-bottom:3px;font-weight:600;}}
+.bubble.coach::before{{content:attr(data-who);display:block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--coach);margin-bottom:3px;font-weight:600;}}
 .bubble.user{{align-self:flex-end;background:var(--coach);color:#fff;border-bottom-right-radius:4px;}}
 .bubble.thinking{{color:var(--muted);font-style:italic;}}
 .bubble p{{margin:0 0 6px;}} .bubble p:last-child{{margin:0;}}
@@ -111,6 +113,15 @@ button:disabled{{opacity:.5;cursor:not-allowed;}}
 .composer textarea{{resize:none;height:48px;}}
 .fine{{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);margin-top:10px;}}
 [hidden]{{display:none !important;}}
+.hc{{display:flex;gap:18px;align-items:center;}}
+.hc img{{width:112px;height:112px;border-radius:50%;flex:none;box-shadow:var(--shadow);}}
+.hc h2{{font-size:26px;}}
+.hc .role{{font-family:"IBM Plex Mono",monospace;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);}}
+.hc .facts{{font-size:14.5px;margin-top:4px;}}
+.hc-mood{{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 11px;border-radius:999px;font-size:13.5px;font-weight:600;border:1.5px solid currentColor;}}
+.hc-mood[data-m="pos"]{{color:var(--good);}} .hc-mood[data-m="neg"]{{color:var(--bad);}} .hc-mood[data-m="mid"]{{color:var(--muted);}}
+.hc-why{{font-size:12.5px;color:var(--muted);margin-top:6px;}}
+@media (max-width:520px){{ .hc{{flex-direction:column;align-items:flex-start;}} .hc img{{width:92px;height:92px;}} }}
 footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:var(--muted);font-size:12px;font-family:"IBM Plex Mono",monospace;}}
 {NAV_CSS}
 </style>
@@ -118,8 +129,8 @@ footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
 <body>
 {render_nav("coach")}
 <header class="masthead"><div class="masthead-inner">
-  <h1>AI Coach</h1>
-  <p>{escape(config["league_name"])} &middot; your front-office advisor &middot; it knows your team's numbers and the rulebook</p>
+  <h1>Head Coach</h1>
+  <p>{escape(config["league_name"])} &middot; talk to your club's head coach &middot; they know your squad, your results and the rulebook</p>
 </div></header>
 <div class="wrap">
   <div class="card" id="co-signin">
@@ -132,6 +143,7 @@ footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
   </div>
 
   <div id="co-session" hidden>
+    <div class="card hc" id="co-coach"></div>
     <div class="card">
       <div class="snap">
         <div><b>Team</b><span id="co-s-name"></span></div>
@@ -143,17 +155,17 @@ footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
     </div>
     <div class="card">
       <div class="chips">{chips}</div>
-      <p class="co-note">The coach can misread numbers. Check anything important against the Scoreboard, Scouting Report and Budget pages before you decide.</p>
+      <p class="co-note">Your coach can misread numbers. Check anything important against the Scoreboard, Scouting Report and Budget pages before you decide.</p>
       <div class="chat" id="co-chat" aria-live="polite"></div>
       <div class="composer">
-        <textarea id="co-input" placeholder="Ask your coach..." maxlength="800"></textarea>
+        <textarea id="co-input" placeholder="Talk to your coach..." maxlength="800"></textarea>
         <button id="co-send" type="button">Send</button>
       </div>
-      <div class="fine">The coach lays out options and leaves the final call to you. It won't write your rationale for you, since that has to be in your own words. Conversations are saved for your instructor.</div>
+      <div class="fine">Your coach gives an opinion and leaves the final call to you, and won't write your rationale, since that has to be in your own words. How you treat your coach counts toward their mood (at most one step up or down per round), and their mood moves team strength by up to 2% either way. Conversations are saved for your instructor.</div>
     </div>
   </div>
 </div>
-<footer>{escape(config["league_name"])} &middot; AI Coach &mdash; team data from data/coach_context.json, refreshed every auto-resolve cycle</footer>
+<footer>{escape(config["league_name"])} &middot; Head Coach &mdash; team data from data/coach_context.json, refreshed every auto-resolve cycle</footer>
 <script>const CO_TEAMS = {json.dumps(teams)};</script>
 <script src="../assets/config.js"></script>
 <script src="../assets/coach.js"></script>

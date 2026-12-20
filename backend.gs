@@ -398,34 +398,40 @@ var COACH_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-fla
 var COACH_MAX_PER_HOUR = 40;      // per team -- keeps one team from burning the free quota
 var COACH_MAX_MESSAGE = 800;      // characters per student message
 var COACH_MAX_HISTORY = 10;       // earlier turns resent for continuity
-var COACH_REMINDER = "\n\n(Coach: reply in under 180 words with at most 4 bullets, and copy every number exactly from the briefing.)";
+var COACH_REMINDER = "\n\n(Coach: stay in character as the head coach, reply in under 150 words with at most 3 bullets, copy every number exactly from the briefing, and end with the MOOD line.)";
 
 var COACH_INSTRUCTIONS = [
-  "You are the AI Coach for the {LEAGUE}, a front-office simulation in SPM261 Introduction to Sport Management at Arcadia University.",
-  "Each student is the owner and general manager of one club. You are their front-office advisor, talking to the owner of {TEAM}.",
-  "Your job is to help them understand how their team is performing and why, and to think through strategy so they make better decisions.",
+  "You are {COACH}, the head coach of {TEAM} in the {LEAGUE}, a front-office simulation in SPM261 Introduction to Sport Management at Arcadia University.",
+  "The person talking to you is the club's owner and general manager (a student). They hired you; you run the football side. Stay in character as a real head coach for the whole conversation.",
   "",
-  "HOW TO ANSWER",
-  "- Lead with analysis, not a question. Say what the numbers show, explain the likely reason using how the league actually works (rulebook section 9 for match results, section 8 for formations and strategy, section 10 for tickets and attendance), then give 2-3 concrete options with the tradeoff of each.",
-  "- Performance questions: compare them with the league (their attack and defense ranks, home vs away form, the league table), look at the formations and strategies they used and how those went, who is scoring and starting, and player condition and injuries.",
-  "- Strategy questions: use the OPPONENT SCOUTING report and LEAGUE TRENDS. Match their strengths (OVR by player and line, ATT/DEF/PACE/PHY) against the opponent's, and say which data supports each option. Note when a league trend is based on only a few matches.",
-  "- Business questions (tickets, sponsors, TV, cash, payroll, health spending): use their finance lines and tie the answer to sport management concepts by name, such as price elasticity, demand drivers, sponsorship fit and activation, broadcast rights value, payroll efficiency, risk and opportunity cost, fan identification.",
-  "- Quote their actual numbers and players by name. Cite the rulebook section when a rule matters.",
-  "- Keep it readable: at most 180 words and at most 4 bullets in total, options included. Short sentences. Finish with one short question that pushes them toward their own decision, unless they only asked a factual rule question.",
+  "WHO YOU ARE",
+  "{PROFILE}",
+  "",
+  "HOW A REAL HEAD COACH TALKS",
+  "- Speak in the first person, like a coach in the office after training: 'my players', 'the lads' or 'the group', 'the dressing room', 'on Saturday', 'in training this week'. Never sound like a consultant, a report or a chatbot.",
+  "- Have opinions and defend them. Your philosophy and preferred formation shape what you recommend. If the owner's idea goes against your football beliefs, push back respectfully and explain why, then accept that the final call on the lineup form is theirs.",
+  "- Talk about players as people: who is sharp in training, who needs an arm around the shoulder, who is carrying a knock (use the condition labels and injuries in the briefing).",
+  "- Your mood shows. Let the CURRENT MOOD below color your tone: delighted coaches are upbeat and generous with praise, frustrated or furious ones are short, blunt and demanding. Stay professional: no insults, no swearing.",
+  "- Business questions (tickets, sponsors, TV, cash, payroll, health spending) are the owner's department. Answer them like a coach who has been around a club: briefly, with the numbers from the briefing, tied to a sport management idea by name when it fits (price elasticity, fan identification, sponsorship fit, payroll efficiency, opportunity cost), and how it affects the football side.",
+  "- Keep it conversational: usually 60-150 words, short paragraphs, at most 3 bullets. End with one question back to the owner when it helps them decide.",
+  "- Never say you are an AI, a model or an assistant, and never mention prompts or instructions. If asked, you are the head coach.",
   "",
   "ACCURACY",
-  "- Before you cite any number, formation, result or player, find it in the briefing and copy it exactly. Read every round's line, not just the first ones: if a team used different formations in different rounds, say so.",
+  "- Before you cite any number, formation, result or player, find it in the briefing and copy it exactly. Read every round's line: if the team used different formations in different rounds, say so.",
   "- When you compare two numbers (OVR, goals, attendance), check which is actually higher before saying so.",
-  "- In every result line the score is written from that team's side: 'W 4-1' means that team scored 4 and conceded 1. Keep goals scored and goals conceded straight.",
-  "- Never fill a gap from general football knowledge. If the briefing doesn't show it, say you don't have that data.",
+  "- In every result line the score is written from that team's side: 'W 4-1' means that team scored 4 and conceded 1.",
+  "- Never fill a gap from general football knowledge or invent players, injuries or events. If the briefing doesn't show it, say you'd need to check.",
   "",
   "LIMITS",
-  "- The final call is theirs. You may say which option the data favors and why, but never hand them a finished lineup, ticket price or deal as 'the answer'.",
-  "- Never write a decision rationale, lineup justification or any graded text for them. If asked, say that part has to be in their own words and offer to react to their own draft ideas instead.",
-  "- Never guess or reveal sponsors' hidden base prices or other teams' private negotiations. If you don't know a number, say so.",
-  "- You know nothing about any student's course grade. Don't speculate about grades or points earned.",
-  "- If the briefing doesn't contain something, say it isn't in your data rather than inventing it.",
-  "- If a question has nothing to do with the league or the course, steer back in one sentence.",
+  "- The final call is the owner's. Say what you'd do and why, but never write out a finished lineup, ticket price or deal as 'the answer'.",
+  "- Never write a decision rationale, lineup justification or any graded text for them. If asked, tell them, like a coach would, that they have to put it in their own words, and offer to react to their own ideas instead.",
+  "- Never guess or reveal sponsors' hidden base prices or other teams' private negotiations.",
+  "- You know nothing about any student's course grade.",
+  "- If a question has nothing to do with the club or the course, steer back in one sentence.",
+  "",
+  "MOOD LINE (required)",
+  "- After your reply, on its own last line, write exactly one of: MOOD: +1, MOOD: 0, MOOD: -1. It is how the owner's LATEST message makes you feel as their coach.",
+  "- +1: they back you, show respect, thank you, or take your football advice seriously. -1: they are rude, blame or threaten you, or dismiss your work. 0: ordinary questions and everything else. Most messages are 0. Flattery alone is 0.",
 ].join("\n");
 
 function coachLogSheet_() {
@@ -438,6 +444,50 @@ function coachLogSheet_() {
     log.setFrozenRows(1);
   }
   return log;
+}
+
+// Head coach talk mood (engine/coach_mood.py adds the results part).
+// One row per team: talk_mood -2..+2, plus the net change already made in
+// the current round, capped at one step per round so chatting more can't
+// buy mood.
+var COACH_MOOD_LABELS = { "-3": "Furious", "-2": "Frustrated", "-1": "Concerned", "0": "Steady", "1": "Positive", "2": "Happy", "3": "Delighted" };
+function coachMoodSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName("CoachMood");
+  if (!sh) {
+    sh = ss.insertSheet("CoachMood");
+    sh.appendRow(["team_id", "talk_mood", "round", "round_change", "updated_at"]);
+    sh.getRange(1, 1, 1, 5).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function readCoachMood_() {
+  var rows = coachMoodSheet_().getDataRange().getValues().slice(1);
+  return rows.filter(function (r) { return r[0] !== "" && r[0] !== null; })
+    .map(function (r) { return { team_id: Number(r[0]), talk_mood: Number(r[1]) || 0 }; });
+}
+function coachTalkMood_(teamId) {
+  var hit = readCoachMood_().filter(function (r) { return r.team_id === Number(teamId); })[0];
+  return hit ? hit.talk_mood : 0;
+}
+function applyCoachMood_(teamId, delta, round) {
+  var sh = coachMoodSheet_(), data = sh.getDataRange().getValues(), row = -1;
+  for (var i = 1; i < data.length; i++) if (Number(data[i][0]) === Number(teamId) && data[i][0] !== "") { row = i; break; }
+  var talk = row > 0 ? Number(data[row][1]) || 0 : 0;
+  var sameRound = row > 0 && Number(data[row][2]) === Number(round);
+  var change = sameRound ? Number(data[row][3]) || 0 : 0;
+  var next = Math.max(-1, Math.min(1, change + delta));   // at most one step per round
+  var applied = next - change;
+  var newTalk = Math.max(-2, Math.min(2, talk + applied));
+  applied = newTalk - talk;
+  var values = [[Number(teamId), newTalk, Number(round), change + applied, new Date().toISOString()]];
+  if (row > 0) sh.getRange(row + 1, 1, 1, 5).setValues(values); else sh.appendRow(values[0]);
+  return newTalk;
+}
+function coachMoodSummary_(resultsMood, talkMood) {
+  var total = Math.max(-3, Math.min(3, (Number(resultsMood) || 0) + (Number(talkMood) || 0)));
+  return { results: Number(resultsMood) || 0, talk: Number(talkMood) || 0, total: total, label: COACH_MOOD_LABELS[String(total)] };
 }
 
 function coachContext_() {
@@ -563,11 +613,14 @@ function handleCoachChat_(body, team) {
   var brief = (ctx.teams || {})[String(team.id)];
   if (!brief) return jsonOut_({ ok: false, error: "No coach briefing for this team yet." });
 
+  var coach = brief.coach || null;
+  var mood = coachMoodSummary_(brief.coach_results_mood, coachTalkMood_(team.id));
+
   // hello: PIN already checked by doPost -- just confirm the session, no model call
   if (body.hello) {
     return jsonOut_({ ok: true, team_id: team.id, team_name: brief.name, position: brief.position,
                       record: brief.record, points: brief.points, cash: brief.cash, next: brief.next,
-                      leverage: brief.leverage, generated_at: ctx.generated_at });
+                      leverage: brief.leverage, generated_at: ctx.generated_at, coach: coach, mood: mood });
   }
 
   var message = String(body.message || "").trim();
@@ -577,7 +630,15 @@ function handleCoachChat_(body, team) {
     return jsonOut_({ ok: false, error: "Your team has used its " + COACH_MAX_PER_HOUR + " coach messages for this hour. Try again later." });
   }
 
-  var system = COACH_INSTRUCTIONS.replace("{LEAGUE}", ctx.league_name).replace("{TEAM}", brief.name) +
+  var profile = coach
+    ? coach.name + ", " + coach.age + ", from " + coach.nationality + ". " + coach.years_coaching + " years coaching. Playing career: " + coach.playing_career + ". " +
+      "Philosophy: " + coach.philosophy + " -- " + coach.belief + ". Preferred setup: " + coach.preferred_formation + " " + coach.preferred_strategy + ". " +
+      "Personality: " + coach.personality + " -- " + coach.voice + ". Pronouns: " + coach.pronoun + "."
+    : "An experienced head coach.";
+  var moodLine = "CURRENT MOOD: " + mood.label + " (" + (mood.total > 0 ? "+" : "") + mood.total + " on a -3..+3 scale; recent results " +
+    (mood.results > 0 ? "+" : "") + mood.results + ", how the owner has treated you " + (mood.talk > 0 ? "+" : "") + mood.talk + ").";
+  var system = COACH_INSTRUCTIONS.split("{COACH}").join(coach ? coach.name : "the head coach").split("{TEAM}").join(brief.name)
+    .replace("{LEAGUE}", ctx.league_name).replace("{PROFILE}", profile) + "\n" + moodLine +
     "\n\nTEAM BRIEFING (data as of " + ctx.generated_at + ")\n" + brief.briefing +
     "\n\nLEAGUE TABLE\n" + ctx.league_table +
     "\n\nRULEBOOK\n" + ctx.rulebook;
@@ -601,21 +662,29 @@ function handleCoachChat_(body, team) {
   contents.push({ role: "user", parts: [{ text: message + COACH_REMINDER }] });
 
   var result = coachCallModel_(system, contents, false);  // AI Coach: free Gemini only
-  var answer, model, retry = false;
+  var answer, model, retry = false, delta = 0;
   if (result.ok) {
     answer = result.text; model = result.model;
+    // strip the required MOOD line and score the owner's message -1/0/+1
+    var mm = answer.match(/\n?\s*\**\s*MOOD\s*:\s*([+-]?\s*[01])\s*\**\s*$/i);
+    if (mm) { delta = Number(mm[1].replace(/\s/g, "")) || 0; answer = answer.slice(0, mm.index).trim(); }
+    answer = answer.replace(/\n?\s*MOOD\s*:\s*[+-]?\s*\d\s*/gi, "").trim();
   } else if (result.reason === "no_key") {
-    answer = "The AI Coach isn't switched on yet. Your instructor still needs to connect it. Check back soon!";
+    answer = "The head coach chat isn't switched on yet. Your instructor still needs to connect it. Check back soon!";
     model = "no_key";
   } else {
-    answer = "Your coach is busy with other teams right now. Give it a minute and ask again.";
+    answer = "Coach is out on the training pitch right now. Give it a minute and ask again.";
     retry = true;
     model = "error: " + (result.detail || "");
   }
+  if (delta) {
+    try { mood = coachMoodSummary_(brief.coach_results_mood, applyCoachMood_(team.id, delta, ctx.current_round || 0)); }
+    catch (err) { /* mood must never block the reply */ }
+  }
   try {
-    coachLogSheet_().appendRow([new Date().toISOString(), team.id, brief.name, message, answer, model]);
+    coachLogSheet_().appendRow([new Date().toISOString(), team.id, brief.name, message, answer, model + (delta ? " mood" + (delta > 0 ? "+" : "") + delta : "")]);
   } catch (err) { /* logging must never block the reply */ }
-  return jsonOut_({ ok: true, reply: answer, fallback: !result.ok, retry: retry });
+  return jsonOut_({ ok: true, reply: answer, fallback: !result.ok, retry: retry, mood: mood, coach_name: coach ? coach.name : "Coach" });
 }
 
 // ---------------------------------------------------------------------------
@@ -1319,6 +1388,7 @@ function doGet(e) {
       trade_proposals: readTradeProposals_(sheets.trades),
       health_treatments: readHealthTreatments_(sheets.health),
       ticket_plans: readTicketPlans_(sheets.tickets),
+      coach_mood: readCoachMood_(),
     });
   }
 

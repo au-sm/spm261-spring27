@@ -334,6 +334,8 @@ def main():
     sheet_teams = export["teams"]
     names_changed = pull_submissions.sync_team_names(sheet_teams)
     pull_submissions.write_draft_boards(export["draft_boards"])
+    import coach_mood  # head coach talk mood from the Sheet's CoachMood tab
+    coach_mood.write_talk(export.get("coach_mood", []))
     team_name_by_id = {str(t["id"]): t["name"] for t in sheet_teams}
     team_pin_by_id = {str(t["id"]): t["pin"] for t in sheet_teams}
 

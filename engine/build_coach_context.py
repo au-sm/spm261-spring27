@@ -161,6 +161,8 @@ def main():
     players = render_dashboard.load_players()
 
     names = {t["team_id"]: t["name"] for t in config["teams"]}
+    import coach_mood
+    coaches = load_json("coaches.json", {"coaches": {}})["coaches"]
     team_ids = list(names.keys())
     ranked = render_dashboard.build_standings(matches, team_ids)
     position = {tid: i + 1 for i, (tid, _row) in enumerate(ranked)}
@@ -376,7 +378,8 @@ def main():
         teams_out[str(tid)] = {"name": names[tid], "position": position[tid],
                                "avg_star_power": round(avg_star, 1), "leverage": round(leverage, 1),
                                "record": f"{rec['W']}W-{rec['D']}D-{rec['L']}L", "points": rec["PTS"],
-                               "cash": cash, "next": next_txt, "briefing": briefing}
+                               "cash": cash, "next": next_txt, "briefing": briefing,
+                               "coach": coaches.get(str(tid)), "coach_results_mood": coach_mood.results_mood(tid, matches)}
 
     out = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
