@@ -9,8 +9,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createSim, W, H, DT, ANIM } from './sim.js';
-import { loadPlayers, Footballer, playerLook } from './players.js';
+import { createSim, W, H, DT, ANIM } from 'aul/sim';   // versioned in the page's import map, so a new page never runs old cached modules
+import { loadPlayers, Footballer, playerLook } from 'aul/players';
 
 const D = window.LIVE_DATA, $ = id => document.getElementById(id);
 const DBG = /[?&]dbg=1/.test(location.search);   // test hook: records kicker facing error
@@ -324,17 +324,17 @@ function setRound(r) {
 }
 
 /* ------------------------------------------------------------------ the 22 + referee */
-let rigs = [], ref = null, rigByP = new Map(), squadSide = 0;
+let rigs = [], ref = null, rigByP = new Map(), rigByKey = new Map(), squadSide = 0;
 const rigRoot = new THREE.Group(); scene.add(rigRoot);
 function seeded(s) { return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function buildView() {
-  rigRoot.clear(); rigByP.clear(); rigs = [];
+  rigRoot.clear(); rigByP.clear(); rigByKey.clear(); rigs = [];
   const sim = sims[view], m = sim.M, kh = kitOf(m.home.kit), ka = kitOf(m.away.kit), gk = gkKit(m.home.kit, m.away.kit);
   const r = seeded(m.seed);
   sim.P.forEach(p => {
     const isGk = p === p.team.gk, kit = isGk ? gk : (p.team.side === 0 ? kh : ka);
     const f = new Footballer(playerLook(r, kit, p.num, isGk)); f.p = p; f.yaw = p.team.side === 0 ? Math.PI / 2 : -Math.PI / 2; f.prev = null;
-    rigRoot.add(f.group); rigs.push(f); rigByP.set(p, f);
+    rigRoot.add(f.group); rigs.push(f); rigByP.set(p, f); rigByKey.set(pkey(p), f);
   });
   const dark = lum(m.home.kit) < 60 || lum(m.away.kit) < 60;
   ref = new Footballer(playerLook(r, dark ? { top: 0xb8e34a, bottom: 0x141518, sock: 0x141518, acc: 0x141518, num: 0x141518 } : { top: 0x141518, bottom: 0x141518, sock: 0x141518, acc: 0xb8e34a, num: 0xb8e34a }, 0, false));
@@ -344,8 +344,59 @@ function buildView() {
   squadSide = myTeam && m.away.name === myTeam ? 1 : 0;
   drawSquad(); rebuildFeed(); drawScores();
   [...$('scores').children].forEach((li, k) => li.classList.toggle('on', k === view));
+  resetAhead();
 }
 const W2 = W / 2, H2 = H / 2;
+
+/* ------------------------------------------------------------------ motion-captured moves, timed with a look-ahead copy
+   The match is deterministic, so a second copy of the viewed match runs LEAD seconds ahead. Its passes, shots and saves
+   are queued, and each real player starts the move early enough that the foot meets the ball exactly when the ball
+   leaves, and the keeper is at full stretch when the ball arrives. */
+const LEAD = 1.1;
+const STRIKE = { m_pass: .65, m_shot_r1: .78, m_shot_r2: .78, m_shot_l: .75 };     // seconds into each clip
+const REACH = { m_dive_l: .95, m_dive_r: .95, m_catch_l: .85, m_catch_r: .85, m_save_low: 1.1 };
+function pkey(p) { return p ? p.team.side + ':' + p.num : ''; }
+let ahead = null, plan = [];
+function resetAhead() {
+  plan = []; let lastShot = null; const m = byRound[RND][view];
+  ahead = null; ahead = createSim(m, (kind, e) => {
+    if (!ahead) return; const t = ahead.st.t;
+    if (kind === 'shot') {
+      lastShot = { t, who: pkey(e.p) };
+      if (e.onTarget) plan.push({ at: t + .4, kind: 'save', who: pkey(e.gk), sx: e.p.x, sy: e.p.y, tx: e.gk.ov ? e.gk.ov.x : e.gk.x, ty: e.y });
+    } else if (kind === 'kick' && e.p) {
+      const shot = lastShot && lastShot.who === pkey(e.p) && t - lastShot.t < .05;
+      plan.push({ at: t, kind: shot ? 'shot' : 'pass', who: pkey(e.p), x1: e.x1, y1: e.y1, num: e.p.num, side: e.p.team.side });
+    }
+  });
+}
+function runPlan(now) {
+  if (!ahead) return;
+  ahead.advanceTo(now + LEAD, 60 * 60 * 5);
+  const sim = sims[view];
+  for (let i = 0; i < plan.length; i++) {
+    const it = plan[i], f = rigByKey.get(it.who); if (!f) { plan.splice(i--, 1); continue; }
+    let clip;
+    if (it.kind === 'save') {
+      const [tx, tz] = world(sim, it.tx, it.ty), gp = f.group.position, [sx, sz] = world(sim, it.sx, it.sy);
+      const face = Math.atan2(sx - gp.x, sz - gp.z), lat = (tx - gp.x) * Math.cos(face) - (tz - gp.z) * Math.sin(face);   // + = keeper's left
+      clip = Math.abs(lat) < .9 ? 'm_save_low' : Math.abs(lat) < 2.2 ? (lat > 0 ? 'm_catch_l' : 'm_catch_r') : (lat > 0 ? 'm_dive_l' : 'm_dive_r');
+      const clipT = REACH[clip] - (it.at - now); if (clipT < 0) continue;
+      plan.splice(i--, 1); if (clipT > REACH[clip] + .3) continue;
+      f.aimYaw = face; f.aimT = 1.6; f.play(clip, undefined, .12, clipT);
+      if (DBG) (window.__moves = window.__moves || []).push([clip, +now.toFixed(2), +clipT.toFixed(2)]);
+    } else {
+      const lefty = (it.num * 7 + it.side * 3) % 5 === 0;
+      clip = it.kind === 'pass' ? 'm_pass' : lefty ? 'm_shot_l' : (Math.floor(it.at * 10) % 2 ? 'm_shot_r1' : 'm_shot_r2');
+      const clipT = STRIKE[clip] - (it.at - now); if (clipT < 0) continue;
+      plan.splice(i--, 1); if (clipT > STRIKE[clip] + .25) continue;
+      const [tx, tz] = world(sim, it.x1, it.y1), gp = f.group.position;
+      if (Math.hypot(tx - gp.x, tz - gp.z) > .5) { f.aimYaw = Math.atan2(tx - gp.x, tz - gp.z); f.aimT = (it.at - now) + .45; }
+      f.play(clip, undefined, .14, clipT);
+      if (DBG) (window.__moves = window.__moves || []).push([clip, +now.toFixed(2), +clipT.toFixed(2)]);
+    }
+  }
+}
 function angDiff(a, b) { return ((a - b + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; }
 function world(sim, x, y) { return sim.flip ? [W2 - x, H2 - y] : [x - W2, y - H2]; }
 
@@ -401,25 +452,19 @@ function onEvent(k, kind, e) {
       // the kicker strikes toward where the ball is going: mostly turned already, the rest over the swing
       const [tx, tz] = world(sim, e.x1, e.y1), gp = f.group.position;
       if (Math.hypot(tx - gp.x, tz - gp.z) > .5) { f.aimYaw = Math.atan2(tx - gp.x, tz - gp.z); f.aimT = .7; f.yaw += angDiff(f.aimYaw, f.yaw) * .75; f.group.rotation.y = f.yaw; }
-      f.play('kick', .55);
       if (DBG) { const a = f.aimYaw, r = f; setTimeout(() => (window.__kickErr = window.__kickErr || []).push(Math.abs(angDiff(r.yaw, a)) * 180 / Math.PI), 300 / speed); }
     }
     const rc = e.to && e.to.team === e.p.team && rigByP.get(e.to); if (rc) rc.watchT = 2.2;   // receiver opens up to the ball
     if (barT <= 0 && e.to) bar(e.to.team === e.p.team ? (e.peak >= 2.5 ? `${surname(e.p)} plays it long to ${surname(e.to)}` : `${surname(e.p)} passes the ball`) : `${surname(e.to)} intercepts the pass`);
   } else if (kind === 'shot') {
     if (barT <= 0) bar(`${surname(e.p)} shoots!`);
-    const g = rigByP.get(e.gk);
-    if (g && e.onTarget) setTimeout(() => {
-      const gw = world(sim, e.gk.x, e.gk.y), ty = world(sim, e.gk.x, e.y)[1], fx = Math.sin(g.yaw), fz = Math.cos(g.yaw);
-      g.play((ty - gw[1]) * (-fx) + 0 * fz > 0 ? 'dive_l' : 'dive_r', .9);
-    }, 130 / speed);
   } else if (kind === 'goal') {
     $('sc').textContent = `${e.score[0]} – ${e.score[1]}`; $('sc').classList.remove('pop'); void $('sc').offsetWidth; $('sc').classList.add('pop');
     $('bannerT').textContent = `${e.minute}'  ${e.scorer.name || e.scorer.short} · ${e.team.name}`; $('banner').style.setProperty('--k', e.team.kit); $('banner').classList.add('show');
     bar(`GOAL! ${e.scorer.name || e.scorer.short} scores for ${e.team.name}`, true);
     crowdU.uExc.value = .9; celebrate = 4; camFocus = e.scorer;
     rigs.forEach(f => { if (f.p.team === e.team && f.p !== f.p.team.gk) f.celebrateRun = true; else if (f.p.team !== e.team) f.state = f.p === f.p.team.gk ? 'dejected' : 'dejected'; });
-    rigByP.get(e.scorer) && rigByP.get(e.scorer).play('cheer', 1.2);
+    const sr = rigByP.get(e.scorer); if (sr) sr.play(['m_cel1', 'm_cel2', 'm_cel3'][e.minute % 3], undefined, .2);
     drawScreen(sim.M, sim.st);
   } else if (kind === 'kickoff_after_goal') {
     $('banner').classList.remove('show'); camFocus = null;
@@ -508,6 +553,7 @@ function frame(ts) {
   const before = sims[view].st.t, jump = target - before > .6;
   if (jump) ff = true;
   sims.forEach(s => s.advanceTo(target, 60 * 60 * 5));
+  runPlan(target);
   if (jump) { ff = false; rebuildFeed(); const st = sims[view].st; $('sc').textContent = `${st.score[0]} – ${st.score[1]}`; drawScores(); rigs.forEach(f => f.prev = null); }
   roundT = target;
   const simDt = Math.max(0, sims[view].st.t - before);
@@ -535,4 +581,4 @@ function frame(ts) {
   drawScreen(sims[view].M, sims[view].st);
   requestAnimationFrame(frame);
 })();
-window.__bc = { get sims() { return sims; }, get view() { return view; }, renderer, scene, camera };
+window.__bc = { get sims() { return sims; }, get view() { return view; }, renderer, scene, camera, set speed(v) { if (DBG) speed = v; }, set playing(v) { if (DBG) playing = v; } };

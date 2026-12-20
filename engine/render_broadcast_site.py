@@ -157,7 +157,7 @@ __NAV__
 </div>
 <script>window.LIVE_DATA = __DATA__;</script>
 <script src="../assets/config.js?v=__V__"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@__THREE__/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@__THREE__/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@__THREE__/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@__THREE__/examples/jsm/","aul/sim":"../assets/live/sim.js?v=__V__","aul/players":"../assets/live/players.js?v=__V__"}}</script>
 <script type="module" src="../assets/live/live.js?v=__V__"></script>
 </body>
 </html>'''

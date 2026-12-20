@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const V3 = THREE.Vector3, Q = THREE.Quaternion;
-const BASE = new URL('./', import.meta.url).href;
+const BASE = new URL('./', import.meta.url).href, VQ = new URL(import.meta.url).search;   // ?v=<site version>
 export const PLAYER_H = 1.82;
 const SKIN = [[1.18, 1.2, 1.25], [1, 1, 1], [.75, .70, .64], [.45, .37, .31], [.22, .16, .13]];
 const HAIRC = [0x17110d, 0x2e1d12, 0x5a3820, 0x7a3a1e, 0xb08a58];
@@ -245,9 +245,12 @@ function measure(t) {
 }
 export async function loadPlayers(onProgress) {
   if (T) return T;
-  const L = new GLTFLoader(); const get = f => L.loadAsync(BASE + f);
+  const L = new GLTFLoader(); const get = f => L.loadAsync(BASE + f + VQ);
   const files = ['male.glb', 'anims.glb', 'Hair_SimpleParted.glb', 'Hair_Buzzed.glb', 'Hair_Beard.glb'];
-  let done = 0; const [g, an, ...hairs] = await Promise.all(files.map(f => get(f).then(r => { onProgress && onProgress(++done / files.length); return r; })));
+  let done = 0; const tick = r => { onProgress && onProgress(++done / (files.length + 1)); return r; };
+  const mocapP = fetch(BASE + 'mocap.json' + VQ).then(r => { if (!r.ok) throw new Error('mocap.json ' + r.status); return r.json(); }).then(tick);
+  const [g, an, ...hairs] = await Promise.all(files.map(f => get(f).then(tick)));
+  const mocap = await mocapP;
   ['Hair_SimpleParted', 'Hair_Buzzed', 'Hair_Beard'].forEach((n, i) => HAIRG[n] = hairs[i]);
   const scene = g.scene; let body, eyes;
   scene.traverse(o => { if (o.isSkinnedMesh) { if (o.material.name === 'MI_Eyes') eyes = o; else if (/hero/i.test(o.name)) body = o; } });
@@ -261,6 +264,8 @@ export async function loadPlayers(onProgress) {
   t.shoeGeo = buildShoes(t);
   const pelZ = scene.getObjectByName('pelvis').position.z;
   t.clips = prepClips(an.animations, pelZ / .9167);
+  // motion-captured football moves (Anderson Rohr, Free Mocap Pack 05: Soccer), already retargeted to this rig
+  for (const [n, c] of Object.entries(mocap)) t.clips[n] = THREE.AnimationClip.parse(c);
   synthAll(t); measure(t);
   T = t; return t;
 }
@@ -297,7 +302,11 @@ export class Footballer {
     let a = this.acts[n]; if (a) return a; const c = this.T.clips[n]; if (!c) return null;
     a = this.acts[n] = this.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); this.w[n] = 0; this.tw[n] = 0; return a;
   }
-  play(n, dur, fade = .1) { if (!this.act(n)) return; this.over = n; this.overT = dur ?? this.T.clips[n].duration; this.overFade = fade; const a = this.acts[n]; a.reset(); a.play(); a.timeScale = 1; }
+  play(n, dur, fade = .1, startAt = 0) {
+    if (!this.act(n)) return; const len = this.T.clips[n].duration, st = Math.min(Math.max(0, startAt), len - .05);
+    this.over = n; this.overT = dur ?? (len - st); this.overFade = fade; const a = this.acts[n]; a.reset(); a.play(); a.time = st; a.timeScale = 1;
+    if (n.startsWith('m_')) this.celebrateRun = false;
+  }
   update(dt) {
     const t = this.T, m = Math.max(0, this.speed / this.scale);
     const sW = t.speed.Walk_Loop, sJ = t.speed.Jog_Fwd_Loop, sR = t.speed.Sprint_Loop, ss = THREE.MathUtils.smoothstep;
@@ -319,7 +328,7 @@ export class Footballer {
       const a = this.acts[k]; this.w[k] += (this.tw[k] - this.w[k]) * fk; if (this.w[k] < .002 && this.tw[k] === 0) this.w[k] = 0;
       a.setEffectiveWeight(this.w[k]);
       if (k in t.speed) { a.timeScale = 0; a.time = ((this.phi + t.phase[k]) % 1) * t.clips[k].duration; }
-      else if (k === this.over) { a.setLoop(/kick|dive/.test(k) ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = true; }
+      else if (k === this.over) { a.setLoop(/kick|dive|^m_/.test(k) ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = true; }
     }
     this.mixer.update(dt);
   }
