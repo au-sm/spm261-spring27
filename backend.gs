@@ -39,7 +39,7 @@
  *   Coach Log    -- timestamp | team_id | team_name | question | answer | model
  *   Negotiations -- AI Sponsor Rep turns (see handleNegotiation_), incl. the
  *                    private ceiling -- instructor-only, never sent to students
- *                    (AI Coach exchanges, see handleCoachChat_; needs the
+ *                    (Head Coach exchanges, see handleCoachChat_; needs the
  *                    GEMINI_API_KEY script property)
  *   Sessions     -- token | team_id | created | expires | revoked (app login)
  *   HealthTreatments -- team_id | round | player_id | player_name | treatment | submitted_at
@@ -541,7 +541,7 @@ function coachRateOk_(teamId) {
   return true;
 }
 
-// Which AI answers: the AI Coach uses the free Gemini key ONLY. The AI Sponsor
+// Which AI answers: the Head Coach uses the free Gemini key ONLY. The AI Sponsor
 // Rep and AI TV Rep use Claude (CLAUDE_API_KEY, prepaid credits) and fall back
 // to Gemini only if Claude fails. CLAUDE_MODEL overrides the default model.
 var CLAUDE_MODEL = "claude-haiku-5-5";
@@ -614,7 +614,7 @@ function coachCallModel_(system, contents, useClaude) {
 function testCoachKey() {
   var msg = [{ role: "user", parts: [{ text: "Say hello to the AU Soccer League." }] }];
   var r = coachCallModel_("You are a test. Reply with one short sentence.", msg, false);
-  Logger.log("AI Coach (Gemini): " + (r.ok ? "OK via " + r.model + ": " + r.text : "FAILED (" + r.reason + "): " + (r.detail || "GEMINI_API_KEY not set")));
+  Logger.log("Head Coach (Gemini): " + (r.ok ? "OK via " + r.model + ": " + r.text : "FAILED (" + r.reason + "): " + (r.detail || "GEMINI_API_KEY not set")));
   var n = coachCallModel_("You are a test. Reply with one short sentence.", msg, true);
   Logger.log("AI Sponsor/TV Rep (Claude first): " + (n.ok ? "OK via " + n.model + ": " + n.text : "FAILED (" + n.reason + "): " + (n.detail || "no key set")));
 }
@@ -680,7 +680,7 @@ function handleCoachChat_(body, team) {
   // than the length rule in the system prompt; not logged or shown
   contents.push({ role: "user", parts: [{ text: message + COACH_REMINDER }] });
 
-  var result = coachCallModel_(system, contents, false);  // AI Coach: free Gemini only
+  var result = coachCallModel_(system, contents, false);  // Head Coach: free Gemini only
   var answer, model, retry = false, delta = 0;
   if (result.ok) {
     answer = result.text; model = result.model;
