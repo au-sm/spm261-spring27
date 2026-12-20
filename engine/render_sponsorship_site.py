@@ -39,7 +39,7 @@ LOGO_SLUGS = {
     "American Express": "americanexpress", "PayPal": "paypal",
     "Emirates": "emirates", "Qatar Airways": "qatarairways", "Delta": "delta",
     "American Airlines": "americanairlines", "BMW": "bmw", "Toyota": "toyota",
-    "Ford": "ford", "Hyundai": "hyundai", "Samsung": "samsung", "Sony": "sony",
+    "Ford": "ford", "Hyundai": "hyundai", "Samsung": "samsung", "Sony": "sony/000000",  # brand colour is white
     "AT&T": "atandt", "Verizon": "verizon",
 }
 
