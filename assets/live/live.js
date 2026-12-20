@@ -14,6 +14,7 @@ import { createSim, W, H, DT, ANIM } from './sim.js';
 import { loadPlayers, Footballer, playerLook } from './players.js';
 
 const D = window.LIVE_DATA, $ = id => document.getElementById(id);
+const DBG = /[?&]dbg=1/.test(location.search);   // test hook: records kicker facing error
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 if (!D.matches.length) { $('app').hidden = true; $('empty').hidden = false; throw new Error('no matches'); }
 
@@ -346,6 +347,7 @@ function buildView() {
   [...$('scores').children].forEach((li, k) => li.classList.toggle('on', k === view));
 }
 const W2 = W / 2, H2 = H / 2;
+function angDiff(a, b) { return ((a - b + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; }
 function world(sim, x, y) { return sim.flip ? [W2 - x, H2 - y] : [x - W2, y - H2]; }
 
 /* ------------------------------------------------------------------ HUD: squad strip, feed, scores, bar */
@@ -395,7 +397,15 @@ function onEvent(k, kind, e) {
   const sim = sims[view];
   if (kind === 'say') { $('feed').insertAdjacentHTML('afterbegin', feedItem(e)); if (!/^Kick-off|second half|^GOAL/.test(e.text) && barT <= 0) bar(e.text.replace(/\s*\(.*?\)/, '')); }
   else if (kind === 'kick') {
-    const f = rigByP.get(e.p); if (f) f.play('kick', .55);
+    const f = rigByP.get(e.p);
+    if (f) {
+      // the kicker strikes toward where the ball is going: mostly turned already, the rest over the swing
+      const [tx, tz] = world(sim, e.x1, e.y1), gp = f.group.position;
+      if (Math.hypot(tx - gp.x, tz - gp.z) > .5) { f.aimYaw = Math.atan2(tx - gp.x, tz - gp.z); f.aimT = .7; f.yaw += angDiff(f.aimYaw, f.yaw) * .75; f.group.rotation.y = f.yaw; }
+      f.play('kick', .55);
+      if (DBG) { const a = f.aimYaw, r = f; setTimeout(() => (window.__kickErr = window.__kickErr || []).push(Math.abs(angDiff(r.yaw, a)) * 180 / Math.PI), 300 / speed); }
+    }
+    const rc = e.to && e.to.team === e.p.team && rigByP.get(e.to); if (rc) rc.watchT = 2.2;   // receiver opens up to the ball
     if (barT <= 0 && e.to) bar(e.to.team === e.p.team ? (e.peak >= 2.5 ? `${surname(e.p)} plays it long to ${surname(e.to)}` : `${surname(e.p)} passes the ball`) : `${surname(e.to)} intercepts the pass`);
   } else if (kind === 'shot') {
     if (barT <= 0) bar(`${surname(e.p)} shoots!`);
@@ -454,8 +464,11 @@ function updateRigs(dt) {
     const sp = Math.hypot(vx, vz); f.speed += ((dt > 0 ? Math.min(sp, 11) : 0) - f.speed) * Math.min(1, dt * 8);
     let want = f.yaw;
     f.moving = sp > (f.moving ? 1.4 : 2.4);
-    if (f.moving) want = Math.atan2(vx, vz); else want = Math.atan2(bx - x, bz - z);
-    let d = ((want - f.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; f.yaw += d * Math.min(1, dt * 7);
+    let turn = 7;
+    if (f.aimT > 0) { f.aimT -= dt; want = f.aimYaw; turn = 18; }                       // passing or shooting
+    else if (f.watchT > 0 && !b.owner) { f.watchT -= dt; want = Math.atan2(bx - x, bz - z); turn = 9; }   // waiting for a pass
+    else { f.watchT = 0; want = f.moving ? Math.atan2(vx, vz) : Math.atan2(bx - x, bz - z); }
+    f.yaw += angDiff(want, f.yaw) * Math.min(1, dt * turn);
     f.group.position.set(x, 0, z); f.group.rotation.y = f.yaw;
     f.update(dt);
   }
