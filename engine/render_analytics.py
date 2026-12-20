@@ -283,7 +283,7 @@ def build():
         att = [x["attendance"] for x in rows if x["attendance"] is not None]
         ros = rosters[t["team_id"]]
         f = fin.get(str(tid), {})
-        rev = {k: (f.get(k) or 0) for k in ("ticket_revenue", "sponsorship_revenue", "tv_revenue", "local_tv_revenue")}
+        rev = {k: (f.get(k) or 0) for k in ("ticket_revenue", "sponsorship_revenue", "tv_revenue", "local_tv_revenue", "merch_revenue")}
         season.append({
             "team": t["name"], "team_id": tid, "played": n, "wins": w, "draws": d, "losses": n - w - d,
             "goals_for": gf, "goals_against": ga, "goal_diff": gf - ga, "points": 3 * w + d,
@@ -300,6 +300,7 @@ def build():
             "ticket_revenue_m": round(rev["ticket_revenue"] / 1e6, 3),
             "sponsorship_revenue_m": round(rev["sponsorship_revenue"] / 1e6, 3),
             "tv_revenue_m": round((rev["tv_revenue"] + rev["local_tv_revenue"]) / 1e6, 3),
+            "merch_revenue_m": round(rev["merch_revenue"] / 1e6, 3),
             "total_revenue_m": round(sum(rev.values()) / 1e6, 3),
         })
 

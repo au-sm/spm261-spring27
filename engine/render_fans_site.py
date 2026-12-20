@@ -46,7 +46,7 @@ def render(config, data):
 <label class="pick">Club <select id="fd-team"></select></label></div>
 <section class="tiles" id="fd-tiles" aria-live="polite"></section>
 
-<section class="card"><h2>Fan satisfaction</h2><p class="lede">0&ndash;100 after every match. Wins, goals, star players, fair ticket prices and full stands raise it; losses and losing streaks lower it.</p>
+<section class="card"><h2>Fan satisfaction</h2><p class="lede">0&ndash;100 after every match. Your final satisfaction rank is worth 10 points of your Season Scorecard. Wins, goals, star players, fair ticket prices and full stands raise it; losses and losing streaks lower it.</p>
 <div class="grid2"><div><h3 id="fd-sat-t">Satisfaction by round</h3><div class="chart" id="fd-sat"></div></div>
 <div><h3>All clubs, latest</h3><div class="bars" id="fd-sat-all"></div></div></div>
 <details><summary>Show as a table</summary><div id="fd-sat-tab"></div></details></section>
@@ -62,7 +62,7 @@ def render(config, data):
 <div><h3>All clubs, latest</h3><div class="bars" id="fd-fol-all"></div></div></div>
 <details><summary>Show as a table</summary><div id="fd-fol-tab"></div></details></section>
 
-<section class="card"><h2>Jersey sales</h2><p class="lede">Replica jerseys sold this season (${data["jersey_price"]} each). Clubs with more followers and happier fans sell more; stars, forwards and goal scorers sell the most.</p>
+<section class="card"><h2>Jersey sales</h2><p class="lede">Replica jerseys sold this season (${data["jersey_price"]} each). The money goes into your cash and counts as revenue. Clubs with more followers and happier fans sell more; stars, forwards and goal scorers sell the most.</p>
 <div class="grid2"><div><h3>Top 10 players in the league</h3><div class="bars players" id="fd-jer-top"></div></div>
 <div><h3>Clubs compared</h3><div class="bars" id="fd-jer-team"></div></div></div>
 <h3 id="fd-jer-t3">Your club, by player</h3><div class="table-scroll" id="fd-jer-club"></div></section>

@@ -371,7 +371,7 @@ function aulHead(id, cls) { return id == null || id === '' ? '' : '<img class="p
         ['avg_model_xg', 'num', 'Average model xG for'], ['avg_model_xg_against', 'num', 'Average model xG against'], ['expected_points', 'num', 'Model expected points'],
         ['roster_size', 'num', 'Players on roster'], ['roster_avg_ovr', 'num', 'Roster average OVR'], ['payroll_m', 'num', 'Payroll ($M)'],
         ['avg_home_attendance', 'num', 'Average home attendance'], ['ticket_revenue_m', 'num', 'Ticket revenue ($M)'],
-        ['sponsorship_revenue_m', 'num', 'Sponsorship revenue ($M)'], ['tv_revenue_m', 'num', 'TV revenue, national + local ($M)'], ['total_revenue_m', 'num', 'Total revenue ($M)']
+        ['sponsorship_revenue_m', 'num', 'Sponsorship revenue ($M)'], ['tv_revenue_m', 'num', 'TV revenue, national + local ($M)'], ['merch_revenue_m', 'num', 'Jersey revenue ($M)'], ['total_revenue_m', 'num', 'Total revenue ($M)']
       ]
     }
   };

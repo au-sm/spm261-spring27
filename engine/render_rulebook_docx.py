@@ -94,7 +94,8 @@ def build(config, deals, calendar=None, ltv_deals=None):
     dummy_ranked = list(range(config["n_teams"]))
     worked_revenue_pts = linear_rank_points(dummy_ranked, WEIGHTS["revenue"])[dummy_ranked[2]]
     worked_rationale_pts = round(0.875 * WEIGHTS["rationale"], 2)
-    worked_total = round(WEIGHTS["ranking"] + WEIGHTS["playoffs"] + worked_revenue_pts + worked_rationale_pts, 2)
+    worked_fan_pts = linear_rank_points(dummy_ranked, WEIGHTS["fan_satisfaction"])[dummy_ranked[1]]  # 2nd place
+    worked_total = round(WEIGHTS["ranking"] + WEIGHTS["playoffs"] + worked_revenue_pts + worked_fan_pts + worked_rationale_pts, 2)
     last_ranking_pts = linear_rank_points(dummy_ranked, WEIGHTS["ranking"])[dummy_ranked[-1]]
     last_revenue_pts = linear_rank_points(dummy_ranked, WEIGHTS["revenue"])[dummy_ranked[-1]]
 
@@ -122,7 +123,7 @@ def build(config, deals, calendar=None, ltv_deals=None):
     # ---- 1. Season Scorecard ----
     doc.add_heading("1. The Season Scorecard — Your Grade", level=1)
     doc.add_paragraph(
-        "100 points across four components. Ranking and Revenue are scored "
+        "100 points across five components. Ranking, Revenue and Fan Satisfaction are scored "
         f"relative to the rest of the league — 1st place earns full points, and every place below the one "
         f"above it costs a flat {RANK_STEP} point, not a fraction of the whole component spread evenly down "
         f"to zero. Finishing last still costs you real points relative to your classmates, but it does not "
@@ -136,7 +137,9 @@ def build(config, deals, calendar=None, ltv_deals=None):
          f'otherwise — not tiered, since finishing 1st vs. {config["playoff_teams"]}th is already rewarded by Ranking'),
         ("Business Revenue", WEIGHTS["revenue"], "Did you run it as a business?",
          f'1st = {WEIGHTS["revenue"]}, -{RANK_STEP} pt per place down (last of {config["n_teams"]} = {last_revenue_pts}) '
-         f'— ticket + sponsorship + national TV + local TV revenue'),
+         f'— ticket + sponsorship + national TV + local TV + jersey revenue'),
+        ("Fan Satisfaction", WEIGHTS["fan_satisfaction"], "Do your fans love the club?",
+         f'1st = {WEIGHTS["fan_satisfaction"]}, -{RANK_STEP} pt per place down, never below 0 — final fan satisfaction on the Fan Dashboard'),
         ("Decision Rationale", WEIGHTS["rationale"], "Could you explain your calls?",
          f'Average grade on the written explanation you submit with your Weekly Lineup, as a % of {WEIGHTS["rationale"]}'),
     ])
@@ -147,14 +150,23 @@ def build(config, deals, calendar=None, ltv_deals=None):
         "last-place team that runs a genuinely profitable franchise can still score well on Revenue. "
         "There is more than one way to earn a strong grade here."
     )
+    doc.add_heading("Fan Satisfaction and Jersey Sales", level=2)
+    doc.add_paragraph(
+        "Both are on the Fan Dashboard and are rebuilt from the played matches after every round. Fan satisfaction "
+        "(0-100, every club starts near 60) moves after every match: win +5, draw +1, loss -5; +/-1 per goal of margin "
+        "(up to 3); a starting XI with more Star Power helps; at home, cheaper tickets and fuller stands help; 3 wins in a "
+        "row +2, 3 losses in a row -3; and it drifts 20% of the way back toward 60 each match. The final value is ranked "
+        "for the Fan Satisfaction points. Jersey sales ($85 each) come from your followers and how happy your fans are; "
+        "stars, forwards and goal scorers sell the most. Jersey money is added to your cash and counts toward Business Revenue."
+    )
     doc.add_heading("Worked Example", level=2)
     doc.add_paragraph(
         f'A team that wins the league ({WEIGHTS["ranking"]}/{WEIGHTS["ranking"]} — full ranking points), '
         f'qualifies for the playoffs by finishing top {config["playoff_teams"]} '
         f'({WEIGHTS["playoffs"]}/{WEIGHTS["playoffs"]}), finishes 3rd in league revenue out of '
-        f'{config["n_teams"]} teams ({worked_revenue_pts} pts), and averages a strong rationale score '
+        f'{config["n_teams"]} teams ({worked_revenue_pts} pts), 2nd in fan satisfaction ({worked_fan_pts} pts), and averages a strong rationale score '
         f'({worked_rationale_pts} of {WEIGHTS["rationale"]}) lands at '
-        f'{WEIGHTS["ranking"]} + {WEIGHTS["playoffs"]} + {worked_revenue_pts} + {worked_rationale_pts} = '
+        f'{WEIGHTS["ranking"]} + {WEIGHTS["playoffs"]} + {worked_revenue_pts} + {worked_fan_pts} + {worked_rationale_pts} = '
         f'{worked_total} out of 100.'
     )
 

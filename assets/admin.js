@@ -179,7 +179,7 @@ function aulHead(id, cls) { return id == null || id === '' ? '' : '<img class="p
       var payroll = roster.reduce(function (s, p) { return s + (Number(p.salary) || 0); }, 0);
       var tm = r.team;
       var moneyRows = [['Ticket revenue', fin.ticket_revenue], ['Sponsorship revenue', fin.sponsorship_revenue], ['National TV revenue', fin.tv_revenue],
-                       ['Local TV revenue', fin.local_tv_revenue], ['Payroll (current roster)', payroll]];
+                       ['Local TV revenue', fin.local_tv_revenue], ['Jersey revenue', fin.merch_revenue], ['Payroll (current roster)', payroll]];
       app.innerHTML =
         '<section class="aul-card aul-admin aul-in"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">' + A.badge(tm.id, tm.name, 44) +
         '<div><h2 style="margin:0">' + esc(tm.name) + '</h2><small>' + esc(tm.owner) + '</small></div>' +

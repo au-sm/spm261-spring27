@@ -245,7 +245,7 @@
       var name = teamName(me);
       var latest = A.latestRound(d.matches);
       var fin = (d.finances.teams || {})[me] || {};
-      var revenue = ['ticket_revenue', 'sponsorship_revenue', 'local_tv_revenue', 'tv_revenue'].reduce(function (a, k) { return a + (fin[k] || 0); }, 0);
+      var revenue = ['ticket_revenue', 'sponsorship_revenue', 'local_tv_revenue', 'tv_revenue', 'merch_revenue'].reduce(function (a, k) { return a + (fin[k] || 0); }, 0);
       var tradeCash = ((d.trades.team_cash_net || {})[me]) || 0;
       var budget = (cfg.starting_budget || P.starting_budget || 0) + revenue + tradeCash;
       // next fixture
@@ -298,7 +298,8 @@
           { l: 'Tickets', v: fin.ticket_revenue || 0, c: '#1f5eff' },
           { l: 'Sponsorship', v: fin.sponsorship_revenue || 0, c: '#b7791f' },
           { l: 'Local TV', v: fin.local_tv_revenue || 0, c: '#0b7a43' },
-          { l: 'National TV', v: fin.tv_revenue || 0, c: '#6b3fd1' }], 'Revenue booked by source') +
+          { l: 'National TV', v: fin.tv_revenue || 0, c: '#6b3fd1' },
+          { l: 'Jerseys', v: fin.merch_revenue || 0, c: '#c2410c' }], 'Revenue booked by source') +
         '<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">Budget = starting budget + revenue booked + trade cash. Medical spending and the full ledger are on the <a href="' + B + 'budget/">Budget page</a>.</p>' +
         '<h2 style="margin-top:16px">Home attendance</h2>' + columns(att, 'Home attendance by round', function (v) { return v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(v); }, '#0b7a43') +
         '</section></div>' +

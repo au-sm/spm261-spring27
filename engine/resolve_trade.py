@@ -157,7 +157,7 @@ def team_cap_used(players_by_id, team_id):
 def team_available_cash(finances, config, trades_state, team_id):
     rec = finances["teams"].get(str(team_id), {})
     revenue_total = sum(rec.get(f, 0) for f in
-                         ("ticket_revenue", "sponsorship_revenue", "local_tv_revenue", "tv_revenue"))
+                         ("ticket_revenue", "sponsorship_revenue", "local_tv_revenue", "tv_revenue", "merch_revenue"))
     trade_cash_net = trades_state.get("team_cash_net", {}).get(str(team_id), 0)
     import health  # Health Hub treatments are paid from this same cash pool
     return config.get("starting_budget", 0) + revenue_total + trade_cash_net - health.team_spend(team_id)

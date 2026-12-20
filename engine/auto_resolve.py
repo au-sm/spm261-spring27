@@ -55,6 +55,7 @@ def run(cmd):
 
 def regenerate_all_pages():
     print("Regenerating all pages...")
+    run(["python3", "engine/fan_metrics.py"])  # books jersey money + fan satisfaction first, so every page and the scorecard see it
     run(["python3", "engine/render_home.py"])
     run(["python3", "engine/render_budget_site.py"])
     run(["python3", "engine/render_rulebook.py"])

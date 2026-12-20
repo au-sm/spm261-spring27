@@ -56,6 +56,7 @@ def render(config, players, finances):
         ("sponsorship_revenue", "Sponsorship"),
         ("local_tv_revenue", "Local TV"),
         ("tv_revenue", "National TV"),
+        ("merch_revenue", "Jerseys"),
     ]
 
     trades_path = os.path.join(BASE, "data", "trades.json")
@@ -198,7 +199,7 @@ footer{{max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
       </div>
       <div class="pool-card">
         <b>Budget &mdash; starts at {money(starting_budget)}</b>
-        <p>Actual cash: your starting budget plus everything you've earned from ticket sales, sponsorship deals,
+        <p>Actual cash: your starting budget plus everything you've earned from ticket sales, jersey sales, sponsorship deals,
         and TV deals. This is the pool cash considerations in a trade come from &mdash; separate from the salary cap
         and never raised by it.</p>
       </div>

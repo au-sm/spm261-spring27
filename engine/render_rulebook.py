@@ -151,7 +151,8 @@ def render(config, deals, calendar=None, ltv_deals=None):
     dummy_ranked = list(range(config["n_teams"]))
     worked_revenue_pts = linear_rank_points(dummy_ranked, WEIGHTS["revenue"])[dummy_ranked[2]]  # 3rd place
     worked_rationale_pts = round(0.875 * WEIGHTS["rationale"], 2)  # illustrative strong-but-not-perfect score
-    worked_total = round(WEIGHTS["ranking"] + WEIGHTS["playoffs"] + worked_revenue_pts + worked_rationale_pts, 2)
+    worked_fan_pts = linear_rank_points(dummy_ranked, WEIGHTS["fan_satisfaction"])[dummy_ranked[1]]  # 2nd place
+    worked_total = round(WEIGHTS["ranking"] + WEIGHTS["playoffs"] + worked_revenue_pts + worked_fan_pts + worked_rationale_pts, 2)
     last_ranking_pts = linear_rank_points(dummy_ranked, WEIGHTS["ranking"])[dummy_ranked[-1]]
     last_revenue_pts = linear_rank_points(dummy_ranked, WEIGHTS["revenue"])[dummy_ranked[-1]]
 
@@ -180,7 +181,7 @@ def render(config, deals, calendar=None, ltv_deals=None):
           you made.</p>'''),
 
         ("scorecard", "1. The Season Scorecard &mdash; Your Grade", f'''
-          <p>100 points across four components. <strong>Ranking and Revenue are scored
+          <p>100 points across five components. <strong>Ranking, Revenue and Fan Satisfaction are scored
           relative to the rest of the league</strong> &mdash; 1st place earns full points, and every place below the one
           above it costs a flat {RANK_STEP} point, not a fraction of the whole component spread evenly down to zero.
           Finishing last still costs you real points relative to your classmates, but it does not wipe out the entire
@@ -188,7 +189,8 @@ def render(config, deals, calendar=None, ltv_deals=None):
           <table><thead><tr><th>Component</th><th class="num">Points</th><th>Question it answers</th><th>How it's scored</th></tr></thead><tbody>
             <tr><td>Standings Rank</td><td class="num">{WEIGHTS["ranking"]}</td><td>Did your team win?</td><td>1st = {WEIGHTS["ranking"]}, &minus;{RANK_STEP} pt per place down (last of {config["n_teams"]} = {last_ranking_pts})</td></tr>
             <tr><td>Playoff Qualification</td><td class="num">{WEIGHTS["playoffs"]}</td><td>Did you make the playoffs?</td><td>Flat: full {WEIGHTS["playoffs"]} pts for finishing in the top {config["playoff_teams"]}, 0 otherwise &mdash; not tiered, since finishing 1st vs. {config["playoff_teams"]}th is already rewarded by Ranking</td></tr>
-            <tr><td>Business Revenue</td><td class="num">{WEIGHTS["revenue"]}</td><td>Did you run it as a business?</td><td>1st = {WEIGHTS["revenue"]}, &minus;{RANK_STEP} pt per place down (last of {config["n_teams"]} = {last_revenue_pts}) &mdash; ticket + sponsorship + national TV + local TV revenue</td></tr>
+            <tr><td>Business Revenue</td><td class="num">{WEIGHTS["revenue"]}</td><td>Did you run it as a business?</td><td>1st = {WEIGHTS["revenue"]}, &minus;{RANK_STEP} pt per place down (last of {config["n_teams"]} = {last_revenue_pts}) &mdash; ticket + sponsorship + national TV + local TV + jersey revenue</td></tr>
+            <tr><td>Fan Satisfaction</td><td class="num">{WEIGHTS["fan_satisfaction"]}</td><td>Do your fans love the club?</td><td>1st = {WEIGHTS["fan_satisfaction"]}, &minus;{RANK_STEP} pt per place down, never below 0 &mdash; final fan satisfaction on the Fan Dashboard</td></tr>
             <tr><td>Decision Rationale</td><td class="num">{WEIGHTS["rationale"]}</td><td>Could you explain your calls?</td><td>Average grade on the written explanation you submit with your Weekly Lineup, as a % of {WEIGHTS["rationale"]}</td></tr>
           </tbody></table>
           <p class="callout">A well-reasoned decision that loses to bad luck scores exactly as well, on Rationale, as one
@@ -196,11 +198,19 @@ def render(config, deals, calendar=None, ltv_deals=None):
           {last_revenue_pts} of {WEIGHTS["revenue"]} Revenue points just for being in the league, and a last-place team
           that runs a genuinely profitable franchise can still score well on Revenue. There is more than one way to earn
           a strong grade here.</p>
+          <h3>Fan Satisfaction and Jersey Sales</h3>
+          <p>Both are on the <a href="../fans/">Fan Dashboard</a> and are rebuilt from the played matches after every round.
+          <strong>Fan satisfaction</strong> (0&ndash;100, every club starts near 60) moves after every match:
+          win +5, draw +1, loss &minus;5; &plusmn;1 per goal of margin (up to 3); a starting XI with more Star Power helps;
+          at home, cheaper tickets and fuller stands help; 3 wins in a row +2, 3 losses in a row &minus;3; and it drifts 20% of
+          the way back toward 60 each match. The final value is ranked for the Fan Satisfaction points.
+          <strong>Jersey sales</strong> ($85 each) come from your followers and how happy your fans are; stars, forwards
+          and goal scorers sell the most. Jersey money is added to your cash and counts toward Business Revenue.</p>
           <h3>Worked Example</h3>
           <p>A team that wins the league ({WEIGHTS["ranking"]}/{WEIGHTS["ranking"]} &mdash; full ranking points), qualifies for the playoffs by finishing top
-          {config["playoff_teams"]} ({WEIGHTS["playoffs"]}/{WEIGHTS["playoffs"]}), finishes 3rd in league revenue out of {config["n_teams"]} teams ({worked_revenue_pts} pts), and
+          {config["playoff_teams"]} ({WEIGHTS["playoffs"]}/{WEIGHTS["playoffs"]}), finishes 3rd in league revenue out of {config["n_teams"]} teams ({worked_revenue_pts} pts), 2nd in fan satisfaction ({worked_fan_pts} pts), and
           averages a strong rationale score ({worked_rationale_pts} of {WEIGHTS["rationale"]}) lands at
-          <strong>{WEIGHTS["ranking"]} + {WEIGHTS["playoffs"]} + {worked_revenue_pts} + {worked_rationale_pts} = {worked_total}</strong> out of 100.</p>'''),
+          <strong>{WEIGHTS["ranking"]} + {WEIGHTS["playoffs"]} + {worked_revenue_pts} + {worked_fan_pts} + {worked_rationale_pts} = {worked_total}</strong> out of 100.</p>'''),
 
         ("rubric", "2. Decision Rationale Rubric", '''
           <p>Every round, your written rationale is scored against 4 criteria, 4 points each (16 possible; Business/Financial

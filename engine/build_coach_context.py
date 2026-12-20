@@ -380,7 +380,9 @@ def main():
             *(["  " + l for l in team_results(tid, matches, names)] or ["  none played yet"]),
             f"FINANCES: cash available {money(cash)} (starting budget {money(config.get('starting_budget', 0))}); "
             f"ticket revenue {money(fin.get('ticket_revenue', 0))}, sponsorship {money(fin.get('sponsorship_revenue', 0))}, "
-            f"national TV {money(fin.get('tv_revenue', 0))}, local TV {money(fin.get('local_tv_revenue', 0))}",
+            f"national TV {money(fin.get('tv_revenue', 0))}, local TV {money(fin.get('local_tv_revenue', 0))}, "
+            f"jersey sales {money(fin.get('merch_revenue', 0))} ({fin.get('jersey_units', 0)} sold); "
+            f"fan satisfaction {fin.get('fan_satisfaction', '--')}/100 (Fan Dashboard)",
             f"PAYROLL: {money(payroll)} of the {money(config.get('salary_cap', 0))} salary cap",
             f"SPONSORS: {sponsor_txt} ({config.get('sponsorship_categories_required', 6)} categories required)",
             tv_line(tid),

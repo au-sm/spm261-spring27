@@ -1,16 +1,19 @@
 """
 Season Scorecard -- the season-long scorecard for the SM Owners League.
 
-100 points, four components, each answering a different question about
+100 points, five components, each answering a different question about
 how the season went for that owner:
 
   RANKING     40 pts  "Did your team win?"            -- regular-season standings
   PLAYOFFS     5 pts  "Did you make the playoffs?"     -- flat bonus for finishing inside
                                                            the qualification line (no
                                                            bracket games are played)
-  REVENUE     35 pts  "Did you run it as a business?"  -- ticket + sponsorship + national
-                                                           TV + local TV revenue generated,
-                                                           ranked against the rest of the league
+  REVENUE     25 pts  "Did you run it as a business?"  -- ticket + sponsorship + national
+                                                           TV + local TV + jersey (merchandise)
+                                                           revenue, ranked against the league
+  FAN SATISFACTION 10 pts "Do your fans love the club?" -- final fan satisfaction (0-100,
+                                                           engine/fan_metrics.py), ranked; never
+                                                           below 0 points
   RATIONALE   20 pts  "Could you explain your calls?"  -- average score on the weekly
                                                            Decision Rationale Rubric
 
@@ -41,7 +44,7 @@ from simulate import Standings
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-WEIGHTS = {"ranking": 40, "playoffs": 5, "revenue": 35, "rationale": 20}
+WEIGHTS = {"ranking": 40, "playoffs": 5, "revenue": 25, "fan_satisfaction": 10, "rationale": 20}
 
 
 def load_json(name):
@@ -72,7 +75,7 @@ def linear_rank_points(ranked_team_ids, max_points):
     zero -- last place still loses relative to everyone else (that's the
     point of ranking it at all), but isn't wiped out for simply finishing
     18th out of 18 in one component of a four-part grade."""
-    return {tid: max_points - RANK_STEP * i for i, tid in enumerate(ranked_team_ids)}
+    return {tid: max(0, max_points - RANK_STEP * i) for i, tid in enumerate(ranked_team_ids)}
 
 
 def compute_scorecards():
@@ -103,13 +106,22 @@ def compute_scorecards():
     # Sum only the known numeric revenue fields -- finances also carries
     # non-numeric bookkeeping (sponsors_owned: a list) that a naive
     # sum(dict.values()) would crash on the moment a team actually signs one.
-    REVENUE_FIELDS = ("ticket_revenue", "sponsorship_revenue", "tv_revenue", "local_tv_revenue")
+    REVENUE_FIELDS = ("ticket_revenue", "sponsorship_revenue", "tv_revenue", "local_tv_revenue", "merch_revenue")
     total_revenue = {
         tid: sum(finances.get(str(tid), {}).get(field, 0) for field in REVENUE_FIELDS)
         for tid in team_ids
     }
     revenue_ranked = sorted(team_ids, key=lambda tid: -total_revenue[tid])
     revenue_points = linear_rank_points(revenue_ranked, WEIGHTS["revenue"])
+
+    # --- FAN SATISFACTION (10 pts, ranked; ties broken by league table position) ---
+    import fan_metrics
+    import render_dashboard
+    fan = fan_metrics.compute(config, render_dashboard.load_players(), matches)
+    sat = {t["id"]: t["sat"] for t in fan["teams"]}
+    table_pos = {tid: i for i, tid in enumerate(ranked_ids)}
+    fan_ranked = sorted(team_ids, key=lambda tid: (-sat.get(tid, 0), table_pos.get(tid, 99)))
+    fan_points = linear_rank_points(fan_ranked, WEIGHTS["fan_satisfaction"])
 
     # --- RATIONALE (20 pts, average % across graded rounds) ---
     rationale_points = {}
@@ -128,6 +140,7 @@ def compute_scorecards():
             "ranking": ranking_points.get(tid, 0.0),
             "playoffs": playoff_points.get(tid, 0.0),
             "revenue": revenue_points.get(tid, 0.0),
+            "fan_satisfaction": fan_points.get(tid, 0.0),
             "rationale": rationale_points.get(tid, 0.0),
         }
         total = round(sum(parts.values()), 2)
@@ -143,7 +156,7 @@ def compute_scorecards():
 
 if __name__ == "__main__":
     cards = compute_scorecards()
-    print(f"{'Team':<14}{'Rank':>7}{'Playoff':>9}{'Revenue':>9}{'Rationale':>11}{'TOTAL':>8}")
+    print(f"{'Team':<14}{'Rank':>7}{'Playoff':>9}{'Revenue':>9}{'Fans':>6}{'Rationale':>11}{'TOTAL':>8}")
     for c in cards:
         p = c["components"]
-        print(f"{c['team_name']:<14}{p['ranking']:>7.1f}{p['playoffs']:>9.1f}{p['revenue']:>9.1f}{p['rationale']:>11.1f}{c['total']:>8.1f}")
+        print(f"{c['team_name']:<14}{p['ranking']:>7.1f}{p['playoffs']:>9.1f}{p['revenue']:>9.1f}{p['fan_satisfaction']:>6.1f}{p['rationale']:>11.1f}{c['total']:>8.1f}")

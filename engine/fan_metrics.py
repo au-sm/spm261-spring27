@@ -22,6 +22,11 @@ FAN SENTIMENT: six emotions scored from the same match facts and shown as shares
   of 100%: Joy, Excitement, Trust, Surprise, Frustration, Sadness.
   An "upset" is a result against the team whose starting XI was 3+ OVR stronger.
 
+GRADE AND MONEY: jersey sales are booked as merch_revenue in team_finances.json
+  (units x $85, recomputed by sync_finances() before every page build) and count in
+  cash on hand and the Revenue part of the Season Scorecard. Final fan satisfaction is
+  its own 10-point Scorecard part (engine/scorecard.py).
+
 SOCIAL MEDIA FOLLOWERS: a starting audience from roster Star Power, then each
   match grows it by 0.4% + win 1.2% / draw 0.3% / loss -0.2% + 0.15% per goal
   scored + (XI Star Power - 55) * 0.04% + (satisfaction - 60) * 0.03%
@@ -39,6 +44,43 @@ import random
 JERSEY_PRICE = 85
 POS_FACTOR = {"FW": 1.3, "MF": 1.1, "DF": 0.9, "GK": 0.7}
 EMOTIONS = ["Joy", "Excitement", "Trust", "Surprise", "Frustration", "Sadness"]
+
+
+def sync_finances(base=None):
+    """Write each team's jersey money (merch_revenue), jersey units and current fan
+    satisfaction into data/team_finances.json. Idempotent: values are SET from a full
+    recompute, never added, so re-running never double-counts."""
+    import json
+    import os
+    import sys
+    base = base or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    sys.path.insert(0, os.path.join(base, "engine"))
+    import render_dashboard
+
+    def lj(name, default):
+        p = os.path.join(base, "data", name)
+        if not os.path.exists(p):
+            return default
+        with open(p) as f:
+            return json.load(f)
+    config = lj("league_config.json", None)
+    fin_path = os.path.join(base, "data", "team_finances.json")
+    fin = lj("team_finances.json", {"teams": {}})
+    data = compute(config, render_dashboard.load_players(), lj("matches.json", []))
+    changed = False
+    for t in data["teams"]:
+        rec = fin.setdefault("teams", {}).setdefault(str(t["id"]), {
+            "ticket_revenue": 0, "sponsorship_revenue": 0, "tv_revenue": 0, "sponsors_owned": [], "local_tv_revenue": 0})
+        new = {"merch_revenue": t["jersey_units"] * JERSEY_PRICE, "jersey_units": t["jersey_units"],
+               "fan_satisfaction": t["sat"]}
+        for k, v in new.items():
+            if rec.get(k) != v:
+                rec[k] = v
+                changed = True
+    if changed:
+        with open(fin_path, "w") as f:
+            json.dump(fin, f, indent=2)
+    return data
 
 
 def _avg(xs, d=55.0):
@@ -178,3 +220,8 @@ def compute(config, players, matches):
     out_players.sort(key=lambda x: (-x["units"], -x["star"], x["name"]))
     return {"rounds": labels, "emotions": EMOTIONS, "jersey_price": JERSEY_PRICE,
             "teams": out_teams, "players": out_players}
+
+
+if __name__ == "__main__":
+    d = sync_finances()
+    print("Fan metrics synced -> team_finances.json (merch_revenue, fan_satisfaction) for", len(d["teams"]), "teams")

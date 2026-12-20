@@ -468,9 +468,10 @@ footer{{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 60px;color
         <h3>Season Scorecard &mdash; 100 pts</h3>
         <div class="strategy-row"><span>Standings rank</span><span class="mono">{SCORECARD_WEIGHTS["ranking"]} pts</span></div>
         <div class="strategy-row"><span>Made the playoffs (top {n_playoff})</span><span class="mono">{SCORECARD_WEIGHTS["playoffs"]} pts</span></div>
-        <div class="strategy-row"><span>Revenue rank (tickets+sponsor+TV)</span><span class="mono">{SCORECARD_WEIGHTS["revenue"]} pts</span></div>
+        <div class="strategy-row"><span>Revenue rank (tickets+sponsor+TV+jerseys)</span><span class="mono">{SCORECARD_WEIGHTS["revenue"]} pts</span></div>
+        <div class="strategy-row"><span>Fan satisfaction rank</span><span class="mono">{SCORECARD_WEIGHTS["fan_satisfaction"]} pts</span></div>
         <div class="strategy-row"><span>Decision rationale avg.</span><span class="mono">{SCORECARD_WEIGHTS["rationale"]} pts</span></div>
-        <p class="tier-clause">Rank &amp; Revenue are scored against the rest of the league (1st = full points, &minus;1 pt per place down), not a fixed target &mdash; see <span class="mono">engine/scorecard.py</span>.</p>
+        <p class="tier-clause">Rank, Revenue &amp; Fan Satisfaction are scored against the rest of the league (1st = full points, &minus;1 pt per place down), not a fixed target &mdash; see <span class="mono">engine/scorecard.py</span>.</p>
       </div>
     </aside>
   </div>
