@@ -30,6 +30,36 @@ def money(n):
     return f"${n:,}"
 
 
+# Brand marks from the Simple Icons set (CC0 SVGs, loaded from its CDN).
+# Brands the set doesn't carry get a lettered badge instead.
+LOGO_SLUGS = {
+    "Nike": "nike", "Adidas": "adidas", "Under Armour": "underarmour",
+    "Puma": "puma", "New Balance": "newbalance", "Red Bull": "redbull",
+    "Coca-Cola": "cocacola", "Visa": "visa", "Mastercard": "mastercard",
+    "American Express": "americanexpress", "PayPal": "paypal",
+    "Emirates": "emirates", "Qatar Airways": "qatarairways", "Delta": "delta",
+    "American Airlines": "americanairlines", "BMW": "bmw", "Toyota": "toyota",
+    "Ford": "ford", "Hyundai": "hyundai", "Samsung": "samsung", "Sony": "sony",
+    "AT&T": "atandt", "Verizon": "verizon",
+}
+
+
+def initials(name):
+    words = [w for w in name.replace("-", " ").split() if w[0].isalnum()]
+    return "".join(w[0] for w in words[:2]).upper() or name[:1].upper()
+
+
+def logo_html(name):
+    badge = f'<span class="brand-badge" aria-hidden="true">{initials(name)}</span>'
+    slug = LOGO_SLUGS.get(name)
+    if not slug:
+        return f'<span class="brand-logo">{badge}</span>'
+    return (f'<span class="brand-logo"><img src="https://cdn.simpleicons.org/{slug}" '
+            f'alt="{name} logo" width="28" height="28" decoding="async" '
+            f'onerror="this.outerHTML=this.nextElementSibling.innerHTML">'
+            f'<template>{badge}</template></span>')
+
+
 def render(config, deals, finances):
     team_map = {t["team_id"]: t["name"] for t in config["teams"]}
     n_required = config.get("sponsorship_categories_required", len(deals["sponsorship_categories"]))
@@ -61,7 +91,7 @@ def render(config, deals, finances):
             sold_out = remaining <= 0
             cards.append(f'''
             <article class="sponsor-card{' sold-out' if sold_out else ''}">
-              <header><h3>{b["name"]}</h3><span class="slots">{max(0,remaining)}/{b["qty"]} open</span></header>
+              <header><div class="brand-id">{logo_html(b["name"])}<h3>{b["name"]}</h3></div><span class="slots">{max(0,remaining)}/{b["qty"]} open</span></header>
               <p class="flavor">{b["flavor"]}</p>
               <div class="terms">
                 <span><b>Clause</b> {b["base_clause"]}</span>
@@ -152,6 +182,11 @@ section{{margin-bottom:36px;}}
 .sponsor-card.sold-out{{border-top-color:var(--loss);opacity:.75;}}
 .sponsor-card header{{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}}
 .sponsor-card h3{{font-size:15px;}}
+.brand-id{{display:flex;align-items:center;gap:10px;min-width:0;}}
+.brand-logo{{flex:none;width:44px;height:44px;border-radius:8px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;}}
+.brand-logo img{{width:28px;height:28px;display:block;}}
+.brand-badge{{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:14px;color:#223a5e;letter-spacing:.02em;}}
+.sponsor-card header{{align-items:center;}}
 .slots{{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--muted);white-space:nowrap;}}
 .sold-out .slots{{color:var(--loss);}}
 .flavor{{font-size:12.5px;color:var(--muted);margin:0 0 8px;font-style:italic;}}

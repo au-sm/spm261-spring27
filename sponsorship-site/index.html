@@ -61,6 +61,11 @@ section{margin-bottom:36px;}
 .sponsor-card.sold-out{border-top-color:var(--loss);opacity:.75;}
 .sponsor-card header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
 .sponsor-card h3{font-size:15px;}
+.brand-id{display:flex;align-items:center;gap:10px;min-width:0;}
+.brand-logo{flex:none;width:44px;height:44px;border-radius:8px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;}
+.brand-logo img{width:28px;height:28px;display:block;}
+.brand-badge{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:14px;color:#223a5e;letter-spacing:.02em;}
+.sponsor-card header{align-items:center;}
 .slots{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--muted);white-space:nowrap;}
 .sold-out .slots{color:var(--loss);}
 .flavor{font-size:12.5px;color:var(--muted);margin:0 0 8px;font-style:italic;}
@@ -105,7 +110,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
 <meta name="apple-mobile-web-app-title" content="AU League">
 <link rel="apple-touch-icon" href="/spm261-spring27/assets/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/spm261-spring27/assets/icons/icon-192.png">
-<link rel="stylesheet" href="/spm261-spring27/assets/app.css?v=2027.1.32">
+<link rel="stylesheet" href="/spm261-spring27/assets/app.css?v=2027.1.33">
 <style>
 </style>
 </head>
@@ -122,7 +127,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
 </header>
 <nav class="aul-tabbar" aria-label="App sections"><a class="aul-tab" href="/spm261-spring27/team/"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a class="aul-tab" href="/spm261-spring27/league-dashboard/"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="4" rx="1.5"/><rect x="13" y="10" width="8" height="10" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/></svg><span>Dashboard</span></a><button type="button" class="aul-tab" data-sheet="lineup" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 12h16M12 3v4M12 17v4"/><circle cx="12" cy="12" r="2.5"/></svg><span>Lineup</span></button><button type="button" class="aul-tab" data-sheet="league" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/></svg><span>League</span></button><button type="button" class="aul-tab is-active" data-sheet="market" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Market</span></button><button type="button" class="aul-tab" data-sheet="ai" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 7.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg><span>AI</span></button><button type="button" class="aul-tab" data-sheet="data" aria-haspopup="dialog"><svg class="aul-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/><path d="m7 9 4-3 4 2 5-4"/></svg><span>Data</span></button></nav>
 <span id="aul-main" tabindex="-1"></span>
-<script src="/spm261-spring27/assets/app.js?v=2027.1.32"></script><script>/* links: same tab inside the site; logo = new window; outside sites = new tab */(function(){function pop(a){return a.classList.contains('aul-brand')}function f(r){(r||document).querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';if(h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h)||a.hasAttribute('download'))return;var u;try{u=new URL(a.href,location.href)}catch(e){return}if(u.origin!==location.origin||pop(a)){a.target='_blank';a.rel='noopener'}else if(a.target==='_blank')a.removeAttribute('target')})}f();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){f()});new MutationObserver(function(){f()}).observe(document.documentElement,{childList:true,subtree:true});function sa(){try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true}catch(e){return false}}document.addEventListener('click',function(e){if(!sa()||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest('a[href]');if(!a||!pop(a))return;var w=Math.min(1280,screen.availWidth-40),ht=Math.min(900,screen.availHeight-40);var nw=window.open(a.href,'_blank','popup=yes,width='+w+',height='+ht+',left='+(30+Math.round(Math.random()*60))+',top='+(30+Math.round(Math.random()*60)));if(nw){e.preventDefault();try{nw.opener=null}catch(x){}}},true)})();</script><script>/* form drafts: unsent entries survive reload/close (PINs are never stored) */(function(){try{var K='spm-draft:'+location.pathname,W=7*864e5,S={},touched=new WeakSet(),t0=Date.now(),restoring=false;try{S=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}if(S._t&&Date.now()-S._t>W)S={};delete S._t;
+<script src="/spm261-spring27/assets/app.js?v=2027.1.33"></script><script>/* links: same tab inside the site; logo = new window; outside sites = new tab */(function(){function pop(a){return a.classList.contains('aul-brand')}function f(r){(r||document).querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';if(h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h)||a.hasAttribute('download'))return;var u;try{u=new URL(a.href,location.href)}catch(e){return}if(u.origin!==location.origin||pop(a)){a.target='_blank';a.rel='noopener'}else if(a.target==='_blank')a.removeAttribute('target')})}f();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){f()});new MutationObserver(function(){f()}).observe(document.documentElement,{childList:true,subtree:true});function sa(){try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true}catch(e){return false}}document.addEventListener('click',function(e){if(!sa()||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest('a[href]');if(!a||!pop(a))return;var w=Math.min(1280,screen.availWidth-40),ht=Math.min(900,screen.availHeight-40);var nw=window.open(a.href,'_blank','popup=yes,width='+w+',height='+ht+',left='+(30+Math.round(Math.random()*60))+',top='+(30+Math.round(Math.random()*60)));if(nw){e.preventDefault();try{nw.opener=null}catch(x){}}},true)})();</script><script>/* form drafts: unsent entries survive reload/close (PINs are never stored) */(function(){try{var K='spm-draft:'+location.pathname,W=7*864e5,S={},touched=new WeakSet(),t0=Date.now(),restoring=false;try{S=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}if(S._t&&Date.now()-S._t>W)S={};delete S._t;
 function ok(el){if(el.closest&&el.closest('[data-nodraft]'))return false;var ty=(el.type||'').toLowerCase();if(/^(password|hidden|file|submit|button|reset|image)$/.test(ty))return false;if(/pin|password/i.test((el.id||'')+' '+(el.name||'')+' '+(el.className||'')))return false;return true}
 function key(el){if(el.id)return '#'+el.id;var p=el.parentElement;while(p&&!p.id)p=p.parentElement;var root=p||document.body,tag=el.tagName.toLowerCase(),sel=tag+(el.name?'[name="'+el.name+'"]':'')+(el.className?'.'+String(el.className).trim().split(/\s+/)[0]:''),list=[].slice.call(root.querySelectorAll(sel));return (p?'#'+p.id:'body')+'>'+sel+'@'+list.indexOf(el)}
 function get(el){return el.type==='checkbox'||el.type==='radio'?(el.checked?'1':'0'):el.value}
@@ -195,7 +200,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           <h3 class="category-title">Kit / Apparel</h3>
           <div class="sponsor-grid">
             <article class="sponsor-card">
-              <header><h3>Nike</h3><span class="slots">4/4 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/nike" alt="Nike logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">N</span></template></span><h3>Nike</h3></div><span class="slots">4/4 open</span></header>
               <p class="flavor">The biggest name in the market -- everyone wants this jersey.</p>
               <div class="terms">
                 <span><b>Clause</b> strict</span>
@@ -203,7 +208,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Adidas</h3><span class="slots">4/4 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/adidas" alt="Adidas logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">A</span></template></span><h3>Adidas</h3></div><span class="slots">4/4 open</span></header>
               <p class="flavor">Nike's closest rival -- nearly as prestigious.</p>
               <div class="terms">
                 <span><b>Clause</b> strict</span>
@@ -211,7 +216,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Under Armour</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/underarmour" alt="Under Armour logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">UA</span></template></span><h3>Under Armour</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">Aggressive challenger brand, hungry for exposure.</p>
               <div class="terms">
                 <span><b>Clause</b> standard</span>
@@ -219,7 +224,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Puma</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/puma" alt="Puma logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">P</span></template></span><h3>Puma</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">Solid mid-market kit deal.</p>
               <div class="terms">
                 <span><b>Clause</b> standard</span>
@@ -227,7 +232,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>New Balance</h3><span class="slots">6/6 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/newbalance" alt="New Balance logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">NB</span></template></span><h3>New Balance</h3></div><span class="slots">6/6 open</span></header>
               <p class="flavor">Reliable, unglamorous, always available.</p>
               <div class="terms">
                 <span><b>Clause</b> loose</span>
@@ -239,7 +244,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           <h3 class="category-title">Beverage</h3>
           <div class="sponsor-grid">
             <article class="sponsor-card">
-              <header><h3>Red Bull</h3><span class="slots">4/4 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/redbull" alt="Red Bull logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">RB</span></template></span><h3>Red Bull</h3></div><span class="slots">4/4 open</span></header>
               <p class="flavor">Wants an exciting, attacking team on the pitch -- flash sells cans.</p>
               <div class="terms">
                 <span><b>Clause</b> strict</span>
@@ -247,7 +252,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Gatorade</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><span class="brand-badge" aria-hidden="true">G</span></span><h3>Gatorade</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">The default performance-drink partner for a serious club.</p>
               <div class="terms">
                 <span><b>Clause</b> standard</span>
@@ -255,7 +260,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Coca-Cola</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/cocacola" alt="Coca-Cola logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">CC</span></template></span><h3>Coca-Cola</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">Massive, safe, universally recognized.</p>
               <div class="terms">
                 <span><b>Clause</b> standard</span>
@@ -263,7 +268,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Pepsi</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><span class="brand-badge" aria-hidden="true">P</span></span><h3>Pepsi</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">Coca-Cola's rival -- comparable deal, slightly less reach.</p>
               <div class="terms">
                 <span><b>Clause</b> standard</span>
@@ -271,7 +276,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Monster Energy</h3><span class="slots">6/6 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><span class="brand-badge" aria-hidden="true">ME</span></span><h3>Monster Energy</h3></div><span class="slots">6/6 open</span></header>
               <p class="flavor">Loud, cheap, easy to get.</p>
               <div class="terms">
                 <span><b>Clause</b> loose</span>
@@ -283,7 +288,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           <h3 class="category-title">Financial Services</h3>
           <div class="sponsor-grid">
             <article class="sponsor-card">
-              <header><h3>Visa</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/visa" alt="Visa logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">V</span></template></span><h3>Visa</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">The prestige payments partner.</p>
               <div class="terms">
                 <span><b>Clause</b> strict</span>
@@ -291,7 +296,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Mastercard</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/mastercard" alt="Mastercard logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">M</span></template></span><h3>Mastercard</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">Visa's closest competitor for the same prestige.</p>
               <div class="terms">
                 <span><b>Clause</b> strict</span>
@@ -299,7 +304,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>American Express</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/americanexpress" alt="American Express logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">AE</span></template></span><h3>American Express</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">Wants a winning, upscale image attached to its card.</p>
               <div class="terms">
                 <span><b>Clause</b> standard</span>
@@ -307,7 +312,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>PayPal</h3><span class="slots">7/7 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/paypal" alt="PayPal logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">P</span></template></span><h3>PayPal</h3></div><span class="slots">7/7 open</span></header>
               <p class="flavor">Easy, low-friction, always has room.</p>
               <div class="terms">
                 <span><b>Clause</b> loose</span>
@@ -319,7 +324,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           <h3 class="category-title">Airline</h3>
           <div class="sponsor-grid">
             <article class="sponsor-card">
-              <header><h3>Emirates</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/emirates" alt="Emirates logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">E</span></template></span><h3>Emirates</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">The gold standard of sports sponsorship -- wants a true marquee club.</p>
               <div class="terms">
                 <span><b>Clause</b> strict</span>
@@ -327,7 +332,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Qatar Airways</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/qatarairways" alt="Qatar Airways logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">QA</span></template></span><h3>Qatar Airways</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">Right behind Emirates in prestige and price.</p>
               <div class="terms">
                 <span><b>Clause</b> strict</span>
@@ -335,7 +340,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Delta</h3><span class="slots">6/6 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/delta" alt="Delta logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">D</span></template></span><h3>Delta</h3></div><span class="slots">6/6 open</span></header>
               <p class="flavor">Solid national carrier, dependable terms.</p>
               <div class="terms">
                 <span><b>Clause</b> standard</span>
@@ -343,7 +348,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>American Airlines</h3><span class="slots">7/7 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/americanairlines" alt="American Airlines logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">AA</span></template></span><h3>American Airlines</h3></div><span class="slots">7/7 open</span></header>
               <p class="flavor">Widely available, modest terms.</p>
               <div class="terms">
                 <span><b>Clause</b> loose</span>
@@ -355,7 +360,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           <h3 class="category-title">Automotive</h3>
           <div class="sponsor-grid">
             <article class="sponsor-card">
-              <header><h3>BMW</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/bmw" alt="BMW logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">B</span></template></span><h3>BMW</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">Premium marque, wants a premium club to match.</p>
               <div class="terms">
                 <span><b>Clause</b> strict</span>
@@ -363,7 +368,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Toyota</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/toyota" alt="Toyota logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">T</span></template></span><h3>Toyota</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">Dependable, high-volume, broad reach.</p>
               <div class="terms">
                 <span><b>Clause</b> standard</span>
@@ -371,7 +376,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Ford</h3><span class="slots">6/6 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/ford" alt="Ford logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">F</span></template></span><h3>Ford</h3></div><span class="slots">6/6 open</span></header>
               <p class="flavor">Solid mainstream automotive deal.</p>
               <div class="terms">
                 <span><b>Clause</b> standard</span>
@@ -379,7 +384,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Hyundai</h3><span class="slots">6/6 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/hyundai" alt="Hyundai logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">H</span></template></span><h3>Hyundai</h3></div><span class="slots">6/6 open</span></header>
               <p class="flavor">Value-focused, easy to sign.</p>
               <div class="terms">
                 <span><b>Clause</b> loose</span>
@@ -391,7 +396,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           <h3 class="category-title">Technology</h3>
           <div class="sponsor-grid">
             <article class="sponsor-card">
-              <header><h3>Samsung</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/samsung" alt="Samsung logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">S</span></template></span><h3>Samsung</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">Wants marketability and star wattage over wins.</p>
               <div class="terms">
                 <span><b>Clause</b> strict</span>
@@ -399,7 +404,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Sony</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/sony" alt="Sony logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">S</span></template></span><h3>Sony</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">Comparable tech-sector prestige deal.</p>
               <div class="terms">
                 <span><b>Clause</b> standard</span>
@@ -407,7 +412,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>AT&T</h3><span class="slots">5/5 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/atandt" alt="AT&T logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">A</span></template></span><h3>AT&T</h3></div><span class="slots">5/5 open</span></header>
               <p class="flavor">Telecom partner, steady terms.</p>
               <div class="terms">
                 <span><b>Clause</b> standard</span>
@@ -415,7 +420,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <p class="owners"><b>Signed by:</b> <span class="none">no signings yet</span></p>
             </article>
             <article class="sponsor-card">
-              <header><h3>Verizon</h3><span class="slots">6/6 open</span></header>
+              <header><div class="brand-id"><span class="brand-logo"><img src="https://cdn.simpleicons.org/verizon" alt="Verizon logo" width="28" height="28" decoding="async" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><span class="brand-badge" aria-hidden="true">V</span></template></span><h3>Verizon</h3></div><span class="slots">6/6 open</span></header>
               <p class="flavor">AT&T's rival, comparable deal.</p>
               <div class="terms">
                 <span><b>Clause</b> loose</span>
