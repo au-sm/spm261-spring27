@@ -1785,6 +1785,9 @@ function doPost(e) {
   }
 
   if (body.type === "local_tv_deal") {
+    // retired 2026-12-20: the Local TV Deal is signed with the AI TV Rep (tv_negotiation), which keeps the
+    // rate inside its range. The old free-typed backup form had no cap.
+    return jsonOut_({ ok: false, error: "The Local TV Deal is signed on the AI TV Rep page." });
     var tvBase = LOCAL_TV_BASE[String(body.team_id)];
     if (!tvBase) return jsonOut_({ ok: false, error: "no market tier on file for this team" });
 

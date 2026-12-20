@@ -46,7 +46,7 @@ CARD_COPY = {
     "rulebook": ("Rulebook", "Every rule, every formula, every point your grade is built from — start here if you're new."),
     "sponsorship": ("Sponsorship Marketplace", "Open brand slots, live deal status, a negotiation simulator, and the real form to sign your sponsor."),
     "trade": ("Trade Center", "Propose a trade, respond to one sent to you, and see the full trade log -- real roster swaps, real cap checks, real cash considerations."),
-    "tv": ("TV Rights Marketplace", "Your market tier, how national and local TV money work, a practice simulator, and the backup Local TV form. Negotiate the real deal on the AI TV Rep page."),
+    "tv": ("TV Rights Marketplace", "Your market tier, how national and local TV money work, and a practice simulator. Negotiate the real deal on the AI TV Rep page."),
     "attendance": ("Attendance &amp; Ticket Sales", "Ticket revenue by team and by match, with each home gate and how it was split."),
     "tickets": ("Tickets", "Set your ticket plan for every home match: prices for General Admission, Group Seating, Club Seats and Suites, with a live revenue estimate. No plan means the visiting team gets your gate."),
     "replay": ("Matchday Replay", "A 90-minute match compressed into a 30-second animated replay — real formation shape, real goal minutes, real final score."),

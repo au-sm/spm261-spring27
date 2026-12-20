@@ -171,32 +171,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   </section>
 
   <section>
-    <p class="sub-backend-warning" hidden>Backend not configured yet &mdash; submissions are disabled until BACKEND_URL is set in assets/config.js.</p>
     <div class="sub-card">
-      <h2>Lock In Your Local TV Deal</h2>
-      <p class="sub-sub">Backup form -- use the <a href="../tv-rep/">AI TV Rep</a> unless your instructor says otherwise. One-time only.</p>
-      <div class="sub-grid">
-        <div class="sub-field"><label for="tv-team">Team</label><select id="tv-team" class="sub-team-select"></select></div>
-        <div class="sub-field"><label for="tv-pin">Team PIN</label><input type="password" inputmode="numeric" maxlength="4" id="tv-pin" class="sub-pin" placeholder="4-digit PIN"></div>
-      </div>
-      <p class="sub-tier-note" id="tv-tier-note"></p>
-      <div class="sub-grid">
-        <div class="sub-field"><label for="tv-mode">Result</label>
-          <select id="tv-mode">
-            <option value="base">Take Base terms exactly</option>
-            <option value="negotiate">Negotiated different terms</option>
-          </select>
-        </div>
-      </div>
-      <div class="sub-grid" id="tv-negotiate-fields" hidden>
-        <div class="sub-field" id="tv-revenue-field"><label for="tv-revenue">Final agreed rate ($/season)</label><input type="number" id="tv-revenue" placeholder="e.g. 1320000"></div>
-        <div class="sub-field" id="tv-clause-field"><label for="tv-clause">Final agreed clause</label>
-          <select id="tv-clause"><option value="strict">Strict</option><option value="standard">Standard</option><option value="loose">Loose</option><option value="none">None</option></select>
-        </div>
-        <div class="sub-field" id="tv-rep-field"><label for="tv-rep">Network rep (if rate differs from base, either direction)</label><select id="tv-rep" class="sub-team-select"></select></div>
-      </div>
-      <button class="sub-btn" id="tv-submit">Submit Local TV Deal</button>
-      <p class="sub-msg" id="tv-msg"></p>
+      <h2>Sign Your Local TV Deal</h2>
+      <p class="sub-sub">Your Local TV Deal is negotiated and signed on the <a href="../tv-rep/"><b>AI TV Rep</b></a> page.
+      It is a one-time deal and is saved automatically. The money is paid on TV Revenue Day, together with national TV.</p>
     </div>
   </section>
 
@@ -325,12 +303,5 @@ document.getElementById('sim-go').addEventListener('click', () => {
 </script>
 <script src="../assets/config.js"></script>
 <script src="../assets/submissions.js"></script>
-<script>
-(async function initLocalTvDealForm() {
-  await Promise.all([loadPlayers(), loadTeams(), loadCatalog()]);
-  populateTeamSelects();
-  initTvForm();
-})();
-</script>
 </body>
 </html>
