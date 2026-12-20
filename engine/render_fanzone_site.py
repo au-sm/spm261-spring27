@@ -58,6 +58,26 @@ body{{margin:0;font-family:var(--sans);}}
 .fz-bar{{display:flex;gap:8px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:5;background:var(--paper);padding:8px 0 10px;}}
 .fz-bar select{{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:0 10px;font:600 14px var(--sans);}}
 .fz-bar .fz-count{{margin-left:auto;color:var(--muted);font-size:13px;}}
+.fz-owner,.fz-track{{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;margin:0 0 14px;}}
+.fz-owner h2,.fz-track h2{{font-family:var(--display);font-size:22px;margin:0 0 6px;letter-spacing:.01em;}}
+.fz-owner p{{margin:0 0 10px;color:var(--muted);font-size:14px;line-height:1.5;}}
+.fz-owner-row{{display:flex;gap:8px;flex-wrap:wrap;}}
+.fz-owner-row select,.fz-owner-row input{{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);padding:0 10px;font:600 14px var(--sans);flex:1 1 150px;min-width:0;}}
+.fz-owner-row button,.fz-ownbox button{{min-height:40px;border:0;border-radius:10px;background:var(--ink);color:var(--paper);padding:0 14px;font:700 14px var(--sans);cursor:pointer;}}
+.fz-owner-msg{{font-size:13px;margin-top:8px;color:var(--muted);}}
+.fz-owner-msg.ok{{color:#1b7a43;}} .fz-owner-msg.err{{color:#b3261e;}}
+.fz-track table{{width:100%;border-collapse:collapse;font-size:14px;}}
+.fz-track td{{padding:6px 4px;border-top:1px solid var(--line);}}
+.fz-track td.n{{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}}
+.fz-track .done{{color:#1b7a43;font-weight:700;}} .fz-track .todo{{color:#b3261e;font-weight:700;}}
+.fz-need{{display:inline-block;margin:8px 0 0;padding:3px 9px;border-radius:999px;background:#fde7e4;color:#a1261b;font:700 12px var(--sans);}}
+.fz-own{{display:flex;gap:10px;margin-top:10px;padding:10px;border-radius:12px;background:var(--paper);border:1px solid var(--line);}}
+.fz-own .fz-owner-tag{{display:inline-block;padding:1px 7px;border-radius:999px;background:#ffd23f;color:#1a1a1a;font:800 11px var(--sans);margin-left:4px;}}
+.fz-ownbox{{margin-top:10px;display:grid;gap:6px;}}
+.fz-ownbox textarea{{width:100%;box-sizing:border-box;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:15px/1.4 var(--sans);background:var(--paper);color:var(--ink);resize:vertical;}}
+.fz-ownbox .fz-ownrow{{display:flex;gap:8px;align-items:center;}}
+.fz-ownbox small{{color:var(--muted);margin-left:auto;}}
+.fz-edit{{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:600 12px var(--sans);padding:0;margin-left:6px;}}
 .fz-top{{display:flex;gap:10px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:thin;}}
 .fz-chip{{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font:700 13px var(--sans);color:var(--ink);cursor:pointer;}}
 .fz-chip[aria-pressed="true"]{{background:var(--ink);color:var(--paper);border-color:var(--ink);}}
@@ -98,6 +118,17 @@ footer{{text-align:center;color:var(--muted);font-size:12px;padding:20px;}}
     <h1>Fan Zone</h1>
     <p>What the fans are saying after every match. New posts appear when each round is played. Fans react to the score, the goal scorers, the crowd and even your ticket prices, so keep them happy.</p>
   </section>
+  <section class="fz-owner" id="fz-owner">
+    <h2>Owners: answer your fans</h2>
+    <p>Every post by <b>your own club&rsquo;s fans</b> needs a reply from you, the owner, before the next round is played. Thank them, explain a decision, or tell them your plan. Replies are public and appear under the post.</p>
+    <div class="fz-owner-row">
+      <select id="fz-owner-team" class="sub-team-select" aria-label="Your team"><option value="">Your team</option>{team_opts}</select>
+      <input id="fz-owner-pin" class="sub-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Team PIN" aria-label="Team PIN">
+      <button id="fz-owner-go" type="button">Show my fans&rsquo; posts</button>
+    </div>
+    <div class="fz-owner-msg" id="fz-owner-msg" aria-live="polite"></div>
+  </section>
+  <section class="fz-track" id="fz-track" hidden></section>
   <div class="fz-bar">
     <select id="fz-round" aria-label="Round"></select>
     <select id="fz-team" aria-label="Team"><option value="">All teams</option>{team_opts}</select>
@@ -107,6 +138,7 @@ footer{{text-align:center;color:var(--muted);font-size:12px;padding:20px;}}
     <button class="fz-chip" data-sort="match" aria-pressed="true">By match</button>
     <button class="fz-chip" data-sort="top" aria-pressed="false">Most liked</button>
     <button class="fz-chip" data-sort="photos" aria-pressed="false">Photos only</button>
+    <button class="fz-chip" data-sort="needs" aria-pressed="false">Needs owner reply</button>
   </div>
   <div id="fz-feed"></div>
 </div>

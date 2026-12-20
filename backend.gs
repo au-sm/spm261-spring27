@@ -192,11 +192,17 @@ function ensureSheets_() {
     training.appendRow(["team_id", "from_round", "plan_json", "submitted_at"]);
   }
 
+  var fanReplies = ss.getSheetByName("FanReplies");
+  if (!fanReplies) {
+    fanReplies = ss.insertSheet("FanReplies");
+    fanReplies.appendRow(["team_id", "post_id", "round", "text", "submitted_at"]);
+  }
+
   // remove the default blank "Sheet1" left by spreadsheet creation, if still present and empty
   var sheet1 = ss.getSheetByName("Sheet1");
   if (sheet1 && sheet1.getLastRow() === 0) ss.deleteSheet(sheet1);
 
-  return { teams: teams, boards: boards, lineups: lineups, sponsorships: sponsorships, localTv: localTv, trades: trades, health: health, tickets: tickets, training: training };
+  return { teams: teams, boards: boards, lineups: lineups, sponsorships: sponsorships, localTv: localTv, trades: trades, health: health, tickets: tickets, training: training, fanReplies: fanReplies };
 }
 
 function readTeams_(teamsSheet) {
@@ -337,6 +343,16 @@ function readHealthTreatments_(sheet) {
     if (rows[i][0] === "" || rows[i][0] == null) continue;
     out.push({ team_id: rows[i][0], round: rows[i][1], player_id: rows[i][2], player_name: rows[i][3],
                treatment: rows[i][4], submitted_at: rows[i][5] });
+  }
+  return out;
+}
+
+function readFanReplies_(sheet) {
+  var rows = sheet.getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i][0] === "" || rows[i][0] == null) continue;
+    out.push({ team_id: rows[i][0], post_id: String(rows[i][1]), round: rows[i][2], text: String(rows[i][3]), submitted_at: rows[i][4] });
   }
   return out;
 }
@@ -1513,6 +1529,7 @@ function doGet(e) {
       health_treatments: readHealthTreatments_(sheets.health),
       ticket_plans: readTicketPlans_(sheets.tickets),
       training_plans: readTrainingPlans_(sheets.training),
+      fan_replies: readFanReplies_(sheets.fanReplies),
       coach_mood: readCoachMood_(),
       owners_meeting: readOwnersMeeting_(),
     });
@@ -1529,6 +1546,11 @@ function doGet(e) {
     // Live Match broadcast: which round, and the kick-off time every viewer syncs to
     var lv = PropertiesService.getScriptProperties().getProperty("LIVE_BROADCAST");
     return jsonOut_({ ok: true, live: lv ? JSON.parse(lv) : null, now: Date.now() });
+  }
+
+  if (params.fan_replies === "1") {
+    // Fan Zone: owners' public replies to their fans' posts (shown under each post)
+    return jsonOut_({ ok: true, replies: readFanReplies_(sheets.fanReplies) });
   }
 
   if (params.owners === "1") {
@@ -1856,6 +1878,25 @@ function doPost(e) {
     if (trAt > 0) sheets.training.getRange(trAt, 1, 1, trRow.length).setValues([trRow]);
     else sheets.training.appendRow(trRow);
     return jsonOut_({ ok: true, team_id: trTeam, round: trRound });
+  }
+
+  if (body.type === "fan_reply") {
+    // post ids are "R<round>.<home>.<away>.<n>.<team>" (engine/fan_posts.py); an owner may only answer
+    // posts by their own team's fans. One reply per post: sending again replaces it.
+    var fpId = String(body.post_id || ""), fpM = fpId.match(/^[RP](\d+)\.\d+\.\d+\.\d+\.(\d+)$/);
+    if (!fpM) return jsonOut_({ ok: false, error: "Unknown post." });
+    if (String(fpM[2]) !== String(pinCheck.team.id)) return jsonOut_({ ok: false, error: "You can only reply to your own fans' posts." });
+    var fpText = String(body.text || "").replace(/\s+/g, " ").trim();
+    if (fpText.length < 10) return jsonOut_({ ok: false, error: "Write at least a full sentence to your fans." });
+    if (fpText.length > 280) return jsonOut_({ ok: false, error: "Keep it to 280 characters." });
+    var fpRow = [pinCheck.team.id, fpId, Number(fpM[1]), fpText, now];
+    var fpRows = sheets.fanReplies.getDataRange().getValues(), fpAt = -1;
+    for (var fpi = 1; fpi < fpRows.length; fpi++) {
+      if (String(fpRows[fpi][0]) === String(pinCheck.team.id) && String(fpRows[fpi][1]) === fpId) { fpAt = fpi + 1; break; }
+    }
+    if (fpAt > 0) sheets.fanReplies.getRange(fpAt, 1, 1, fpRow.length).setValues([fpRow]);
+    else sheets.fanReplies.appendRow(fpRow);
+    return jsonOut_({ ok: true, team_id: pinCheck.team.id, post_id: fpId, text: fpText, submitted_at: now });
   }
 
   if (body.type === "health_treatment") {

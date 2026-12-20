@@ -38,7 +38,7 @@ CARD_COPY = {
     "health": ("Player Health Hub", "Pay for treatment from your team's cash: speed up an injured player's return or lift a player's condition for the next round. Opens for Round 3; up to 4 treatments per round."),
     "dashboard": ("Dashboard", "Standings, rosters, salary caps, this week's Player Condition report, and every real submission tool — rename your team, submit your Draft Board, and turn in your weekly lineup."),
     "draftboard": ("Draft Board", "The full undrafted player pool — search, filter, and sort all 399 players before you rank your own board."),
-    "fanzone": ("Fan Zone", "What the fans are saying after every match: reactions, goal shout-outs, crowd photos and opinions on your ticket prices. New posts after each round."),
+    "fanzone": ("Fan Zone", "What the fans are saying after every match: reactions, goal shout-outs, crowd photos and opinions on your ticket prices. New posts after each round, and owners must reply to their own fans."),
     "scoreboard": ("Scoreboard", "Every game outcome — final scores, goal scorers, the league table with recent form, and results for every round. Updates itself after each round."),
     "schedule": ("Schedule", "Every round's fixtures and date in one place — see what's already final and what's still coming up."),
     "scouting": ("Scouting Report", "Every team's roster-based Attack/Defense profile, plus their formation and strategy history once they've played — the real inputs for your weekly call."),

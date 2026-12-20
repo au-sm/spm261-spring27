@@ -8,7 +8,9 @@ what fans "said". Variety comes from a per-match seeded RNG.
 Each post: who posted (fan name, handle, which team they support), the
 text, an optional "photo" (a drawing spec rendered by assets/fanzone.js
 in the team's colours: crowd, scoreboard, celebration, scarf, stadium,
-food, tifo), like/repost counts and a few replies.
+food, tifo), like/repost counts and a few replies. Posts by a club's fans
+carry an "id"; that club's owner is required to reply to them on the
+Fan Zone page (stored by the backend's fan_reply action).
 
 Public-page rules: never mention forfeits, missing lineups, missing
 ticket plans or any hidden boost. Matches forfeited by both sides get no
@@ -308,6 +310,9 @@ def posts_for_match(m, names, matches, seed, positions, date_label=""):
         p = {"round": rnd, "stage": m.get("stage", "regular"), "home": f["h"], "away": f["a"],
              "score": f["score"], "author": author, "text": text, "photo": photo,
              "mins": minute, "date": date_label, "mood": mood_}
+        if author.get("team") is not None:
+            # a fan of one of the two clubs: that club's owner must answer it (assets/fanzone.js, backend fan_reply)
+            p["id"] = f"{'R' if p['stage'] == 'regular' else 'P'}{rnd}.{f['h']}.{f['a']}.{len(posts)}.{author['team']}"
         p.update(_counts(rng, base * hot))
         if author.get("team") is None:  # media/neutral post: replies from either fanbase, neutral tone
             tid = rng.choice([f["h"], f["a"]])

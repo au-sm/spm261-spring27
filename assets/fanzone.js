@@ -1,5 +1,7 @@
 /* Fan Zone feed: renders FZ_DATA.posts with drawn "photos" in team colours.
-   Likes are kept on this device only (localStorage). */
+   Likes are kept on this device only (localStorage).
+   Owner replies: every post by a club's own fans (posts with an "id") needs a reply from that club's owner.
+   Replies are read from the backend (GET ?fan_replies=1) and sent with type "fan_reply" (team session or PIN). */
 (function () {
   var D = (typeof FZ_DATA !== 'undefined' && FZ_DATA) || { teams: [], posts: [] };
   var NAME = {}; D.teams.forEach(function (t) { NAME[t.id] = t.name; });
@@ -176,7 +178,65 @@
       '<div class="fz-acts"><span class="fz-act" aria-label="replies">' + ICON.reply + k(p.replies) + '</span>' +
       '<span class="fz-act" aria-label="reposts">' + ICON.repost + k(p.reposts) + '</span>' +
       '<button class="fz-act' + (liked ? ' liked' : '') + '" data-k="' + kk + '" data-n="' + p.likes + '" aria-pressed="' + liked + '" aria-label="like">' + ICON.like + '<span>' + k(p.likes + (liked ? 1 : 0)) + '</span></button></div>' +
-      (rep ? '<div class="fz-replies">' + rep + '</div>' : '') + '</article>';
+      (rep ? '<div class="fz-replies">' + rep + '</div>' : '') + ownerPart(p) + '</article>';
+  }
+
+  /* ---------- owner replies ---------- */
+  var REPLIES = {}, OWNER = null, EDIT = {}, repliesLoaded = false;
+  function postTeam(p) { return p.id ? String(p.author.team) : null; }
+  function ownerPart(p) {
+    if (!p.id) return '';
+    var r = REPLIES[p.id], mine = OWNER && OWNER.team === postTeam(p);
+    var out = '';
+    if (r && !EDIT[p.id]) {
+      out += '<div class="fz-own">' + '<span class="fz-av" style="background:' + col(p.author.team).a + ';box-shadow:inset 0 0 0 3px #ffd23f">' + esc(short(NAME[p.author.team])) + '</span>' +
+        '<div><b>' + esc(NAME[p.author.team]) + '</b><span class="fz-owner-tag">OWNER</span>' +
+        (mine ? '<button class="fz-edit" data-edit="' + esc(p.id) + '">Edit</button>' : '') + '<br>' + fmtText(r.text) + '</div></div>';
+    } else if (mine) {
+      out += '<div class="fz-ownbox"><textarea data-for="' + esc(p.id) + '" maxlength="280" placeholder="Reply to your fan as the owner of ' + esc(NAME[p.author.team]) + '…">' + esc(r ? r.text : '') + '</textarea>' +
+        '<div class="fz-ownrow"><button data-send="' + esc(p.id) + '">' + (r ? 'Update reply' : 'Reply as owner') + '</button><small>10–280 characters</small></div></div>';
+    } else if (repliesLoaded) {
+      out += '<span class="fz-need">Needs owner reply</span>';
+    }
+    return out;
+  }
+  function latestRound() {
+    var best = null; D.posts.forEach(function (p) { if (p.id && p.stage === 'regular' && (!best || p.round > best)) best = p.round; });
+    return best;
+  }
+  function drawTracker() {
+    var box = $('fz-track'), R = latestRound(); if (!box) return;
+    if (R == null || !repliesLoaded) { box.hidden = true; return; }
+    var need = {}, done = {};
+    D.posts.forEach(function (p) { if (p.id && p.stage === 'regular' && p.round === R) { var t = postTeam(p); need[t] = (need[t] || 0) + 1; if (REPLIES[p.id]) done[t] = (done[t] || 0) + 1; } });
+    var rows = D.teams.filter(function (t) { return need[String(t.id)]; }).map(function (t) {
+      var n = need[String(t.id)], d = done[String(t.id)] || 0;
+      return '<tr><td>' + esc(t.name) + '</td><td class="n ' + (d >= n ? 'done' : 'todo') + '">' + d + ' / ' + n + (d >= n ? ' ✓' : '') + '</td></tr>';
+    }).join('');
+    box.innerHTML = '<h2>Owner replies · Round ' + R + '</h2><table>' + rows + '</table>';
+    box.hidden = false;
+  }
+  function ownerMsg(t, cls) { var m = $('fz-owner-msg'); if (m) { m.textContent = t; m.className = 'fz-owner-msg ' + (cls || ''); } }
+  function ownerStatus() {
+    if (!OWNER) return;
+    var R = latestRound(), n = 0, d = 0;
+    D.posts.forEach(function (p) { if (p.id && postTeam(p) === OWNER.team && p.round === R && p.stage === 'regular') { n++; if (REPLIES[p.id]) d++; } });
+    ownerMsg(R == null ? 'No fan posts about your club yet.' : (d >= n ? 'All ' + n + ' of your fans’ posts from Round ' + R + ' have your reply. ✓' : 'Round ' + R + ': ' + d + ' of ' + n + ' fan posts answered. Reply to the rest below.'), d >= n ? 'ok' : '');
+  }
+  function backend() { return (window.AUL && AUL.backendUrl && AUL.backendUrl()) || ''; }
+  function loadReplies() {
+    var u = backend(); if (!u) return;
+    fetch(u + '?fan_replies=1&_=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) return; REPLIES = {};
+      (j.replies || []).forEach(function (r) { REPLIES[r.post_id] = r; });
+      repliesLoaded = true; drawTracker(); ownerStatus(); draw();
+    }).catch(function () { });
+  }
+  function useOwner(team) {
+    OWNER = { team: String(team) };
+    $('fz-team').value = OWNER.team; sortMode = 'needs'; shown = 30;
+    document.querySelectorAll('#fz-tabs .fz-chip').forEach(function (x) { x.setAttribute('aria-pressed', x.getAttribute('data-sort') === 'needs'); });
+    ownerStatus(); draw();
   }
   D.posts.forEach(function (p, i) { p._i = i; });
 
@@ -192,10 +252,11 @@
     var feed = $('fz-feed'), rv = rs.value, tv = $('fz-team').value;
     if (!D.posts.length) { feed.innerHTML = '<div class="fz-empty"><b>No posts yet.</b><br>Fans start posting as soon as Round 1 is played. Check back after the first match day.</div>'; $('fz-count').textContent = ''; return; }
     var list = D.posts.filter(function (p) {
-      return (rv === 'all' || p.stage + ':' + p.round === rv) && (tv === '' || String(p.home) === tv || String(p.away) === tv) && (sortMode !== 'photos' || p.photo);
+      return (rv === 'all' || p.stage + ':' + p.round === rv) && (tv === '' || String(p.home) === tv || String(p.away) === tv) && (sortMode !== 'photos' || p.photo) &&
+        (sortMode !== 'needs' || (p.id && (!REPLIES[p.id] || EDIT[p.id]) && (!OWNER || postTeam(p) === OWNER.team)));
     });
     $('fz-count').textContent = list.length + ' posts';
-    if (!list.length) { feed.innerHTML = '<div class="fz-empty">No posts match these filters.</div>'; return; }
+    if (!list.length) { feed.innerHTML = '<div class="fz-empty">' + (sortMode === 'needs' ? 'Nothing waiting for an owner reply here. ✓' : 'No posts match these filters.') + '</div>'; return; }
     var html = '';
     if (sortMode === 'top') {
       list = list.slice().sort(function (a, b) { return b.likes - a.likes; });
@@ -217,6 +278,21 @@
     var more = $('fz-more'); if (more) more.onclick = function () { shown += 30; draw(); };
   }
   $('fz-feed').addEventListener('click', function (e) {
+    var ed = e.target.closest('[data-edit]'); if (ed) { EDIT[ed.getAttribute('data-edit')] = 1; draw(); return; }
+    var sb = e.target.closest('[data-send]');
+    if (sb) {
+      var id = sb.getAttribute('data-send'), ta = document.querySelector('textarea[data-for="' + id + '"]'), text = (ta.value || '').trim();
+      if (text.length < 10) { ta.focus(); ownerMsg('Write at least a full sentence to your fan.', 'err'); return; }
+      if (!backend()) { ownerMsg('The league server is not connected yet.', 'err'); return; }
+      sb.disabled = true; sb.textContent = 'Sending…';
+      var body = { type: 'fan_reply', team_id: OWNER.team, pin: ($('fz-owner-pin').value || '').trim(), post_id: id, text: text };
+      AUL.post(window.aulAuth ? aulAuth(body) : body).then(function (r) {
+        if (!r.ok) { sb.disabled = false; sb.textContent = 'Reply as owner'; ownerMsg('Not sent: ' + r.error, 'err'); return; }
+        REPLIES[id] = { post_id: id, team_id: OWNER.team, text: r.text }; delete EDIT[id];
+        drawTracker(); ownerStatus(); draw();
+      }).catch(function () { sb.disabled = false; sb.textContent = 'Reply as owner'; ownerMsg('Could not reach the league server. Please try again.', 'err'); });
+      return;
+    }
     var b = e.target.closest('button.fz-act'); if (!b) return;
     var kk = b.getAttribute('data-k'), n = +b.getAttribute('data-n');
     if (LIKES[kk]) delete LIKES[kk]; else LIKES[kk] = 1;
@@ -232,5 +308,16 @@
       draw();
     };
   });
-  draw();
+  // owner sign-in: a signed-in session fills the team automatically (AUL.applySession); otherwise team + PIN
+  $('fz-owner-go').onclick = function () {
+    var t = $('fz-owner-team').value, pin = ($('fz-owner-pin').value || '').trim();
+    var signed = window.AUL && AUL.session && AUL.session() && String(AUL.session().team_id) === t;
+    if (!t) { ownerMsg('Choose your team first.', 'err'); return; }
+    if (!signed && !pin) { ownerMsg('Enter your team PIN (or sign in on the My Team page).', 'err'); return; }
+    useOwner(t);
+  };
+  if (window.AUL && AUL.applySession) AUL.applySession();
+  var ses = window.AUL && AUL.session && AUL.session();
+  if (ses && $('fz-owner-team').value === String(ses.team_id)) useOwner(ses.team_id);
+  draw(); loadReplies();
 })();
