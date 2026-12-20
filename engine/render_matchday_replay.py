@@ -82,7 +82,8 @@ def formation_of(xi):
     return f'{c["DF"]}-{c["MF"]}-{c["FW"]}'
 
 
-def render(config, matches):
+def match_entries(config, matches):
+    """One replay/live entry per resolved match, oldest first (also used by render_live_site.py)."""
     team_map = {t["team_id"]: t for t in config["teams"]}
     players = load_players()
     sorted_matches = sorted(matches, key=lambda m: (m["round"], m["home_id"], m["away_id"]))
@@ -104,6 +105,11 @@ def render(config, matches):
             "goals": goals,
             "summary": generate_summary(home["name"], away["name"], m["home_goals"], m["away_goals"], m.get("goal_events", [])),
         })
+    return entries
+
+
+def render(config, matches):
+    entries = match_entries(config, matches)
 
     default_idx = len(entries) - 1
     options, cur = "", None

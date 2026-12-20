@@ -32,11 +32,16 @@ def render(config, n_rounds, plans):
     teams = sorted(config["teams"], key=lambda t: int(t["team_id"]))
     data = {"next_round": next_round, "open": open_now, "days": training.DAYS,
             "sessions": training.SESSIONS, "reserves": training.RESERVE_SESSIONS,
+            "day_options": training.DAY_OPTIONS, "legacy": training.LEGACY,
             "teams": {str(t["team_id"]): {"name": t["name"]} for t in teams}}
 
+    offered = {k: [off for key, _lab, off in training.DAYS if k in training.DAY_OPTIONS[key]]
+               for k in training.SESSIONS}
     session_rows = "".join(
         f'<tr><td><b>{escape(s["label"])}</b></td><td>{escape(s["detail"])}</td>'
-        f'<td class="num mono">{s["load"]}</td></tr>' for s in training.SESSIONS.values())
+        f'<td class="mono">{", ".join(offered[k])}</td>'
+        f'<td class="num mono">{s["load"]}</td></tr>'
+        for k, s in sorted(training.SESSIONS.items(), key=lambda kv: (kv[1]["load"], kv[1]["label"])))
     reserve_rows = "".join(
         f'<li><b>{escape(s["label"])}</b>: {escape(s["detail"])}</li>' for s in training.RESERVE_SESSIONS.values())
 
@@ -172,9 +177,9 @@ footer{{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
   </section>
 
   <section>
-    <div class="section-head"><h2>Session menu</h2><span class="note">load = how hard the day is on the starters (0&ndash;4)</span></div>
+    <div class="section-head"><h2>Session menu</h2><span class="note">load = how hard the day is on the starters (0&ndash;5). Each day offers its own menu, and not every choice on a menu is a good one.</span></div>
     <div class="table-scroll"><table>
-      <thead><tr><th>Session</th><th>Typical activities</th><th class="num">Load</th></tr></thead>
+      <thead><tr><th>Session</th><th>Typical activities</th><th>Offered on</th><th class="num">Load</th></tr></thead>
       <tbody>{session_rows}</tbody>
     </table></div>
     <p class="note" style="margin-top:10px">Reserves on MD+1 (players who did not start):</p>

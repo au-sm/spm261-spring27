@@ -82,7 +82,8 @@ def render_admin(config):
     return _page(f'Instructor | {config.get("league_name", "")}', "admin", body,
                  {"league": config.get("league_name", ""), "teams": teams,
                   "sessions": [s["name"] for s in load_json("deals.json")["trade_rules"]["sessions"]],
-                  "open_session": _open_session()}, "admin.js")
+                  "open_session": _open_session(),
+                  "played_round": config.get("current_round", 0)}, "admin.js")
 
 
 def _open_session():

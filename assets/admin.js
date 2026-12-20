@@ -61,7 +61,9 @@
             '<button class="aul-btn ghost" type="button" data-reset="' + esc(t.id) + '" style="min-height:44px;font-size:13px">Reset PIN</button>' +
             '<button class="aul-btn ghost" type="button" data-revoke="' + esc(t.id) + '" style="min-height:44px;font-size:13px">Sign out</button></div></td></tr>';
         }).join('') + '</tbody></table><p class="aul-msg" id="ad-msg" role="status"></p></section>' +
+        '<section class="aul-card aul-admin" id="ad-live" style="margin-top:12px"></section>' +
         '<section class="aul-card aul-admin" id="ad-om" style="margin-top:12px"></section>';
+      livePanel();
       ownersPanel(r.teams);
       var msg = document.getElementById('ad-msg');
       document.getElementById('ad-refresh').onclick = function () { overview(Number(document.getElementById('ad-round').value) || null); };
@@ -95,6 +97,43 @@
     }).catch(function () { app.innerHTML = '<p class="aul-msg err">Could not reach the league server.</p>'; });
   }
 
+
+  /* ---------- Live Match: start the synced class broadcast of a played round ---------- */
+  function livePanel() {
+    var box = document.getElementById('ad-live'); if (!box) return;
+    var played = Number(P.played_round) || 0;
+    function show(live, now) {
+      var st = '';
+      if (live) {
+        var secs = Math.round((live.start_at - (now || Date.now())) / 1000);
+        st = secs > 0 ? 'Round ' + live.round + ' kicks off in ' + secs + ' s.' : 'Round ' + live.round + ' is on air (kicked off ' + Math.round(-secs / 60) + ' min ago).';
+      } else st = 'No broadcast on air.';
+      box.innerHTML = '<h3 style="margin-top:0">Live Match broadcast</h3>' +
+        '<p style="color:var(--muted);margin:0 0 10px">After you simulate a round, start the broadcast here. Every student on the Live Match page sees the same match clock (about 2 minutes per match), and goals appear as they happen.</p>' +
+        '<label style="display:inline-grid;margin-bottom:10px"><span style="font-size:12px;font-weight:800;color:var(--muted)">ROUND</span><input id="ad-live-r" type="number" min="1" value="' + (live ? live.round : (played || 1)) + '" style="width:90px;padding:6px 10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)"></label>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="aul-btn" type="button" data-live="60">Kick off in 1 minute</button>' +
+        '<button class="aul-btn ghost" type="button" data-live="0">Kick off now</button>' +
+        '<button class="aul-btn ghost" type="button" id="ad-live-stop">End broadcast</button>' +
+        '<a class="aul-btn ghost" href="../live/">Open Live Match</a></div><p class="aul-msg" id="ad-live-msg" role="status">' + esc(st) + '</p>';
+      var m = document.getElementById('ad-live-msg');
+      box.querySelectorAll('[data-live]').forEach(function (b) {
+        b.onclick = function () {
+          var rd = Number(document.getElementById('ad-live-r').value);
+          if (played && rd > played && !confirm('Round ' + rd + ' has not been simulated yet. Start anyway?')) return;
+          m.className = 'aul-msg'; m.textContent = 'Starting…';
+          A.post({ type: 'admin_live', admin_token: tok(), round: rd, delay_s: Number(b.dataset.live) }).then(function (x) {
+            if (x && x.ok) show(x.live, x.now); else { m.className = 'aul-msg err'; m.textContent = (x && x.error) || 'Could not start.'; }
+          }).catch(function () { m.className = 'aul-msg err'; m.textContent = 'Could not reach the league server.'; });
+        };
+      });
+      document.getElementById('ad-live-stop').onclick = function () {
+        A.post({ type: 'admin_live', admin_token: tok(), stop: true }).then(function (x) { if (x && x.ok) show(null); });
+      };
+    }
+    box.innerHTML = '<p class="aul-msg">Loading Live Match&hellip;</p>';
+    fetch(BACKEND_URL + '?live=1').then(function (r) { return r.json(); }).then(function (r) { show(r && r.live, r && r.now); })
+      .catch(function () { show(null); });
+  }
 
   /* ---------- Owners' Meeting: mark who was at the in-class meeting ---------- */
   function ownersPanel(teams) {

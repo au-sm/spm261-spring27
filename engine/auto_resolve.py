@@ -62,6 +62,7 @@ def regenerate_all_pages():
     run(["python3", "engine/render_tv_site.py"])
     run(["python3", "engine/render_attendance_site.py"])
     run(["python3", "engine/render_matchday_replay.py"])
+    run(["python3", "engine/render_live_site.py"])
     run(["python3", "engine/render_draftboard_site.py"])
     run(["python3", "engine/render_schedule_site.py"])
     run(["python3", "engine/render_scoreboard.py"])
@@ -125,6 +126,7 @@ print("dashboard OK")
         "player-stats-site/index.html": "player-stats/index.html",
         "health-site/index.html": "health/index.html",
         "training-site/index.html": "training/index.html",
+        "live-site/index.html": "live/index.html",
         "tickets-site/index.html": "tickets/index.html",
         "fanzone-site/index.html": "fanzone/index.html",
         "coach-site/index.html": "coach/index.html",

@@ -353,8 +353,9 @@ function readTrainingPlans_(sheet) {
 
 // Weekly training plan -- keys must match engine/training.py (DAYS, SESSIONS, RESERVE_SESSIONS)
 var TRAINING_DAYS = ["md_p1", "md_m5", "md_m4", "md_m3", "md_m2", "md_m1"];
-var TRAINING_SESSIONS = ["rest", "recovery", "strength", "tactical", "speed", "activation"];
-var TRAINING_RESERVES = ["scrimmage", "recovery", "rest"];
+// per-day menus: must match engine/training.py DAY_OPTIONS
+var TRAINING_DAY_OPTIONS = {"md_p1": ["flush", "pool", "yoga", "rest", "video", "upper", "hiit", "ssg"], "md_m5": ["rest", "bonding", "pool", "yoga", "video", "upper", "prevention", "hiit", "ssg"], "md_m4": ["gym", "double", "ssg", "hiit", "transition", "pressing", "buildup", "prevention", "pool", "rest"], "md_m3": ["pressing", "buildup", "transition", "ssg", "scrimmage11", "double", "gym", "prevention", "rondo", "video"], "md_m2": ["finishing", "setpieces", "speed", "rondo", "buildup", "pressing", "video", "scrimmage11", "gym"], "md_m1": ["activation", "walkthrough", "setpieces", "video", "rest", "finishing", "speed", "ssg"]};
+var TRAINING_RESERVES = ["scrimmage", "topup", "technical", "recovery", "rest"];
 var TRAINING_MAX_ROUND = 30;
 
 function readTicketPlans_(sheet) {
@@ -1372,6 +1373,16 @@ function handleAppAuth_(body, teams, sheets) {
     var aexp = new Date(Date.now() + ADMIN_SESSION_HOURS * 3600 * 1000);
     return jsonOut_({ ok: true, admin_token: createSession_("ADMIN", aexp), expires: aexp.toISOString() });
   }
+  if (t === "admin_live") {
+    if (!adminSession_(body.admin_token)) return jsonOut_({ ok: false, session_expired: true, error: "Instructor session ended. Sign in again." });
+    var props = PropertiesService.getScriptProperties();
+    if (body.stop) { props.deleteProperty("LIVE_BROADCAST"); return jsonOut_({ ok: true, live: null }); }
+    var lround = Number(body.round), delay = Math.max(0, Math.min(600, Number(body.delay_s) || 0));
+    if (!(lround >= 1 && lround <= 40) || Math.floor(lround) !== lround) return jsonOut_({ ok: false, error: "Pick a round." });
+    var live = { round: lround, start_at: Date.now() + delay * 1000, set_at: new Date().toISOString() };
+    props.setProperty("LIVE_BROADCAST", JSON.stringify(live));
+    return jsonOut_({ ok: true, live: live, now: Date.now() });
+  }
   if (t === "admin_meeting_attendance") {
     if (!adminSession_(body.admin_token)) return jsonOut_({ ok: false, session_expired: true, error: "Instructor session ended. Sign in again." });
     var msess = Number(body.session);
@@ -1514,6 +1525,12 @@ function doGet(e) {
   // client, even inside a JSON response nobody's UI happens to display.
   // The full SPONSOR_CATALOG / LOCAL_TV_BASE constants (with base_revenue)
   // stay in memory here and are used directly by doPost's own handlers.
+  if (params.live === "1") {
+    // Live Match broadcast: which round, and the kick-off time every viewer syncs to
+    var lv = PropertiesService.getScriptProperties().getProperty("LIVE_BROADCAST");
+    return jsonOut_({ ok: true, live: lv ? JSON.parse(lv) : null, now: Date.now() });
+  }
+
   if (params.owners === "1") {
     var om = readOwnersMeeting_();
     return jsonOut_({ ok: true, posts: om.posts, attendance: om.attendance });
@@ -1824,7 +1841,7 @@ function doPost(e) {
     var plan = body.plan || {}, clean = {};
     for (var di = 0; di < TRAINING_DAYS.length; di++) {
       var dv = plan[TRAINING_DAYS[di]];
-      if (TRAINING_SESSIONS.indexOf(dv) < 0) return jsonOut_({ ok: false, error: "Pick a session for every day." });
+      if (TRAINING_DAY_OPTIONS[TRAINING_DAYS[di]].indexOf(dv) < 0) return jsonOut_({ ok: false, error: "Pick a session from each day's menu." });
       clean[TRAINING_DAYS[di]] = dv;
     }
     if (TRAINING_RESERVES.indexOf(plan.reserves) < 0) return jsonOut_({ ok: false, error: "Pick the reserves' MD+1 session." });

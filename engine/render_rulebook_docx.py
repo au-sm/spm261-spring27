@@ -271,8 +271,10 @@ def build(config, deals, calendar=None, ltv_deals=None):
     doc.add_paragraph(
         "On the Training Plan page (Lineup > Training Plan) each owner can set one team-wide week: a session for "
         "every day from MD+1 (the day after a match) to MD-1 (the day before the next one), plus a separate MD+1 "
-        "choice for the reserves. Sessions are Off day / rest, Active recovery, Strength & high-intensity "
-        "conditioning, Tactical endurance & game model, Speed of play & set pieces, and Pre-match activation."
+        "choice for the reserves. Each day has its own menu of 8 to 10 sessions (22 in all), from rest, recovery, "
+        "yoga and video work to heavy gym lifts, sprint intervals, small-sided games, pressing, build-up and "
+        "transition drills, finishing, set pieces and pre-match activation. Some choices on each menu are traps, "
+        "such as a hard session the day before the match. Reserves choose from five MD+1 sessions."
     )
     doc.add_paragraph(
         "The plan is optional. A saved plan applies from the next round to be played and carries over until you "

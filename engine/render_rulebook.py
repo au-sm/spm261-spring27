@@ -288,9 +288,10 @@ def render(config, deals, calendar=None, ltv_deals=None):
           <h3>Weekly Training Plan</h3>
           <p>On the <a href="{training_url}">Training Plan</a> page (Lineup &gt; Training Plan) each owner can set one
           team-wide week: a session for every day from MD+1 (the day after a match) to MD-1 (the day before the next one),
-          plus a separate MD+1 choice for the reserves. Sessions are Off day / rest, Active recovery, Strength &amp;
-          high-intensity conditioning, Tactical endurance &amp; game model, Speed of play &amp; set pieces, and Pre-match
-          activation.</p>
+          plus a separate MD+1 choice for the reserves. Each day has its own menu of 8 to 10 sessions (22 in all), from rest,
+          recovery, yoga and video work to heavy gym lifts, sprint intervals, small-sided games, pressing, build-up and
+          transition drills, finishing, set pieces and pre-match activation. Some choices on each menu are traps, such as a
+          hard session the day before the match. Reserves choose from five MD+1 sessions.</p>
           <p>The plan is optional. A saved plan applies from the next round to be played and carries over until you change it;
           a team with no plan trains a standard week (no edge, normal injury risk). A well-balanced week raises your team's
           attack and defense by up to +3% for the match; overloading close to match day costs sharpness, down to -2%. The week
