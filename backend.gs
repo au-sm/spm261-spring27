@@ -785,11 +785,43 @@ function assistantLogSheet_() {
   var log = ss.getSheetByName("Assistant Log");
   if (!log) {
     log = ss.insertSheet("Assistant Log");
-    log.appendRow(["timestamp", "team_id", "team_name", "question", "answer", "model"]);
-    log.getRange(1, 1, 1, 6).setFontWeight("bold");
+    log.appendRow(["timestamp", "team_id", "team_name", "question", "answer", "model", "assistant"]);
+    log.getRange(1, 1, 1, 7).setFontWeight("bold");
     log.setFrozenRows(1);
+  } else if (!log.getRange(1, 7).getValue()) {
+    log.getRange(1, 7).setValue("assistant").setFontWeight("bold");
   }
   return log;
+}
+
+// Each team picks one of 20 assistant characters (data/assistants.json, copied
+// into coach_context.json). The choice is stored in the "Assistant Choice" tab
+// (team_id, assistant_id, assistant_name, chosen_at); the newest row for a team wins.
+function assistantChoiceSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName("Assistant Choice");
+  if (!sh) {
+    sh = ss.insertSheet("Assistant Choice");
+    sh.appendRow(["team_id", "assistant_id", "assistant_name", "chosen_at"]);
+    sh.getRange(1, 1, 1, 4).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function assistantChoice_(teamId) {
+  var rows = assistantChoiceSheet_().getDataRange().getValues(), pick = null;
+  for (var i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(teamId)) pick = String(rows[i][1]);
+  return pick;
+}
+
+function assistantCharacterText_(a) {
+  if (!a) return "";
+  var pron = { she: "she/her", he: "he/him", they: "they/them" }[a.pronoun] || a.pronoun;
+  return "\n\nYOUR CHARACTER\nYou are " + a.name + " (" + pron + "), " + a.age + ", from " + a.hometown + ". " +
+    a.background + " " + a.career + " Your strength: " + a.specialty + "." +
+    "\nSpeak in this voice: " + a.voice + ". Stay in character in tone only: the rules above (accuracy, no graded writing, ask Professor Kim when unsure, length) always come first, " +
+    "and never invent personal stories that change a rule or a date. Do not repeat your biography unless asked.";
 }
 
 function assistantRateOk_(teamId) {
@@ -876,8 +908,17 @@ function handleAssistantChat_(body, team, sheets) {
   try { todo = assistantTodo_(sheets, team, ctx); }
   catch (err) { todo = { for_round: Number(ctx.current_round || 0) + 1, due: null, items: [] }; }
 
+  var chars = ctx.assistants || {};
+  if (body.choose_assistant !== undefined && body.choose_assistant !== null && body.choose_assistant !== "") {
+    var aid = String(body.choose_assistant);
+    if (!chars[aid]) return jsonOut_({ ok: false, error: "That assistant isn't on the list." });
+    assistantChoiceSheet_().appendRow([team.id, aid, chars[aid].name, new Date().toISOString()]);
+    return jsonOut_({ ok: true, team_id: team.id, team_name: brief.name, assistant_id: aid, todo: todo });
+  }
+  var chosen = assistantChoice_(team.id);
+  if (chosen && !chars[chosen]) chosen = null;
   if (body.hello) {
-    return jsonOut_({ ok: true, team_id: team.id, team_name: brief.name, todo: todo, generated_at: ctx.generated_at });
+    return jsonOut_({ ok: true, team_id: team.id, team_name: brief.name, assistant_id: chosen, todo: todo, generated_at: ctx.generated_at });
   }
 
   var message = String(body.message || "").trim();
@@ -893,7 +934,8 @@ function handleAssistantChat_(body, team, sheets) {
     "\n\nTO-DO LIST (live from the league office)\n" + (assistantTodoText_(todo) || "- nothing listed") +
     "\n\nSEASON CALENDAR\n" + (ctx.calendar_text || "not published yet") +
     "\n\nTEAM BRIEFING (data as of " + ctx.generated_at + ")\n" + (brief.briefing || "") +
-    "\n\nRULEBOOK\n" + ctx.rulebook;
+    "\n\nRULEBOOK\n" + ctx.rulebook +
+    assistantCharacterText_(chosen ? chars[chosen] : null);
 
   var history = Array.isArray(body.history) ? body.history.slice(-COACH_MAX_HISTORY) : [];
   var contents = [];
@@ -913,7 +955,7 @@ function handleAssistantChat_(body, team, sheets) {
   if (result.ok) { answer = result.text; model = result.model; }
   else if (result.reason === "no_key") { answer = "The Owner Assistant isn't switched on yet. Your instructor still needs to connect it."; model = "no_key"; }
   else { answer = "I'm swamped for a moment. Give it a few seconds and ask again."; retry = true; model = "error: " + (result.detail || ""); }
-  try { assistantLogSheet_().appendRow([new Date().toISOString(), team.id, brief.name, message, answer, model]); }
+  try { assistantLogSheet_().appendRow([new Date().toISOString(), team.id, brief.name, message, answer, model, chosen ? chars[chosen].name : ""]); }
   catch (err) { /* logging must never block the reply */ }
   return jsonOut_({ ok: true, reply: answer, fallback: !result.ok, retry: retry, todo: todo });
 }

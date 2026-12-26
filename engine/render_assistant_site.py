@@ -42,6 +42,8 @@ def load_json(name, default=None):
 
 def render(config):
     teams = [{"id": str(t["team_id"]), "name": t["name"], "owner": t.get("owner", "")} for t in config["teams"]]
+    assistants = [{k: a[k] for k in ("id", "name", "pronoun", "age", "hometown", "background", "career", "specialty", "portrait")}
+                  for a in (load_json("assistants.json", {"assistants": {}})["assistants"]).values()]
     chips = "".join(f'<button type="button" class="co-chip">{escape(q)}</button>' for q in QUICK_ASKS)
     return f'''<!doctype html>
 <html lang="en">
@@ -134,6 +136,18 @@ footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
 .todo-head{{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px;}}
 .todo-head h2{{font-size:22px;}}
 .todo-head span{{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);}}
+.picker-head{{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px;}}
+.picker-head h2{{font-size:24px;}}
+.picker-grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:12px;}}
+.pick{{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:14px 12px;font-weight:400;cursor:pointer;}}
+.pick:hover,.pick:focus-visible{{border-color:var(--coach);box-shadow:var(--shadow);}}
+.pick[aria-pressed="true"]{{border-color:var(--coach);background:var(--bubble);}}
+.pick img{{width:88px;height:88px;border-radius:50%;}}
+.pick .pn{{font-family:"Big Shoulders Display",sans-serif;font-size:19px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;}}
+.pick .pm{{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);}}
+.pick .ps{{font-size:13.5px;font-weight:600;color:var(--coach);}}
+.pick .pc{{font-size:13px;color:var(--muted);line-height:1.35;}}
+.hc .change{{background:transparent;color:var(--coach);border:1.5px solid var(--coach);padding:5px 12px;font-size:13px;margin-top:8px;}}
 {NAV_CSS}
 </style>
 </head>
@@ -153,7 +167,14 @@ footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
     <div class="co-msg" id="co-signin-msg"></div>
   </div>
 
+  <div class="card" id="as-picker" hidden>
+    <div class="picker-head"><h2>Choose your Owner Assistant</h2><span class="pm" id="as-picker-note"></span></div>
+    <p class="co-note" style="margin:4px 0 0">Twenty front-office assistants with different backgrounds and careers. Everyone knows the same rules and deadlines; they just talk differently. You can change your assistant any time.</p>
+    <div class="picker-grid" id="as-grid"></div>
+  </div>
+
   <div id="co-session" hidden>
+    <div class="card hc" id="as-card"></div>
     <div class="card">
       <div class="todo-head"><h2 id="as-todo-title">Your to-do list</h2><span id="as-todo-due"></span></div>
       <ul class="todo" id="as-todo"></ul>
@@ -171,7 +192,7 @@ footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
   </div>
 </div>
 <footer>{escape(config["league_name"])} &middot; Owner Assistant &mdash; rules and calendar from data/coach_context.json, to-do list live from the league office</footer>
-<script>const CO_TEAMS = {json.dumps(teams)};</script>
+<script>const CO_TEAMS = {json.dumps(teams)}; const AS_CHARS = {json.dumps(assistants)};</script>
 <script src="../assets/config.js"></script>
 <script src="../assets/assistant.js"></script>
 </body>

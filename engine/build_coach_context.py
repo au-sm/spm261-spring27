@@ -432,6 +432,10 @@ def main():
                      "season_end": calendar.get("season_end")},
         "calendar_text": "\n".join(cal_lines),
         "fixtures": fixtures,
+        # Owner Assistant characters (engine/generate_assistants.py); the backend
+        # uses the one each team picked for the assistant's name and voice
+        "assistants": {aid: {k: a[k] for k in ("name", "pronoun", "age", "hometown", "background", "career", "specialty", "voice")}
+                       for aid, a in load_json("assistants.json", {"assistants": {}})["assistants"].items()},
         # brand personalities for the AI Sponsor Rep (no prices -- those stay in backend.gs)
         "brand_flavor": {b["name"]: b.get("flavor", "") for c in load_json("deals.json")["sponsorship_categories"]
                          for b in c["brands"]},

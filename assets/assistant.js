@@ -9,7 +9,10 @@
   const teamSel = $('co-team'), pinIn = $('co-pin'), startBtn = $('co-start'), signMsg = $('co-signin-msg');
   const chat = $('co-chat'), input = $('co-input'), sendBtn = $('co-send');
   const BASE = (window.location.pathname.split('/assistant')[0] || '') + '/';
-  let session = null, history = [], busy = false;
+  let session = null, history = [], busy = false, me = null, todoNow = null, greeted = false;
+  const CHARS = (typeof AS_CHARS !== 'undefined' && AS_CHARS) || [];
+  const CHAR = {}; CHARS.forEach(a => { CHAR[a.id] = a; });
+  const PRON = { she: 'she/her', he: 'he/him', they: 'they/them' };
 
   teamSel.innerHTML = '<option value="">Select your team</option>' +
     CO_TEAMS.map(t => `<option value="${t.id}">${esc(t.name)}${t.owner ? ' (' + esc(t.owner) + ')' : ''}</option>`).join('');
@@ -38,7 +41,7 @@
   function bubble(role, text, extra) {
     const el = document.createElement('div');
     el.className = 'bubble ' + (role === 'assistant' ? 'coach' : 'user') + (extra ? ' ' + extra : '');
-    if (role === 'assistant') el.dataset.who = 'Owner Assistant';
+    if (role === 'assistant') el.dataset.who = me ? me.name + ' · Owner Assistant' : 'Owner Assistant';
     el.innerHTML = role === 'assistant' ? format(text) : esc(text);
     chat.appendChild(el);
     chat.scrollTop = chat.scrollHeight;
@@ -86,19 +89,73 @@
     try {
       const r = await post({ hello: true });
       if (!r.ok) { signMsg.textContent = friendly(r.error); signMsg.className = 'co-msg err'; startBtn.disabled = false; return; }
-      session = { team_id: teamSel.value, pin: pinIn.value.trim() };
-      $('co-signin').hidden = true; $('co-session').hidden = false;
-      renderTodo(r.todo);
-      const open = (r.todo && r.todo.items || []).filter(i => i.status === 'todo').length;
-      bubble('assistant', `Hi, ${r.team_name} front office here. ` +
-        (open ? `You have **${open}** item${open > 1 ? 's' : ''} still to do for Round ${r.todo.for_round}; they're marked in red above. ` : `You're all caught up for Round ${r.todo ? r.todo.for_round : ''}. `) +
-        'Ask me about any rule, deadline or policy, or how to do something on the site.');
-      input.focus();
+      session = { team_id: teamSel.value, pin: pinIn.value.trim(), team_name: r.team_name };
+      $('co-signin').hidden = true;
+      todoNow = r.todo;
+      if (r.assistant_id && CHAR[r.assistant_id]) startWith(CHAR[r.assistant_id]);
+      else showPicker(null);
     } catch (e) {
       signMsg.textContent = 'Could not reach the league server. Please try again.'; signMsg.className = 'co-msg err';
       startBtn.disabled = false;
     }
   });
+  function showPicker(current) {
+    $('co-session').hidden = true; $('as-picker').hidden = false;
+    $('as-picker-note').textContent = current ? 'Current: ' + current.name : '';
+    $('as-grid').innerHTML = CHARS.map(a =>
+      `<button type="button" class="pick" data-id="${esc(a.id)}" aria-pressed="${current && current.id === a.id}">` +
+      `<img src="../${esc(a.portrait)}" alt="" loading="lazy"><span class="pn">${esc(a.name)}</span>` +
+      `<span class="pm">${esc(a.age)} · ${esc(PRON[a.pronoun] || a.pronoun)} · ${esc(a.hometown)}</span>` +
+      `<span class="ps">${esc(a.specialty)}</span><span class="pc">${esc(a.career)}</span></button>`).join('');
+    $('as-grid').querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => choose(b.dataset.id, b)));
+    $('as-picker').scrollIntoView({ block: 'start' });
+  }
+
+  async function choose(id, btn) {
+    if (busy) return;
+    busy = true;
+    $('as-grid').querySelectorAll('.pick').forEach(b => { b.disabled = true; });
+    btn.querySelector('.ps').textContent = 'Saving…';
+    try {
+      const r = await post({ choose_assistant: id });
+      if (!r.ok) throw new Error(friendly(r.error));
+      if (r.todo) todoNow = r.todo;
+      const changed = me && me.id !== id;
+      busy = false;
+      startWith(CHAR[id], changed);
+    } catch (e) {
+      busy = false;
+      $('as-picker-note').textContent = e.message && !/fetch/i.test(e.message) ? e.message : 'Could not save your choice. Try again.';
+      showPicker(me);
+    }
+  }
+
+  function renderCard(a) {
+    $('as-card').innerHTML = `<img src="../${esc(a.portrait)}" alt="Portrait of ${esc(a.name)}"><div>` +
+      `<div class="role">Owner Assistant · ${esc(session.team_name || '')}</div><h2>${esc(a.name)}</h2>` +
+      `<div class="facts">${esc(a.age)} &middot; ${esc(PRON[a.pronoun] || a.pronoun)} &middot; ${esc(a.hometown)}</div>` +
+      `<div class="facts"><b>${esc(a.specialty)}</b> &middot; ${esc(a.career)}</div>` +
+      `<div class="hc-why">${esc(a.background)}</div>` +
+      `<button type="button" class="change" id="as-change">Change assistant</button></div>`;
+    $('as-change').addEventListener('click', () => showPicker(me));
+  }
+
+  function startWith(a, changed) {
+    me = a;
+    $('as-picker').hidden = true; $('co-session').hidden = false;
+    renderCard(a);
+    renderTodo(todoNow);
+    if (changed) history = [];
+    if (!greeted || changed) {
+      greeted = true;
+      const todo = todoNow || {}, open = (todo.items || []).filter(i => i.status === 'todo').length;
+      bubble('assistant', `Hi, I'm ${a.name}, your front-office assistant for ${session.team_name}. ` +
+        (open ? `You have **${open}** item${open > 1 ? 's' : ''} still to do for Round ${todo.for_round}; they're marked in red above. ` : `You're all caught up for Round ${todo.for_round || ''}. `) +
+        'Ask me about any rule, deadline or policy, or how to do something on the site.');
+    }
+    input.focus();
+  }
+
   pinIn.addEventListener('keydown', e => { if (e.key === 'Enter') startBtn.click(); });
 
   async function send(text) {
