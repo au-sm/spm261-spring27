@@ -80,7 +80,28 @@
     el.innerHTML = '<h2>Round ' + r + ' pick order</h2><ol class="ld-order">' + order.map(function (tid, i) {
       var cls = (String(tid) === String(me) ? ' me' : '') + (s.status === 'open' && wished.indexOf(String(tid)) > -1 ? ' sent' : '');
       return '<li class="' + cls.trim() + '"><b>' + (i + 1) + '</b><span>' + esc(teamName(tid)) + '</span></li>';
-    }).join('') + '</ol>' + (s.status === 'open' ? '<p class="db-note">A check mark means that team has sent its choices.</p>' : '');
+    }).join('') + '</ol>' + (s.status === 'open' ? '<p class="db-note">A check mark means that team has sent its choices.</p>' : '') + allRounds(r);
+  }
+  // every round at once: one row per team (in Round 1 order), its pick number in each round, and the total
+  function allRounds(cur) {
+    var lo = dd.sp.live_order || [];
+    if (!lo.length) return '';
+    var done = st().resolved || [];
+    var head = lo.map(function (x, i) { return '<th scope="col"' + (i + 1 === cur ? ' class="cur"' : '') + '>R' + (i + 1) + '</th>'; }).join('');
+    var rows = lo[0].map(function (tid) {
+      var tot = 0;
+      var cells = lo.map(function (ids, i) {
+        var k = ids.indexOf(String(tid)) + 1; tot += k;
+        var cl = [];
+        if (i + 1 === cur) cl.push('cur');
+        if (done.indexOf(i + 1) > -1) cl.push('done');
+        return '<td' + (cl.length ? ' class="' + cl.join(' ') + '"' : '') + '>' + k + '</td>';
+      }).join('');
+      return '<tr' + (String(tid) === String(me) ? ' class="me"' : '') + '><th scope="row">' + esc(teamName(tid)) + '</th>' + cells + '<td class="tot">' + tot + '</td></tr>';
+    }).join('');
+    return '<h3 class="db-sub" style="margin-top:16px">Pick order for all ' + lo.length + ' rounds</h3>' +
+      '<div class="ld-allord"><table><thead><tr><th scope="col">Team</th>' + head + '<th scope="col">Total</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="db-note">Each number is that team\'s pick in the round (1 = first). Every row adds up to the same total, ' + esc(dd.sp.pick_number_total || '') + '. <a href="#how">How the order is set</a></p>';
   }
 
   /* ---------- my board + choices ---------- */
