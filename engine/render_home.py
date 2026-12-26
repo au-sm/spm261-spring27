@@ -34,6 +34,7 @@ def money(n):
 CARD_COPY = {
     "negotiate": ("AI Sponsor Rep", "Negotiate your sponsorship deals one-on-one with an AI brand rep. Make your ask, back it with your real numbers, and sign the deal when you're happy. Deals save to the league live."),
     "tvrep": ("AI TV Rep", "Negotiate your Local TV Deal one-on-one with an AI network rep. One deal per team. National and local TV money pay out together on TV Revenue Day."),
+    "assistant": ("Owner Assistant", "Your front-office assistant. Sign in with your team PIN to see a live to-do list for the round you're preparing, and ask about any rule, deadline or policy. It explains the rubric and gives feedback on your own drafts, but never writes graded work for you."),
     "coach": ("Head Coach", "Meet your club's head coach. Sign in with your team PIN and talk about your form, your squad and your next opponent. Your coach knows your numbers and the rulebook, has opinions of their own, and leaves the final call to you. Their mood, shaped by results and how you treat them, moves team strength by up to 2%."),
     "health": ("Player Health Hub", "Pay for treatment from your team's cash: speed up an injured player's return or lift a player's condition for the next round. Opens for Round 3; up to 4 treatments per round."),
     "dashboard": ("Dashboard", "Standings, rosters, salary caps, this week's Player Condition report, and every real submission tool — rename your team, submit your Draft Board, and turn in your weekly lineup."),

@@ -399,6 +399,26 @@ def main():
                                "cash": cash, "next": next_txt, "briefing": briefing,
                                "coach": coaches.get(str(tid)), "coach_results_mood": coach_mood.results_mood(tid, matches)}
 
+    # Owner Assistant (/assistant/): the season calendar and each team's
+    # fixtures, so backend.gs can list what is due and whether a round is a
+    # home match (ticket plan needed), away, or a bye.
+    calendar = load_json("season_calendar.json") or {}
+    fixtures = {str(t["team_id"]): {} for t in config["teams"]}
+    for rnd in load_json("schedule.json") or []:
+        for f in rnd.get("fixtures", []):
+            fixtures[str(f["home_id"])][str(rnd["round"])] = {"side": "home", "opp": names.get(f["away_id"], str(f["away_id"]))}
+            fixtures[str(f["away_id"])][str(rnd["round"])] = {"side": "away", "opp": names.get(f["home_id"], str(f["home_id"]))}
+    deadline_time = calendar.get("lineup_deadline_time", "08:00")
+    cal_lines = [f"Draft Day: {calendar.get('draft_day', 'TBA')} (submit your ranked Draft Board of at least 25 players before it)."]
+    for md in calendar.get("match_day_schedule", []):
+        rr = ", ".join(str(r) for r in md.get("rounds", []))
+        cal_lines.append(f"Round {rr}: match day {md['date']}; Weekly Lineup (after meeting your Head Coach) and, for a home match, the ticket plan are due {md['date']} at {deadline_time}.")
+    for om in calendar.get("owners_meetings", []):
+        cal_lines.append(f"Trade Session {om['session']}: Owners' Meeting in class {om['date']}; the session closes when Round {om['closes_before_round']} is simulated.")
+    cal_lines.append(f"Season ends: {calendar.get('season_end', 'TBA')}.")
+    if calendar.get("_notes"):
+        cal_lines.append("Notes: " + calendar["_notes"])
+
     out = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "league_name": config["league_name"],
@@ -406,6 +426,12 @@ def main():
         "league_table": "\n".join(table_lines),
         "teams": teams_out,
         "rulebook": rulebook_text(),
+        "calendar": {"draft_day": calendar.get("draft_day"), "lineup_deadline_time": deadline_time,
+                     "match_day_schedule": calendar.get("match_day_schedule", []),
+                     "owners_meetings": calendar.get("owners_meetings", []),
+                     "season_end": calendar.get("season_end")},
+        "calendar_text": "\n".join(cal_lines),
+        "fixtures": fixtures,
         # brand personalities for the AI Sponsor Rep (no prices -- those stay in backend.gs)
         "brand_flavor": {b["name"]: b.get("flavor", "") for c in load_json("deals.json")["sponsorship_categories"]
                          for b in c["brands"]},

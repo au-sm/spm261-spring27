@@ -28,6 +28,7 @@ PAGES = [
     ("team", "My Team", f"{GH_BASE}/team/"),
     ("dashboard", "Dashboard", f"{GH_BASE}/dashboard/"),
     ("coach", "Head Coach", f"{GH_BASE}/coach/"),
+    ("assistant", "Owner Assistant", f"{GH_BASE}/assistant/"),
     ("negotiate", "AI Sponsor Rep", f"{GH_BASE}/negotiate/"),
     ("tvrep", "AI TV Rep", f"{GH_BASE}/tv-rep/"),
     ("draftboard", "Draft Board", f"{GH_BASE}/draftboard/"),
@@ -107,6 +108,7 @@ NAV_GROUPS = [
         ("budget", "Budget", "budget/"),
     ]),
     ("ai", "AI", None, [
+        ("assistant", "Owner Assistant", "assistant/"),
         ("coach", "Head Coach", "coach/"),
         ("negotiate", "AI Sponsor Rep", "negotiate/"),
         ("tvrep", "AI TV Rep", "tv-rep/"),

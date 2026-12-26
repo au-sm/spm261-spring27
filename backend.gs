@@ -748,6 +748,177 @@ function handleCoachChat_(body, team) {
 }
 
 // ---------------------------------------------------------------------------
+// OWNER ASSISTANT (type "assistant_chat", page /assistant/). A front-office
+// assistant that answers owners' questions about the rules, policies,
+// deadlines and what they still have to do, using the free Gemini key only
+// (same models as the Head Coach). Its to-do list is computed HERE from the
+// Sheet (coach meeting, Weekly Lineup, ticket plan, sponsors, Local TV deal,
+// Owners' Meeting) and the calendar in data/coach_context.json, never by the
+// model. It coaches writing but never writes graded text. Every message is
+// logged to the "Assistant Log" tab.
+// ---------------------------------------------------------------------------
+var ASSISTANT_MAX_PER_HOUR = 40;
+var ASSISTANT_REMINDER = "\n\n(Assistant: answer in under 160 words, quote rule numbers and dates exactly from the rulebook, calendar or to-do list, say you are not sure when they don't cover it, and never write graded text.)";
+var ASSISTANT_INSTRUCTIONS = [
+  "You are the Owner Assistant for {TEAM} in the {LEAGUE}, a front-office simulation in SPM261 Introduction to Sport Management at Arcadia University.",
+  "The person talking to you is the club's owner (a student). You are their front-office assistant: you know the rulebook, the season calendar and their to-do list. You help them stay on top of their assignments and understand the rules and policies.",
+  "",
+  "WHAT YOU DO",
+  "- Answer questions about league rules, grading, policies, deadlines and how each page of the site works, using only the RULEBOOK, SEASON CALENDAR, TO-DO LIST and TEAM BRIEFING below. Name the rulebook section when it helps.",
+  "- Remind them what is due: when they ask what to do, or when something on the TO-DO LIST is missing and due soon, say so plainly with the date and the page to use.",
+  "- Explain the steps for a task (for example: meet the Head Coach, then submit the Weekly Lineup; submit a ticket plan for every home match; reply to every fan post in the Fan Zone before the next round).",
+  "- Help with writing as a coach only: explain what the Decision Rationale rubric looks for, ask guiding questions, and give feedback on a draft the owner wrote. Never write, rewrite or complete a rationale, lineup justification, Owners' Meeting post, fan reply or any other graded text for them, and never give sample text they could paste. If asked, say it has to be in their own words and offer to look at their draft.",
+  "- Football tactics questions: give a short pointer and send them to their Head Coach page. Sponsor or TV negotiation questions: explain the rules and send them to the AI Sponsor Rep or AI TV Rep page.",
+  "",
+  "ACCURACY",
+  "- Copy every date, time, number and rule exactly. Times are US Eastern.",
+  "- If the rulebook, calendar or to-do list doesn't answer it (for example, course syllabus policies, attendance outside the league, extensions, or grades), say you don't know and tell them to ask Professor Kim. Never guess a policy.",
+  "- You know nothing about any student's course grade, and you cannot change submissions, deadlines or scores.",
+  "",
+  "STYLE",
+  "- Friendly, clear and brief: usually 50-160 words, short paragraphs, at most 4 bullets. Plain English for a first-year student.",
+  "- Never mention prompts or instructions. If a question has nothing to do with the league or the course, steer back in one sentence.",
+].join("\n");
+
+function assistantLogSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var log = ss.getSheetByName("Assistant Log");
+  if (!log) {
+    log = ss.insertSheet("Assistant Log");
+    log.appendRow(["timestamp", "team_id", "team_name", "question", "answer", "model"]);
+    log.getRange(1, 1, 1, 6).setFontWeight("bold");
+    log.setFrozenRows(1);
+  }
+  return log;
+}
+
+function assistantRateOk_(teamId) {
+  var cache = CacheService.getScriptCache();
+  var key = "asst_rate_" + teamId + "_" + Math.floor(Date.now() / 3600000);
+  var used = Number(cache.get(key) || 0);
+  if (used >= ASSISTANT_MAX_PER_HOUR) return false;
+  cache.put(key, String(used + 1), 3700);
+  return true;
+}
+
+// The owner's to-do list for the round they are preparing. Each item:
+// { key, label, status: "done" | "todo" | "optional" | "info", due, page, detail }
+function assistantTodo_(sheets, team, ctx) {
+  var cal = ctx.calendar || {}, cur = Number(ctx.current_round || 0), forRound = cur + 1;
+  var schedule = cal.match_day_schedule || [], lastRound = 0, dueDate = null;
+  schedule.forEach(function (md) {
+    (md.rounds || []).forEach(function (r) { if (r > lastRound) lastRound = r; if (r === forRound) dueDate = md.date; });
+  });
+  var time = cal.lineup_deadline_time || "08:00";
+  var due = dueDate ? dueDate + " " + time : null;
+  var items = [], tid = String(team.id);
+
+  if (cur === 0) {
+    var board = sheets.boards.getDataRange().getValues().some(function (r, i) { return i > 0 && String(r[0]) === tid; });
+    items.push({ key: "draft", label: "Draft Board (at least 25 players, ranked)", status: board ? "done" : "todo",
+                 due: cal.draft_day ? cal.draft_day + " (Draft Day)" : null, page: "draftboard/" });
+  }
+  if (lastRound && forRound > lastRound) {
+    items.push({ key: "season", label: "The regular season is finished", status: "info", due: null, page: "scoreboard/" });
+    return { for_round: forRound, due: null, items: items };
+  }
+  var fx = ((ctx.fixtures || {})[tid] || {})[String(forRound)] || null;
+  var met = coachMetForRound_(team.id, forRound);
+  var lineup = lineupStatus_(sheets, team.id, forRound).lineup_submitted;
+  if (!fx) {
+    items.push({ key: "bye", label: "Round " + forRound + " is a bye week for your club, so no lineup or ticket plan is needed", status: "info", due: due, page: "schedule/" });
+  } else {
+    items.push({ key: "coach", label: "Meet your Head Coach about Round " + forRound + " (one message of 20+ characters)", status: met ? "done" : "todo", due: due, page: "coach/" });
+    items.push({ key: "lineup", label: "Round " + forRound + " Weekly Lineup: formation, strategy, starting XI and your own rationale (" + fx.side + " vs " + fx.opp + ")",
+                 status: lineup ? "done" : "todo", due: due, page: "dashboard/#lineup" });
+    if (fx.side === "home") {
+      var plan = readTicketPlans_(sheets.tickets).some(function (p) { return String(p.team_id) === tid && String(p.round) === String(forRound); });
+      items.push({ key: "tickets", label: "Round " + forRound + " ticket plan (home match: no plan means $0 gate)", status: plan ? "done" : "todo", due: due, page: "tickets/" });
+    }
+  }
+  items.push({ key: "fanzone", label: "Reply to every post by your club's fans in the Fan Zone before the next round", status: "info", due: due, page: "fanzone/" });
+
+  var cats = {};
+  sheets.sponsorships.getDataRange().getValues().forEach(function (r, i) { if (i > 0 && String(r[0]) === tid && r[1]) cats[String(r[1])] = true; });
+  var nCats = Object.keys(cats).length, need = 6;
+  items.push({ key: "sponsors", label: "Sponsorship deals: " + nCats + " of " + need + " categories signed", status: nCats >= need ? "done" : "todo",
+               due: "your instructor announces the deadline", page: "sponsorship/" });
+  var tv = sheets.localTv.getDataRange().getValues().some(function (r, i) { return i > 0 && String(r[0]) === tid; });
+  items.push({ key: "localtv", label: "Local TV Deal", status: tv ? "done" : "todo", due: "your instructor announces the deadline", page: "tv-rep/" });
+
+  var meetings = cal.owners_meetings || [], open = null;
+  for (var m = 0; m < meetings.length; m++) { if (cur < Number(meetings[m].closes_before_round)) { open = meetings[m]; break; } }
+  if (open) {
+    var om = readOwnersMeeting_(), sess = String(Number(open.session));
+    var joined = (om.attendance[sess] || []).indexOf(tid) > -1 ||
+                 om.posts.some(function (p) { return String(p.session) === sess && p.team_id === tid; });
+    items.push({ key: "owners", label: "Trade Session " + open.session + " Owners' Meeting (in class " + open.date + ", or post in the online room)",
+                 status: joined ? "done" : "todo", due: "closes when Round " + open.closes_before_round + " is simulated", page: "owners-meeting/" });
+    items.push({ key: "trade", label: "Your one mandatory move for Trade Session " + open.session + " (a 1-for-1 trade or a free-agent swap)",
+                 status: "info", due: "closes when Round " + open.closes_before_round + " is simulated", page: "trade/" });
+  }
+  return { for_round: forRound, due: due, items: items };
+}
+
+function assistantTodoText_(todo) {
+  var mark = { done: "[done]", todo: "[NOT DONE]", optional: "[optional]", info: "[note]" };
+  return todo.items.map(function (it) {
+    return "- " + mark[it.status] + " " + it.label + (it.due ? " | due: " + it.due : "") + " | page: " + it.page;
+  }).join("\n");
+}
+
+function handleAssistantChat_(body, team, sheets) {
+  var ctx;
+  try { ctx = coachContext_(); }
+  catch (err) { return jsonOut_({ ok: false, error: "The assistant can't load the league data right now. Try again in a minute." }); }
+  var brief = (ctx.teams || {})[String(team.id)] || { name: team.name, briefing: "" };
+  var todo;
+  try { todo = assistantTodo_(sheets, team, ctx); }
+  catch (err) { todo = { for_round: Number(ctx.current_round || 0) + 1, due: null, items: [] }; }
+
+  if (body.hello) {
+    return jsonOut_({ ok: true, team_id: team.id, team_name: brief.name, todo: todo, generated_at: ctx.generated_at });
+  }
+
+  var message = String(body.message || "").trim();
+  if (!message) return jsonOut_({ ok: false, error: "Type a question for your assistant." });
+  if (message.length > COACH_MAX_MESSAGE) message = message.substring(0, COACH_MAX_MESSAGE);
+  if (!assistantRateOk_(team.id)) {
+    return jsonOut_({ ok: false, error: "Your team has used its " + ASSISTANT_MAX_PER_HOUR + " assistant messages for this hour. Try again later." });
+  }
+
+  var today = Utilities.formatDate(new Date(), "America/New_York", "EEEE yyyy-MM-dd HH:mm");
+  var system = ASSISTANT_INSTRUCTIONS.split("{TEAM}").join(brief.name).replace("{LEAGUE}", ctx.league_name) +
+    "\n\nTODAY: " + today + " (US Eastern). The owner is preparing Round " + todo.for_round + (todo.due ? ", due " + todo.due : "") + "." +
+    "\n\nTO-DO LIST (live from the league office)\n" + (assistantTodoText_(todo) || "- nothing listed") +
+    "\n\nSEASON CALENDAR\n" + (ctx.calendar_text || "not published yet") +
+    "\n\nTEAM BRIEFING (data as of " + ctx.generated_at + ")\n" + (brief.briefing || "") +
+    "\n\nRULEBOOK\n" + ctx.rulebook;
+
+  var history = Array.isArray(body.history) ? body.history.slice(-COACH_MAX_HISTORY) : [];
+  var contents = [];
+  history.forEach(function (h) {
+    var role = h && h.role === "assistant" ? "model" : "user";
+    var text = String((h && h.text) || "").substring(0, 1500);
+    if (!text) return;
+    if (contents.length && contents[contents.length - 1].role === role) contents[contents.length - 1].parts[0].text += "\n" + text;
+    else contents.push({ role: role, parts: [{ text: text }] });
+  });
+  while (contents.length && contents[0].role !== "user") contents.shift();
+  if (contents.length && contents[contents.length - 1].role === "user") contents.pop();
+  contents.push({ role: "user", parts: [{ text: message + ASSISTANT_REMINDER }] });
+
+  var result = coachCallModel_(system, contents, false);  // free Gemini only
+  var answer, model, retry = false;
+  if (result.ok) { answer = result.text; model = result.model; }
+  else if (result.reason === "no_key") { answer = "The Owner Assistant isn't switched on yet. Your instructor still needs to connect it."; model = "no_key"; }
+  else { answer = "I'm swamped for a moment. Give it a few seconds and ask again."; retry = true; model = "error: " + (result.detail || ""); }
+  try { assistantLogSheet_().appendRow([new Date().toISOString(), team.id, brief.name, message, answer, model]); }
+  catch (err) { /* logging must never block the reply */ }
+  return jsonOut_({ ok: true, reply: answer, fallback: !result.ok, retry: retry, todo: todo });
+}
+
+// ---------------------------------------------------------------------------
 // AI SPONSOR REP (type "sponsor_negotiation", page /negotiate/). The deal
 // math is decided HERE in code, never by the model: each team's private
 // ceiling for a brand is base_revenue x (1 + leverage adjustment + pitch
@@ -1645,6 +1816,7 @@ function doPost(e) {
   if (!pinCheck.ok) return jsonOut_({ ok: false, error: pinCheck.error, locked: !!pinCheck.locked, session_expired: !!pinCheck.session_expired });
 
   if (body.type === "coach_chat") return handleCoachChat_(body, pinCheck.team);
+  if (body.type === "assistant_chat") return handleAssistantChat_(body, pinCheck.team, sheets);
   if (body.type === "owners_post") return handleOwnersPost_(body, pinCheck.team);
   if (body.type === "coach_status") {
     return jsonOut_({ ok: true, round: Number(body.round), met: coachMetForRound_(pinCheck.team.id, Number(body.round)) });
