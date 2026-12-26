@@ -961,6 +961,234 @@ function handleAssistantChat_(body, team, sheets) {
 }
 
 // ---------------------------------------------------------------------------
+// LIVE DRAFT (page /draft/). Every team starts with an equal 9-player
+// starter pack (data/starter_packs.json, engine/build_starter_packs.py); the
+// other 9 slots are filled in class, one round at a time. In each round
+// every owner submits up to 5 ranked choices ("draft_wish"); when the round
+// closes the picks are settled HERE in the round's pick order
+// (starter_packs.json live_order): each team gets its first choice that is
+// still free, fits an open position slot and keeps the payroll under the
+// cap (with room left to fill the remaining slots). No valid choice: the
+// team's pre-draft Draft Board, then an auto-pick of a mid-rated player at
+// a needed position (never the best one, so skipping never pays).
+// The instructor runs it ("admin_draft": open / extend / close / undo /
+// reset / status). A round also closes by itself once its timer runs out,
+// on the next page poll. State lives in Script Property LIVE_DRAFT, picks in
+// the "Live Draft Picks" tab, choices in "Live Draft Wishes".
+// ---------------------------------------------------------------------------
+var DRAFT_MAX_WISHES = 5;
+
+function draftData_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get("draft_data_v1");
+  if (hit) return JSON.parse(hit);
+  var base = COACH_CONTEXT_URL.replace("coach_context.json", "");
+  var sp = UrlFetchApp.fetch(base + "starter_packs.json?t=" + Date.now(), { muteHttpExceptions: true });
+  var pc = UrlFetchApp.fetch(base + "players.csv?t=" + Date.now(), { muteHttpExceptions: true });
+  if (sp.getResponseCode() !== 200 || pc.getResponseCode() !== 200) throw new Error("draft data unavailable");
+  var packs = JSON.parse(sp.getContentText());
+  var rows = Utilities.parseCsv(pc.getContentText()), head = rows[0], players = {}, minSal = Infinity;
+  for (var i = 1; i < rows.length; i++) {
+    var o = {};
+    head.forEach(function (h, j) { o[h] = rows[i][j]; });
+    if (!o.player_id) continue;
+    var p = { id: String(o.player_id), name: o.name, pos: o.position, salary: Number(o.salary) || 0, ovr: Number(o.ovr) || 0 };
+    players[p.id] = p;
+    if (p.salary < minSal) minSal = p.salary;
+  }
+  var dd = { slots: packs.roster_slots, cap: Number(packs.salary_cap), order: packs.live_order, rounds: packs.live_rounds,
+             teams: {}, players: players, min_salary: minSal };
+  Object.keys(packs.teams).forEach(function (tid) { dd.teams[tid] = packs.teams[tid].players.map(String); });
+  try { cache.put("draft_data_v1", JSON.stringify(dd), 600); } catch (e) { /* too big for cache: refetch next time */ }
+  return dd;
+}
+
+function draftState_() {
+  var raw = PropertiesService.getScriptProperties().getProperty("LIVE_DRAFT");
+  return raw ? JSON.parse(raw) : { status: "setup", round: 0, closes_at: null, resolved: [] };
+}
+function setDraftState_(s) { PropertiesService.getScriptProperties().setProperty("LIVE_DRAFT", JSON.stringify(s)); }
+
+function draftTab_(name, head) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.appendRow(head);
+    sh.getRange(1, 1, 1, head.length).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function draftPicksSheet_() { return draftTab_("Live Draft Picks", ["round", "pick", "team_id", "player_id", "player", "position", "salary", "ovr", "how", "at"]); }
+function draftWishSheet_() { return draftTab_("Live Draft Wishes", ["round", "team_id", "player_ids", "at"]); }
+
+function readDraftPicks_() {
+  var rows = draftPicksSheet_().getDataRange().getValues(), out = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i][0] === "") continue;
+    out.push({ round: Number(rows[i][0]), pick: Number(rows[i][1]), team_id: String(rows[i][2]), player_id: String(rows[i][3]),
+               player: rows[i][4], position: rows[i][5], salary: Number(rows[i][6]), ovr: Number(rows[i][7]), how: rows[i][8] });
+  }
+  return out;
+}
+
+function readDraftWishes_(round) {
+  var rows = draftWishSheet_().getDataRange().getValues(), out = {};
+  for (var i = 1; i < rows.length; i++) {
+    if (Number(rows[i][0]) !== Number(round)) continue;
+    try { out[String(rows[i][1])] = JSON.parse(rows[i][2]).map(String); } catch (e) { /* skip a bad row */ }
+  }
+  return out;  // newest row per team wins (later rows overwrite)
+}
+
+function draftRoster_(dd, picks, tid) {
+  var ids = (dd.teams[tid] || []).slice(), count = {}, salary = 0;
+  picks.forEach(function (k) { if (k.team_id === String(tid)) ids.push(k.player_id); });
+  ids.forEach(function (id) { var p = dd.players[id]; if (!p) return; count[p.pos] = (count[p.pos] || 0) + 1; salary += p.salary; });
+  var total = 0; Object.keys(dd.slots).forEach(function (k) { total += dd.slots[k]; });
+  return { ids: ids, count: count, salary: salary, open: total - ids.length };
+}
+
+function draftTaken_(dd, picks) {
+  var t = {};
+  Object.keys(dd.teams).forEach(function (tid) { dd.teams[tid].forEach(function (id) { t[id] = true; }); });
+  picks.forEach(function (k) { t[k.player_id] = true; });
+  return t;
+}
+
+// why a player can't be taken by this roster right now ("" = he can)
+function draftBlock_(dd, roster, taken, id) {
+  var p = dd.players[String(id)];
+  if (!p) return "not in the player pool";
+  if (taken[p.id]) return "already on a roster";
+  if ((roster.count[p.pos] || 0) >= (dd.slots[p.pos] || 0)) return "your " + p.pos + " slots are full";
+  var reserve = Math.max(0, roster.open - 1) * dd.min_salary;
+  if (roster.salary + p.salary + reserve > dd.cap) return "over the salary cap (keep room for your other open slots)";
+  return "";
+}
+
+function draftAutoPick_(dd, roster, taken) {
+  var pool = Object.keys(dd.players).map(function (id) { return dd.players[id]; })
+    .filter(function (p) { return !draftBlock_(dd, roster, taken, p.id); })
+    .sort(function (a, b) { return b.ovr - a.ovr || Number(a.id) - Number(b.id); });
+  if (!pool.length) return null;
+  return pool[Math.floor(pool.length / 2)];  // a mid-rated player, never the best one left
+}
+
+function resolveDraftRound_(round) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var st = draftState_();
+    if (st.resolved.indexOf(round) > -1 || st.round !== round) return { ok: true, already: true, state: st };
+    var dd = draftData_(), picks = readDraftPicks_(), taken = draftTaken_(dd, picks);
+    var wishes = readDraftWishes_(round), boards = {};
+    readDraftBoards_(ensureSheets_().boards).forEach(function (b) { boards[String(b.team_id)] = (b.player_ids || []).map(String); });
+    var order = dd.order[round - 1] || [], rows = [], at = new Date().toISOString();
+    order.forEach(function (tid, i) {
+      var roster = draftRoster_(dd, picks, tid);
+      if (roster.open <= 0) return;
+      var chosen = null, how = "";
+      var w = wishes[tid] || [];
+      for (var a = 0; a < w.length && !chosen; a++) if (!draftBlock_(dd, roster, taken, w[a])) { chosen = dd.players[w[a]]; how = "choice " + (a + 1); }
+      var bl = boards[tid] || [];
+      for (var b = 0; b < bl.length && !chosen; b++) if (!draftBlock_(dd, roster, taken, bl[b])) { chosen = dd.players[bl[b]]; how = "draft board"; }
+      if (!chosen) { chosen = draftAutoPick_(dd, roster, taken); how = w.length ? "auto (choices taken)" : "auto (no choices)"; }
+      if (!chosen) return;
+      taken[chosen.id] = true;
+      var k = { round: round, pick: i + 1, team_id: String(tid), player_id: chosen.id, player: chosen.name, position: chosen.pos,
+                salary: chosen.salary, ovr: chosen.ovr, how: how };
+      picks.push(k);
+      rows.push([round, i + 1, String(tid), chosen.id, chosen.name, chosen.pos, chosen.salary, chosen.ovr, how, at]);
+    });
+    if (rows.length) { var sh = draftPicksSheet_(); sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows); }
+    st.resolved.push(round);
+    st.status = round >= dd.rounds ? "done" : "between";
+    st.closes_at = null;
+    setDraftState_(st);
+    return { ok: true, state: st, picked: rows.length };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// public: state, all picks, and which teams have sent choices this round
+function draftPublic_() {
+  var st = draftState_();
+  if (st.status === "open" && st.closes_at && Date.now() > st.closes_at) {
+    try { resolveDraftRound_(st.round); } catch (e) { /* next poll tries again */ }
+    st = draftState_();
+  }
+  var wished = st.status === "open" ? Object.keys(readDraftWishes_(st.round)) : [];
+  return { ok: true, state: st, picks: readDraftPicks_(), wished: wished, now: Date.now() };
+}
+
+function handleDraftWish_(body, team) {
+  var st = draftState_(), tid = String(team.id);
+  if (body.get) {
+    return jsonOut_({ ok: true, state: st, player_ids: st.status === "open" ? (readDraftWishes_(st.round)[tid] || []) : [] });
+  }
+  if (st.status !== "open") return jsonOut_({ ok: false, error: "No draft round is open right now." });
+  if (Number(body.round) !== st.round) return jsonOut_({ ok: false, error: "Round " + st.round + " is the open round. Reload the page." });
+  if (st.closes_at && Date.now() > st.closes_at) return jsonOut_({ ok: false, error: "Time is up for Round " + st.round + "." });
+  var ids = (Array.isArray(body.player_ids) ? body.player_ids : []).map(String).filter(function (v, i, a) { return a.indexOf(v) === i; });
+  if (!ids.length) return jsonOut_({ ok: false, error: "Add at least one player to your choices." });
+  if (ids.length > DRAFT_MAX_WISHES) return jsonOut_({ ok: false, error: "Up to " + DRAFT_MAX_WISHES + " choices per round." });
+  var dd = draftData_(), picks = readDraftPicks_(), taken = draftTaken_(dd, picks), roster = draftRoster_(dd, picks, tid);
+  if (roster.open <= 0) return jsonOut_({ ok: false, error: "Your roster is already full." });
+  for (var i = 0; i < ids.length; i++) {
+    var why = draftBlock_(dd, roster, taken, ids[i]);
+    if (why) return jsonOut_({ ok: false, error: ((dd.players[ids[i]] || {}).name || "Player " + ids[i]) + ": " + why + "." });
+  }
+  draftWishSheet_().appendRow([st.round, tid, JSON.stringify(ids), new Date().toISOString()]);
+  return jsonOut_({ ok: true, round: st.round, player_ids: ids });
+}
+
+function handleAdminDraft_(body, teams) {
+  var act = String(body.action || "status"), st = draftState_(), dd = draftData_();
+  if (act === "open") {
+    var r = Number(body.round) || (st.resolved.length + 1), mins = Math.max(1, Math.min(60, Number(body.minutes) || 2));
+    if (r !== st.resolved.length + 1) return jsonOut_({ ok: false, error: "Round " + (st.resolved.length + 1) + " is next. Undo a round first to redo it." });
+    if (r > dd.rounds) return jsonOut_({ ok: false, error: "All " + dd.rounds + " rounds are done." });
+    st = { status: "open", round: r, closes_at: Date.now() + mins * 60000, resolved: st.resolved };
+    setDraftState_(st);
+  } else if (act === "extend") {
+    if (st.status !== "open") return jsonOut_({ ok: false, error: "No round is open." });
+    st.closes_at = Math.max(Date.now(), st.closes_at || 0) + Math.max(1, Math.min(30, Number(body.minutes) || 1)) * 60000;
+    setDraftState_(st);
+  } else if (act === "close") {
+    if (st.status !== "open") return jsonOut_({ ok: false, error: "No round is open." });
+    var res = resolveDraftRound_(st.round);
+    st = res.state;
+  } else if (act === "undo") {
+    if (st.status === "open") return jsonOut_({ ok: false, error: "Close the open round first." });
+    var last = st.resolved[st.resolved.length - 1];
+    if (!last) return jsonOut_({ ok: false, error: "No round to undo." });
+    var sh = draftPicksSheet_(), rows = sh.getDataRange().getValues();
+    for (var i = rows.length - 1; i >= 1; i--) if (Number(rows[i][0]) === last) sh.deleteRow(i + 1);
+    st.resolved.pop();
+    st = { status: st.resolved.length ? "between" : "setup", round: last - 1, closes_at: null, resolved: st.resolved };
+    setDraftState_(st);
+  } else if (act === "reset") {
+    if (body.confirm !== "RESET") return jsonOut_({ ok: false, error: "Type RESET to confirm." });
+    [draftPicksSheet_(), draftWishSheet_()].forEach(function (s) { if (s.getLastRow() > 1) s.deleteRows(2, s.getLastRow() - 1); });
+    st = { status: "setup", round: 0, closes_at: null, resolved: [] };
+    setDraftState_(st);
+  } else if (act === "refresh_data") {
+    CacheService.getScriptCache().remove("draft_data_v1");
+    dd = draftData_();
+  } else if (act !== "status") {
+    return jsonOut_({ ok: false, error: "unknown action" });
+  }
+  var picks = readDraftPicks_(), wishes = st.status === "open" ? readDraftWishes_(st.round) : {};
+  var board = teams.map(function (t) {
+    var ro = draftRoster_(dd, picks, String(t.id));
+    return { team_id: String(t.id), name: t.name, owner: t.owner, players: ro.ids.length, open: ro.open, salary: ro.salary,
+             submitted: !!wishes[String(t.id)], choices: (wishes[String(t.id)] || []).length };
+  });
+  return jsonOut_({ ok: true, state: st, rounds: dd.rounds, teams: board, picks: picks, now: Date.now() });
+}
+
+// ---------------------------------------------------------------------------
 // AI SPONSOR REP (type "sponsor_negotiation", page /negotiate/). The deal
 // math is decided HERE in code, never by the model: each team's private
 // ceiling for a brand is base_revenue x (1 + leverage adjustment + pitch
@@ -1613,6 +1841,11 @@ function handleAppAuth_(body, teams, sheets) {
     props.setProperty("LIVE_BROADCAST", JSON.stringify(live));
     return jsonOut_({ ok: true, live: live, now: Date.now() });
   }
+  if (t === "admin_draft") {
+    if (!adminSession_(body.admin_token)) return jsonOut_({ ok: false, session_expired: true, error: "Instructor session ended. Sign in again." });
+    try { return handleAdminDraft_(body, teams); }
+    catch (err) { return jsonOut_({ ok: false, error: "Draft error: " + err.message }); }
+  }
   if (t === "admin_meeting_attendance") {
     if (!adminSession_(body.admin_token)) return jsonOut_({ ok: false, session_expired: true, error: "Instructor session ended. Sign in again." });
     var msess = Number(body.session);
@@ -1746,6 +1979,7 @@ function doGet(e) {
       fan_replies: readFanReplies_(sheets.fanReplies),
       coach_mood: readCoachMood_(),
       owners_meeting: readOwnersMeeting_(),
+      live_draft: { state: draftState_(), picks: readDraftPicks_() },
     });
   }
 
@@ -1760,6 +1994,12 @@ function doGet(e) {
     // Live Match broadcast: which round, and the kick-off time every viewer syncs to
     var lv = PropertiesService.getScriptProperties().getProperty("LIVE_BROADCAST");
     return jsonOut_({ ok: true, live: lv ? JSON.parse(lv) : null, now: Date.now() });
+  }
+
+  if (params.draft === "1") {
+    // Live Draft: round state, every pick so far, and who has sent choices
+    try { return jsonOut_(draftPublic_()); }
+    catch (err) { return jsonOut_({ ok: false, error: "draft unavailable" }); }
   }
 
   if (params.fan_replies === "1") {
@@ -1859,6 +2099,10 @@ function doPost(e) {
 
   if (body.type === "coach_chat") return handleCoachChat_(body, pinCheck.team);
   if (body.type === "assistant_chat") return handleAssistantChat_(body, pinCheck.team, sheets);
+  if (body.type === "draft_wish") {
+    try { return handleDraftWish_(body, pinCheck.team); }
+    catch (err) { return jsonOut_({ ok: false, error: "The draft can't load right now. Try again in a moment." }); }
+  }
   if (body.type === "owners_post") return handleOwnersPost_(body, pinCheck.team);
   if (body.type === "coach_status") {
     return jsonOut_({ ok: true, round: Number(body.round), met: coachMetForRound_(pinCheck.team.id, Number(body.round)) });

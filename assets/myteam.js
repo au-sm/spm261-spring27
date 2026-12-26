@@ -273,6 +273,7 @@
         '<div class="aul-stat"><div class="l">Budget</div><div class="v">' + money(budget) + '</div></div>' +
         '</div></section>' +
         '<div id="aul-lineup-alert"></div>' +
+        '<div id="aul-draft"></div>' +
         '<section class="aul-card aul-in aul-todo-card" id="aul-todo" aria-live="polite"><div class="aul-todo-head"><h2>This week\'s to-do list</h2><span id="aul-todo-due"></span></div>' +
         '<p class="aul-empty" style="margin:0">Checking what you still need to do\u2026</p></section>' +
         '<div id="aul-reveal"></div>' +
@@ -312,6 +313,7 @@
       if (dl) startTick(dl.at);
       lineupAlert(dl, latest, d);
       weeklyTodo();
+      if (!Number(cfg.current_round || 0)) draftBoard(me, cfg);
       revealBanner(latest, d);
     });
   }
@@ -336,6 +338,20 @@
     A.fetchStatus(round).then(function (st) {
       if (!A.session()) { renderLogin('Your session has ended. Please sign in again.'); return; }
       show(st);
+    });
+  }
+
+  /* ---------- roster draft board (pre-season) ----------
+     Drawn by AUL.rosterBoard (assets/app.js), the same board as the Live
+     Draft page: starter pack + live picks so far, empty slots, budget left,
+     and this team's pick number in each live round. */
+  function draftBoard(me, cfg) {
+    var box = document.getElementById('aul-draft');
+    if (!box) return;
+    A.draftData().then(function (dd) {
+      if (!dd || !dd.sp.teams[me]) { box.innerHTML = ''; return; }
+      box.innerHTML = '<section class="aul-card aul-in db-card">' + A.rosterBoard(dd, me, { title: 'Draft board' }) +
+        '<p class="db-note"><a href="' + B + 'draft/">Open the Live Draft page</a> to see the player pool and send your picks when a round opens.</p></section>';
     });
   }
 

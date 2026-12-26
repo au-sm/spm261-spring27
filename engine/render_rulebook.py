@@ -37,6 +37,14 @@ def money(n):
     return f"${n:,}"
 
 
+def _pick_total():
+    path = os.path.join(BASE, "data", "starter_packs.json")
+    if not os.path.exists(path):
+        return ""
+    with open(path) as f:
+        return json.load(f).get("pick_number_total", "")
+
+
 def render(config, deals, calendar=None, ltv_deals=None):
     tv = deals["tv_deal_formula"]
     ltv = deals["local_tv_deal_formula"]
@@ -312,25 +320,19 @@ def render(config, deals, calendar=None, ltv_deals=None):
         ("draft", "6. The Draft", f'''
           <p>Before the season begins, every owner drafts a full roster from the shared player pool. Two hard rules apply:</p>
           <ul>
-            <li>Roster size is fixed at {config["roster_size"]} players, filling every slot your formation choices require.</li>
+            <li>Roster size is fixed at {config["roster_size"]} players: 2 GK, 6 DF, 6 MF and 4 FW.</li>
             <li>Total roster salary may never exceed the {money(config["salary_cap"])} salary cap &mdash; at draft time or afterward.</li>
           </ul>
           <p>Undrafted players remain Free Agents, signable later in the season.</p>
-          <h3>How the Draft Actually Runs</h3>
-          <p>A real live snake draft &mdash; {config["roster_size"]} rounds &times; {config["n_teams"]} teams &mdash; is hundreds of
-          sequential picks, far more than one class period holds. So Draft Day is a <strong>reveal, not a wait</strong>:</p>
+          <h3>How the Draft Runs: Starter Pack + Live Draft</h3>
+          <p>A full snake draft of {config["roster_size"]} rounds would take hours, so every roster is half equal and half drafted live in class:</p>
           <ol>
-            <li><strong>Before Draft Day:</strong> submit a ranked <strong>Draft Board</strong> of at least 25 players (more than
-            the {config["roster_size"]} you need, so you still have real choices left once some of your targets are gone).</li>
-            <li><strong>Draft order:</strong> one randomized snake order (Round 1 picks 1&hellip;{config["n_teams"]}, Round 2 picks
-            {config["n_teams"]}&hellip;1, alternating), drawn reproducibly from the season seed &mdash; the exact order can be
-            independently re-verified after the fact, same principle as every match result.</li>
-            <li><strong>Live in class:</strong> the league office runs the resolution engine once, in front of everyone. At your
-            turn each round, you get the highest-ranked player still on YOUR board who's still available and still fits under
-            your remaining cap space &mdash; instant, no live back-and-forth required.</li>
-            <li><strong>If your whole board runs out</strong> before your roster is full (bad luck &mdash; too many targets taken
-            ahead of you): autopick takes the highest-OVR player still available and affordable &mdash; same "league office
-            auto-fills" fallback used for a missed Trade Day pairing.</li>
+            <li><strong>Equal starter packs.</strong> Before Draft Day the league office gives every team the same 9-player starter pack (1 GK, 3 DF, 3 MF, 2 FW). Every pack has the same total rating and nearly the same salary. The best players at each position are kept out of the packs, so every star is in the live draft. Your pack is on your Draft Board (Home page and Live Draft page).</li>
+            <li><strong>Nine live rounds in class.</strong> You draft one player per round on the Live Draft page to fill your 9 empty slots (1 GK, 3 DF, 3 MF, 2 FW).</li>
+            <li><strong>Everyone picks at the same time.</strong> When the instructor opens a round, you have a few minutes to send up to 5 ranked choices. You can change them until the timer ends.</li>
+            <li><strong>The pick order settles ties.</strong> When the round closes, the league office goes down that round's pick order. Each team gets its highest choice that is still free, fits an open position slot and keeps the payroll under the cap, with room left for the other open slots.</li>
+            <li><strong>How the order is set.</strong> A computer lottery drawn from the season seed puts the teams in slots 1 to {len(config["teams"])}, and anyone can re-check it. Rounds 1 to 6 are a snake: odd rounds go 1 to {len(config["teams"])}, even rounds {len(config["teams"])} to 1. Rounds 7 to 9 use a balanced rotation. Over all 9 rounds every team's pick numbers add up to the same total ({_pick_total()}), so no team gets more early picks than another. Your pick in every round is on your Draft Board before Draft Day.</li>
+            <li><strong>Missed a round?</strong> The office uses your pre-draft Draft Board list, then an auto-pick of a mid-rated player at a position you need, never the best one left. Sending your own choices is always better.</li>
           </ol>'''),
 
         ("weekly", "7. Weekly Operations", '''

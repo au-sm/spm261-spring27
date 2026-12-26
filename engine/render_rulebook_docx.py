@@ -304,27 +304,37 @@ def build(config, deals, calendar=None, ltv_deals=None):
     doc.add_heading("6. The Draft", level=1)
     doc.add_paragraph("Before the season begins, every owner drafts a full roster from the shared player pool. Two hard rules apply:")
     add_bullets(doc, [
-        f"Roster size is fixed at {config['roster_size']} players, filling every slot your formation choices require.",
+        f"Roster size is fixed at {config['roster_size']} players: 2 GK, 6 DF, 6 MF and 4 FW.",
         f"Total roster salary may never exceed the {money(config['salary_cap'])} salary cap — at draft time or afterward.",
     ])
     doc.add_paragraph("Undrafted players remain Free Agents, signable later in the season.")
-    doc.add_heading("How the Draft Actually Runs", level=2)
+    doc.add_heading("How the Draft Runs: Starter Pack + Live Draft", level=2)
     doc.add_paragraph(
-        f"A real live snake draft — {config['roster_size']} rounds × {config['n_teams']} teams — is hundreds "
-        "of sequential picks, far more than one class period holds. So Draft Day is a reveal, not a wait:"
+        f"A full snake draft of {config['roster_size']} rounds would take hours, so every roster is half equal "
+        "and half drafted live in class:"
     )
+    _n = len(config["teams"])
+    _sp_path = os.path.join(BASE, "data", "starter_packs.json")
+    _total = json.load(open(_sp_path)).get("pick_number_total", "") if os.path.exists(_sp_path) else ""
     add_bullets(doc, [
-        "Before Draft Day: submit a ranked Draft Board of at least 25 players (more than the "
-        f"{config['roster_size']} you need, so you still have real choices left once some of your targets are gone).",
-        "Draft order: one randomized snake order (Round 1 picks 1..." + str(config["n_teams"]) +
-        ", Round 2 picks " + str(config["n_teams"]) + "...1, alternating), drawn reproducibly from the season "
-        "seed — the exact order can be independently re-verified after the fact, same principle as every match result.",
-        "Live in class: the league office runs the resolution engine once, in front of everyone. At your turn "
-        "each round, you get the highest-ranked player still on YOUR board who's still available and still "
-        "fits under your remaining cap space — instant, no live back-and-forth required.",
-        "If your whole board runs out before your roster is full (bad luck — too many targets taken ahead of "
-        "you): autopick takes the highest-OVR player still available and affordable — same \"league office "
-        "auto-fills\" fallback used for a missed Trade Day pairing.",
+        "Equal starter packs. Before Draft Day the league office gives every team the same 9-player starter pack "
+        "(1 GK, 3 DF, 3 MF, 2 FW). Every pack has the same total rating and nearly the same salary. The best "
+        "players at each position are kept out of the packs, so every star is in the live draft. Your pack is on "
+        "your Draft Board (Home page and Live Draft page).",
+        "Nine live rounds in class. You draft one player per round on the Live Draft page to fill your 9 empty "
+        "slots (1 GK, 3 DF, 3 MF, 2 FW).",
+        "Everyone picks at the same time. When the instructor opens a round, you have a few minutes to send up to "
+        "5 ranked choices. You can change them until the timer ends.",
+        "The pick order settles ties. When the round closes, the league office goes down that round's pick order. "
+        "Each team gets its highest choice that is still free, fits an open position slot and keeps the payroll "
+        "under the cap, with room left for the other open slots.",
+        f"How the order is set. A computer lottery drawn from the season seed puts the teams in slots 1 to {_n}, "
+        f"and anyone can re-check it. Rounds 1 to 6 are a snake: odd rounds go 1 to {_n}, even rounds {_n} to 1. "
+        f"Rounds 7 to 9 use a balanced rotation. Over all 9 rounds every team's pick numbers add up to the same "
+        f"total ({_total}), so no team gets more early picks than another. Your pick in every round is on your "
+        "Draft Board before Draft Day.",
+        "Missed a round? The office uses your pre-draft Draft Board list, then an auto-pick of a mid-rated player "
+        "at a position you need, never the best one left. Sending your own choices is always better.",
     ], numbered=True)
 
     # ---- 6. Weekly Operations ----

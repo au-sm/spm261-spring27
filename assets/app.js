@@ -101,6 +101,111 @@
       '" fill="#fff" stroke="rgba(0,0,0,.35)" stroke-width="1" paint-order="stroke">' + ini + '</text></svg>';
   };
 
+  /* ---------------- live draft data + roster board ----------------
+     Shared by My Team (assets/myteam.js) and the Live Draft page
+     (assets/livedraft.js). Data: data/starter_packs.json (equal packs,
+     slots, cap, pick order), data/players.csv, and the live picks from
+     backend.gs (GET ?draft=1). */
+  AUL.parseCsv = function (text) {
+    var lines = String(text || '').trim().split(/\r?\n/), head = (lines.shift() || '').split(',');
+    return lines.map(function (l) {
+      var v = [], cur = '', q = false;
+      for (var i = 0; i < l.length; i++) {
+        var ch = l[i];
+        if (q) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+        else if (ch === '"') q = true; else if (ch === ',') { v.push(cur); cur = ''; } else cur += ch;
+      }
+      v.push(cur);
+      var o = {}; head.forEach(function (h, i) { o[h] = v[i]; }); return o;
+    });
+  };
+  AUL.draftLive = function () {
+    var u = AUL.backendUrl();
+    if (!u) return Promise.resolve(null);
+    return fetch(u + '?draft=1&t=' + Date.now()).then(function (r) { return r.json(); })
+      .then(function (d) { return d && d.ok ? d : null; }, function () { return null; });
+  };
+  AUL.draftData = function (live) {
+    function ok(p) { return p.then(function (v) { return v; }, function () { return null; }); }
+    return Promise.all([ok(AUL.json('data/starter_packs.json')),
+      ok(fetch(BASE + 'data/players.csv', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })),
+      live !== undefined ? Promise.resolve(live) : AUL.draftLive()
+    ]).then(function (r) {
+      if (!r[0] || !r[0].teams || !r[1]) return null;
+      var byId = {}, minSal = Infinity;
+      AUL.parseCsv(r[1]).forEach(function (p) { byId[String(p.player_id)] = p; if (+p.salary < minSal) minSal = +p.salary; });
+      return { sp: r[0], players: byId, min_salary: minSal, live: r[2] || { state: { status: 'setup', round: 0, resolved: [] }, picks: [], wished: [] } };
+    });
+  };
+  AUL.draftRoster = function (dd, tid) {
+    tid = String(tid);
+    var list = ((dd.sp.teams[tid] || {}).players || []).map(function (id) { return { p: dd.players[String(id)], how: 'pack' }; });
+    (dd.live.picks || []).forEach(function (k) {
+      if (String(k.team_id) === tid && dd.players[String(k.player_id)]) list.push({ p: dd.players[String(k.player_id)], how: 'live', round: k.round, why: k.how });
+    });
+    list = list.filter(function (x) { return x.p; });
+    var count = {}, salary = 0, slots = dd.sp.roster_slots || { GK: 2, DF: 6, MF: 6, FW: 4 }, total = 0;
+    list.forEach(function (x) { count[x.p.position] = (count[x.p.position] || 0) + 1; salary += Number(x.p.salary) || 0; });
+    Object.keys(slots).forEach(function (k) { total += slots[k]; });
+    return { list: list, count: count, salary: salary, slots: slots, total: total, open: total - list.length, cap: Number(dd.sp.salary_cap) };
+  };
+  AUL.draftTaken = function (dd) {
+    var t = {};
+    Object.keys(dd.sp.teams).forEach(function (tid) { dd.sp.teams[tid].players.forEach(function (id) { t[String(id)] = tid; }); });
+    (dd.live.picks || []).forEach(function (k) { t[String(k.player_id)] = String(k.team_id); });
+    return t;
+  };
+  // same rule as backend.gs draftBlock_: "" when this roster can take him
+  AUL.draftBlock = function (dd, ro, taken, id) {
+    var p = dd.players[String(id)];
+    if (!p) return 'not in the pool';
+    if (taken[String(id)] !== undefined) return 'taken';
+    if ((ro.count[p.position] || 0) >= (ro.slots[p.position] || 0)) return p.position + ' slots full';
+    if (ro.salary + Number(p.salary) + Math.max(0, ro.open - 1) * dd.min_salary > ro.cap) return 'over the cap';
+    return '';
+  };
+  AUL.rosterBoard = function (dd, me, opts) {
+    opts = opts || {};
+    var ro = AUL.draftRoster(dd, me), st = dd.live.state || {};
+    var money = function (n) { n = Number(n) || 0; var a = Math.abs(n); return (n < 0 ? '-' : '') + (a >= 1e6 ? '$' + (a / 1e6).toFixed(2) + 'M' : '$' + Math.round(a / 1e3) + 'K'); };
+    var left = ro.cap - ro.salary;
+    var names = { GK: 'Goalkeepers', DF: 'Defenders', MF: 'Midfielders', FW: 'Forwards' };
+    var order = dd.sp.live_order || [], n = order[0] ? order[0].length : 0;
+    var picks = order.map(function (ids, i) {
+      var k = ids.indexOf(String(me)) + 1, rd = i + 1;
+      var done = (st.resolved || []).indexOf(rd) > -1, now = st.status === 'open' && st.round === rd;
+      return '<li' + (now ? ' class="now"' : '') + (done ? ' data-done="1"' : '') + '><b>R' + rd + '</b><span>Pick ' + k + '</span><small>of ' + n + '</small></li>';
+    }).join('');
+    var groups = ['GK', 'DF', 'MF', 'FW'].map(function (pos) {
+      var have = ro.list.filter(function (x) { return x.p.position === pos; }), cells = [], need = Math.max(0, (ro.slots[pos] || 0) - have.length);
+      for (var i = 0; i < (ro.slots[pos] || 0); i++) {
+        var x = have[i];
+        if (x) {
+          var p = x.p;
+          cells.push('<div class="db-slot" data-how="' + x.how + '"><div class="db-top"><span class="db-pos">' + pos + '</span><span class="db-ovr">' + esc(p.ovr) + '<small>OVR</small></span></div>' +
+            '<div class="db-name">' + esc(p.name) + '</div><div class="db-meta">Age ' + esc(p.age) + ' &middot; ' + money(p.salary) + '</div>' +
+            '<div class="db-attr"><span>ATT <b>' + esc(p.att) + '</b></span><span>DEF <b>' + esc(p.def) + '</b></span><span>PAC <b>' + esc(p.pace) + '</b></span><span>PHY <b>' + esc(p.phy) + '</b></span></div>' +
+            '<div class="db-tag">' + (x.how === 'pack' ? 'Starter pack' : 'Round ' + esc(x.round) + ' &middot; ' + esc(x.why || 'live draft')) + '</div></div>');
+        } else {
+          cells.push('<div class="db-slot empty"><div class="db-top"><span class="db-pos">' + pos + '</span></div><div class="db-name">Open slot</div><div class="db-meta">To be drafted live</div></div>');
+        }
+      }
+      return '<div class="db-group"><h3>' + names[pos] + ' <small>' + have.length + ' / ' + (ro.slots[pos] || 0) + '</small>' +
+        (need ? ' <span class="db-need">' + need + ' to draft</span>' : ' <span class="db-need ok">full</span>') + '</h3><div class="db-grid">' + cells.join('') + '</div></div>';
+    }).join('');
+    return '<div class="aul-todo-head"><h2>' + esc(opts.title || 'Draft board') + '</h2><span>' + ro.list.length + ' / ' + ro.total + ' players</span></div>' +
+      '<div class="db-money"><div><span>Salary cap</span><b>' + money(ro.cap) + '</b></div><div><span>Committed</span><b>' + money(ro.salary) + '</b></div>' +
+      '<div class="hi"><span>Budget left</span><b>' + money(left) + '</b></div><div><span>Per open slot</span><b>' + (ro.open > 0 ? money(left / ro.open) : '&ndash;') + '</b></div></div>' +
+      '<h3 class="db-sub">Still to draft</h3><div class="db-todraft">' + ['GK', 'DF', 'MF', 'FW'].map(function (pos) {
+        var need = Math.max(0, (ro.slots[pos] || 0) - (ro.count[pos] || 0));
+        return '<div' + (need ? '' : ' class="ok"') + '><b>' + need + '</b><span>' + pos + '</span></div>';
+      }).join('') + '<div class="all"><b>' + ro.open + '</b><span>Total</span></div></div>' +
+      (order.length ? '<h3 class="db-sub">Your pick in each live round</h3><ol class="db-order">' + picks + '</ol>' +
+        '<p class="db-note">Every team\'s nine pick numbers add up to the same total (' + esc(dd.sp.pick_number_total || '') + '), so no team gets more early picks than another. <a href="' + BASE + 'draft/#how">How the order is set</a></p>' : '') +
+      (opts.noSlots ? '' : groups) +
+      (opts.noSlots ? '' : '<p class="db-note">Your first ' + ((dd.sp.teams[String(me)] || {}).players || []).length + ' players are an equal starter pack from the league office: every pack has the same total rating and nearly the same salary. The empty slots are filled one per round in the live draft.</p>');
+  };
+
   /* ---------------- data helpers ---------------- */
   AUL.json = function (path) {
     return fetch(BASE + path, { cache: 'no-cache' }).then(function (r) {

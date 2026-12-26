@@ -86,6 +86,16 @@ def render_admin(config):
                   "played_round": config.get("current_round", 0)}, "admin.js")
 
 
+def render_draft(config):
+    """Live Draft page (draft/): roster board, player pool, ranked choices,
+    live results, projector view (?view=projector) and instructor controls
+    (?admin=1). Logic in assets/livedraft.js; picks settled in backend.gs."""
+    teams = [{"id": t["team_id"], "name": t["name"], "owner": t.get("owner", "")} for t in config["teams"]]
+    body = '''<section class="aul-card"><h1>Live Draft</h1><p class="aul-msg">Loading the draft&hellip;</p></section>'''
+    return _page(f'Live Draft | {config.get("league_name", "")}', "livedraft", body,
+                 {"league": config.get("league_name", ""), "teams": teams}, "livedraft.js")
+
+
 def _open_session():
     import sys as _s
     _s.path.insert(0, os.path.dirname(__file__))
@@ -99,7 +109,7 @@ def _open_session():
 def main():
     config = load_json("league_config.json")
     calendar = load_json("season_calendar.json")
-    for folder, page in (("team", render_team(config, calendar)), ("admin", render_admin(config))):
+    for folder, page in (("team", render_team(config, calendar)), ("admin", render_admin(config)), ("draft", render_draft(config))):
         out_dir = os.path.join(BASE, folder)
         os.makedirs(out_dir, exist_ok=True)
         with open(os.path.join(out_dir, "index.html"), "w") as f:

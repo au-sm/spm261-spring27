@@ -21,7 +21,7 @@ BASE_PATH = "/spm261-spring27/"
 # Bump APP_VERSION whenever assets/app.css, assets/app.js or sw.js change:
 # it busts the browser cache for the shared shell files on every page.
 # Keep it equal to VERSION in sw.js.
-APP_VERSION = "2027.1.44"
+APP_VERSION = "2027.1.46"
 
 PAGES = [
     ("home", "Home", f"{GH_BASE}/"),
@@ -32,6 +32,7 @@ PAGES = [
     ("negotiate", "AI Sponsor Rep", f"{GH_BASE}/negotiate/"),
     ("tvrep", "AI TV Rep", f"{GH_BASE}/tv-rep/"),
     ("draftboard", "Draft Board", f"{GH_BASE}/draftboard/"),
+    ("livedraft", "Live Draft", f"{GH_BASE}/draft/"),
     ("scoreboard", "Scoreboard", f"{GH_BASE}/scoreboard/"),
     ("schedule", "Schedule", f"{GH_BASE}/schedule/"),
     ("scouting", "Scouting Report", f"{GH_BASE}/scouting/"),
@@ -94,6 +95,7 @@ NAV_GROUPS = [
         ("replay", "Match Replay", "matchday-replay/"),
         ("playerstats", "Player Stats", "player-stats/"),
         ("scouting", "Scouting Report", "scouting/"),
+        ("livedraft", "Live Draft", "draft/"),
         ("draftboard", "Draft Board", "draftboard/"),
         ("attendance", "Attendance", "attendance/"),
         ("rulebook", "Rulebook", "rulebook/"),

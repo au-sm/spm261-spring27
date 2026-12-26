@@ -406,7 +406,18 @@ def main():
         if names_changed:
             actions.append("synced renamed team(s) from the Sheet")
 
-        if config["phase"] == "pre-draft":
+        if config["phase"] == "pre-draft" and os.path.exists(os.path.join(BASE, "data", "starter_packs.json")):
+            # live draft (starter packs + rounds in class): only finalize once the
+            # instructor has closed the last round on the Live Draft page
+            import finalize_live_draft
+            done, msg = finalize_live_draft.finalize(export.get("live_draft"))
+            print(("" if done else "NOOP: ") + msg)
+            if done:
+                config = load_json("league_config.json")
+                config["phase"] = "draft"
+                save_json("league_config.json", config)
+                actions.append("finalized the live draft")
+        elif config["phase"] == "pre-draft":
             if today >= calendar["draft_day"]:
                 actions.append(resolve_draft_now())
                 config = load_json("league_config.json")  # re-read post-draft state
