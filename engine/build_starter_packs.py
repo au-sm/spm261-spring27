@@ -10,11 +10,12 @@ class, one player per round over 9 rounds.
 Live draft order (live_order, one list of team ids per round):
 1. Lottery: a random draw from season_seed puts the teams in slots 1..N
    (re-run this script to check it).
-2. Rounds 1-6 are a snake: odd rounds go 1..N, even rounds N..1, so each
-   pair of rounds adds up to the same for every team.
-3. Rounds 7-9 use a balanced rotation, so that over all 9 rounds every
-   team's pick numbers add up to exactly the same total (9 x (N+1)/2;
-   72 with 15 teams). No team gets more early picks than another.
+2. Three orders repeat in a fixed cycle: A = lottery order, B = the same
+   list started halfway down, C = the balancing order (each team's pick is
+   3(N+1)/2 minus its A and B picks). Rounds 1-3 = A,B,C; 4-6 = B,C,A;
+   7-9 = C,A,B. Every block of 3 rounds adds up to 3(N+1)/2 for every team
+   (24 with 15 teams), and all 9 rounds to 72. Each new block moves the
+   lottery list up N // 5 slots, so 9 different teams pick first.
 
 Fairness rules:
 - The best players at each position (the top n_teams by OVR) are kept OUT
@@ -105,40 +106,33 @@ def build(config, players):
 
 def balanced_order(base, rounds):
     """Pick order per round. base = lottery slots (slot 1 first).
-    Snake for every round except the last 3 when the round count is odd;
-    those 3 use slot positions a, b, c with a + b + c = 3(N+1)/2 for every
-    slot, so all teams end with the same pick-number total."""
+    Three orders repeat in a fixed cycle (n odd, rounds a multiple of 3):
+      A: lottery order, slot s picks s
+      B: the same list started halfway down, slot s picks ((s - 1 + m) mod n) + 1, m = (n - 1) / 2
+      C: the balancing order, slot s picks 3(n + 1)/2 - A - B
+    Rounds 1-3 = A, B, C; 4-6 = B, C, A; 7-9 = C, A, B. Each new block also
+    moves the lottery list up by step = n // 5 slots (slot 1 + step becomes
+    slot 1), so 9 different teams pick first and 9 different teams pick last.
+    Every block of three rounds adds up to 3(n + 1)/2 for every team."""
     n = len(base)
-    if rounds % 2 == 0 or rounds < 3 or n % 2 == 0:
+    if n % 2 == 0 or rounds % 3:
         return [[str(t) for t in (base if r % 2 == 0 else base[::-1])] for r in range(rounds)]
-    snake_rounds = rounds - 3
-    target = 3 * (n + 1) // 2
-    # slot k picks k in round A; find b (a permutation) so c = target - k - b is also a permutation
-    b = [None] * (n + 1)
-    used_b, used_c = set(), set()
-
-    def place(k):
-        if k > n:
-            return True
-        for v in range(n, 0, -1):
-            c = target - k - v
-            if v in used_b or c < 1 or c > n or c in used_c:
-                continue
-            b[k] = v
-            used_b.add(v); used_c.add(c)
-            if place(k + 1):
-                return True
-            used_b.discard(v); used_c.discard(c)
-        return False
-
-    if not place(1):
-        raise SystemExit("could not balance the last three rounds")
-    order = [[str(t) for t in (base if r % 2 == 0 else base[::-1])] for r in range(snake_rounds)]
-    slots = list(range(1, n + 1))
-    for pos_of in (lambda k: k, lambda k: b[k], lambda k: target - k - b[k]):
+    m, target = (n - 1) // 2, 3 * (n + 1) // 2
+    pa = lambda s: s
+    pb = lambda s: ((s - 1 + m) % n) + 1
+    pc = lambda s: target - pa(s) - pb(s)
+    pats = [pa, pb, pc]
+    order = []
+    step = max(1, n // 5)                 # 3 with 15 teams, 2 with 11
+    for r in range(rounds):
+        blk, k = divmod(r, 3)
+        f = pats[(k + blk) % 3]
         rnd = [None] * n
-        for k in slots:
-            rnd[pos_of(k) - 1] = str(base[k - 1])
+        for s in range(1, n + 1):
+            # each new block moves the list up: slot 1 + step*blk acts as slot 1
+            act = ((s - 1 - step * blk) % n) + 1
+            rnd[f(act) - 1] = str(base[s - 1])
+        assert None not in rnd
         order.append(rnd)
     return order
 
