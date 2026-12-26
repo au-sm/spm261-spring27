@@ -398,3 +398,22 @@ button.aul-spot:focus-visible{outline:2px solid #fff;outline-offset:2px;border-r
 .ph{width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;background:#22335f;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.12);}
 .ph-lg{width:76px;height:76px;margin-right:14px;}
 td.pl{white-space:nowrap;}
+
+/* weekly to-do list (My Team home, assets/myteam.js) */
+.aul-todo-card{margin-top:14px;}
+.aul-todo-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.aul-todo-head h2{margin:0;}
+.aul-todo-head span{font-size:13px;color:var(--muted);font-weight:600;}
+.aul-todo-sum{margin:6px 0 4px;font-weight:700;font-size:14px;color:#0b7a43;}
+.aul-todo-sum[data-open="1"]{color:var(--accent);}
+.aul-todo{list-style:none;margin:0;padding:0;}
+.aul-todo li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:15px;}
+.aul-todo li:first-child{border-top:0;}
+.aul-todo .tk{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;margin-top:1px;background:var(--line);color:var(--ink);}
+.aul-todo li[data-s="done"] .tk{background:#0b7a43;color:#fff;}
+.aul-todo li[data-s="todo"] .tk{background:var(--accent);color:var(--accent-ink);}
+.aul-todo li[data-s="done"] .tl{color:var(--muted);}
+.aul-todo .nd{color:var(--accent);}
+.aul-todo .td{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;}
+.aul-todo a{font-weight:700;}
+.aul-todo-foot{margin:8px 0 0;font-size:13px;color:var(--muted);}

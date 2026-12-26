@@ -273,6 +273,8 @@
         '<div class="aul-stat"><div class="l">Budget</div><div class="v">' + money(budget) + '</div></div>' +
         '</div></section>' +
         '<div id="aul-lineup-alert"></div>' +
+        '<section class="aul-card aul-in aul-todo-card" id="aul-todo" aria-live="polite"><div class="aul-todo-head"><h2>This week\'s to-do list</h2><span id="aul-todo-due"></span></div>' +
+        '<p class="aul-empty" style="margin:0">Checking what you still need to do\u2026</p></section>' +
         '<div id="aul-reveal"></div>' +
         '<div class="aul-actions aul-in">' +
         '<a class="aul-action primary" href="' + B + 'dashboard/#lineup">Submit lineup</a>' +
@@ -309,6 +311,7 @@
       app.querySelectorAll('[data-aul-install]').forEach(function (b) { b.addEventListener('click', A.install); if (!(A.isStandalone && A.isStandalone())) b.hidden = false; });
       if (dl) startTick(dl.at);
       lineupAlert(dl, latest, d);
+      weeklyTodo();
       revealBanner(latest, d);
     });
   }
@@ -334,6 +337,53 @@
       if (!A.session()) { renderLogin('Your session has ended. Please sign in again.'); return; }
       show(st);
     });
+  }
+
+  /* ---------- weekly to-do list ----------
+     Same live list as the Owner Assistant (backend.gs assistantTodo_, via an
+     "assistant_chat" hello: no AI call, nothing logged). Built server-side
+     from the Sheet + data/coach_context.json calendar and fixtures. */
+  var TODO_KEY = 'aul-todo-cache';
+  function prettyDue(dstr) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?/.exec(dstr || '');
+    if (!m) return dstr || '';
+    var dt = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+    var day = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    return m[4] ? day + ', ' + dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : day + (dstr.length > 10 ? dstr.slice(10) : '');
+  }
+  function drawTodo(todo) {
+    var box = document.getElementById('aul-todo');
+    if (!box) return;
+    if (!todo) {
+      box.innerHTML = '<div class="aul-todo-head"><h2>This week\'s to-do list</h2></div><p class="aul-empty" style="margin:0">Your to-do list isn\'t available right now. ' +
+        'Check the <a href="' + B + 'schedule/">Schedule</a> and <a href="' + B + 'dashboard/#lineup">Weekly Lineup</a>, or try again in a minute.</p>';
+      return;
+    }
+    var items = todo.items || [], open = items.filter(function (i) { return i.status === 'todo'; }).length;
+    var icon = { done: '\u2713', todo: '!', optional: '\u00b7', info: 'i' };
+    box.innerHTML = '<div class="aul-todo-head"><h2>Round ' + esc(todo.for_round) + ' to-do list</h2><span>' +
+      (todo.due ? 'Due ' + esc(prettyDue(todo.due)) + ' (ET)' : '') + '</span></div>' +
+      '<p class="aul-todo-sum" data-open="' + (open ? 1 : 0) + '">' + (open ? open + ' item' + (open > 1 ? 's' : '') + ' still to do' : 'All caught up for this round') + '</p>' +
+      '<ul class="aul-todo">' + (items.map(function (it) {
+        return '<li data-s="' + esc(it.status) + '"><span class="tk" aria-hidden="true">' + (icon[it.status] || '\u00b7') + '</span><span class="tl">' +
+          esc(it.label) + (it.status === 'done' ? ' <b>(done)</b>' : it.status === 'todo' ? ' <b class="nd">(not done)</b>' : '') +
+          '<span class="td">' + (it.due ? 'Due: ' + esc(prettyDue(it.due)) + ' &middot; ' : '') + '<a href="' + B + esc(it.page) + '">Open page</a></span></span></li>';
+      }).join('') || '<li>Nothing to do right now.</li>') + '</ul>' +
+      '<p class="aul-todo-foot">Questions about a task or a deadline? Ask your <a href="' + B + 'assistant/">Owner Assistant</a>.</p>';
+  }
+  function weeklyTodo() {
+    var s = A.session();
+    if (!s || !A.backendReady()) { drawTodo(null); return; }
+    try {
+      var c = JSON.parse(localStorage.getItem(TODO_KEY) || 'null');
+      if (c && String(c.team_id) === String(s.team_id) && Date.now() - c.t < 6 * 3600 * 1000) drawTodo(c.todo);
+    } catch (e) {}
+    A.post(A.auth({ type: 'assistant_chat', team_id: s.team_id, hello: true })).then(function (r) {
+      if (r && r.ok && r.todo) {
+        drawTodo(r.todo);
+        try { localStorage.setItem(TODO_KEY, JSON.stringify({ team_id: s.team_id, t: Date.now(), todo: r.todo })); } catch (e) {}
+      } else if (!document.querySelector('#aul-todo .aul-todo')) drawTodo(null);
+    }).catch(function () { if (!document.querySelector('#aul-todo .aul-todo')) drawTodo(null); });
   }
 
   /* ---------- match day reveal ---------- */
