@@ -28,6 +28,41 @@ import html as _html
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+
+def _staff_tiers():
+    import json as _j, os as _o
+    root = _o.path.dirname(_o.path.dirname(_o.path.abspath(__file__)))
+    def lj(n):
+        try:
+            with open(_o.path.join(root, "data", n)) as f:
+                return _j.load(f)
+        except (OSError, ValueError):
+            return {}
+    return (lj("coach_pool.json").get("tiers") or {}), (lj("assistants.json").get("tiers") or {})
+
+
+STAFF_TEXT = [
+ "Before the season every owner hires a Head Coach (Head Coach page) and an Owner Assistant (Owner Assistant page). There are 30 of each, and each person works for only one club: the first owner to hire someone gets them.",
+ "The salary is paid once, from your club budget, when you hire. It comes out of cash on hand, not out of the Revenue part of the Season Scorecard.",
+ "You can change your hire until Round 1 is played; you only pay for the person you end up with. When Round 1 is played, hiring closes for the season. A club with no Head Coach or Owner Assistant by then is given the cheapest one still free, and pays that salary.",
+ "A pricier Head Coach gives a small Attack and Defense edge in every match. A more experienced (pricier) Owner Assistant adds a little Fan Satisfaction after every match. Every coaching style (formation and strategy) is offered at every price, so you can pick for style first and price second.",
+ "Everyone gets the same rulebook knowledge and draft help from their staff; the only differences are personality, style, salary and the small edge."
+]
+
+
+def _staff_html():
+    ct, at = _staff_tiers()
+    m = lambda n: "${:,.0f}".format(n)
+    rows = "".join(
+        "<tr><td>{} / {}</td><td class='num'>{}</td><td>{}</td><td class='num'>{}</td><td>{}</td></tr>".format(
+            ct[k]["label"], at.get(k, {}).get("label", ""), m(ct[k]["salary"]), ("+%d%% Attack &amp; Defense" % round(ct[k]["match_edge"] * 100)) if ct[k]["match_edge"] else "none",
+            m(at.get(k, {}).get("salary", 0)), ("+%s per match" % at.get(k, {}).get("fan_edge", 0)) if at.get(k, {}).get("fan_edge", 0) else "none")
+        for k in sorted(ct))
+    return ("<h3>Club Staff: Head Coach and Owner Assistant</h3>" + "".join("<p>" + t + "</p>" for t in STAFF_TEXT) +
+            "<table><thead><tr><th>Tier (coach / assistant)</th><th>Coach salary</th><th>Coach match edge</th>"
+            "<th>Assistant salary</th><th>Assistant Fan Satisfaction</th></tr></thead><tbody>" + rows + "</tbody></table>"
+            "<p>6 coaches and 6 assistants in every tier. Salaries are paid once, at hiring.</p>")
+
 def load_json(name):
     with open(os.path.join(BASE, "data", name)) as f:
         return json.load(f)
@@ -242,7 +277,8 @@ def render(config, deals, calendar=None, ltv_deals=None):
             <tr><td>Sponsorship</td><td>{config.get("sponsorship_categories_required", 6)} categories, one brand each, mandatory &mdash; sponsors pay you</td></tr>
             <tr><td>Regular season</td><td>Round-robin &mdash; every team plays every other team once</td></tr>
             <tr><td>Playoffs</td><td>Top {config["playoff_teams"]} teams by regular-season standings</td></tr>
-          </tbody></table>'''),
+          </tbody></table>
+          {_staff_html()}'''),
 
         ("ratings", "4. Player Ratings", f'''
           <p>Every player carries six ratings, 0&ndash;99 (the same convention as most sports video games):</p>
@@ -372,6 +408,7 @@ def render(config, deals, calendar=None, ltv_deals=None):
             <li>Your Strategy choice shifts that balance further.</li>
             <li>The home team gets a fixed +5% Attack bonus.</li>
             <li>Your weekly Training Plan (Section 5) moves your team's Attack and Defense by -2% to +3%.</li>
+            <li>Your Head Coach's salary tier (Section 3) moves your team's Attack and Defense by +0% to +4%.</li>
             <li>Attack vs. opposing Defense produces an expected-goals (xG) number for each side &mdash; a big mismatch caps
             out rather than producing an unrealistic blowout.</li>
             <li>The actual score is drawn randomly around each side's xG &mdash; the deliberate "luck" every real match has.

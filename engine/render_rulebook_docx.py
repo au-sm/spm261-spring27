@@ -204,6 +204,15 @@ def build(config, deals, calendar=None, ltv_deals=None):
         ("Regular season", "Round-robin — every team plays every other team once"),
         ("Playoffs", f'Top {config["playoff_teams"]} teams by regular-season standings'),
     ])
+    import render_rulebook as _rr
+    _ct, _at = _rr._staff_tiers()
+    doc.add_heading("Club Staff: Head Coach and Owner Assistant", level=2)
+    for _t in _rr.STAFF_TEXT:
+        doc.add_paragraph(_t)
+    add_table(doc, ["Tier (coach / assistant)", "Coach salary", "Coach match edge", "Assistant salary", "Assistant Fan Satisfaction"], [
+        (f'{_ct[k]["label"]} / {_at.get(k, {}).get("label", "")}', money(_ct[k]["salary"]), (f'+{round(_ct[k]["match_edge"] * 100)}% Attack & Defense' if _ct[k]["match_edge"] else "none"),
+         money(_at.get(k, {}).get("salary", 0)), (f'+{_at.get(k, {}).get("fan_edge", 0)} per match' if _at.get(k, {}).get("fan_edge", 0) else "none")) for k in sorted(_ct)])
+    doc.add_paragraph("6 coaches and 6 assistants in every tier. Salaries are paid once, at hiring.")
 
     # ---- 4. Player Ratings ----
     doc.add_heading("4. Player Ratings", level=1)
@@ -380,6 +389,7 @@ def build(config, deals, calendar=None, ltv_deals=None):
         "Your Strategy choice shifts that balance further.",
         "The home team gets a fixed +5% Attack bonus.",
         "Your weekly Training Plan (Section 5) moves your team's Attack and Defense by -2% to +3%.",
+        "Your Head Coach's salary tier (Section 3) moves your team's Attack and Defense by +0% to +4%.",
         "Attack vs. opposing Defense produces an expected-goals (xG) number for each side — a big mismatch "
         "caps out rather than producing an unrealistic blowout.",
         "The actual score is drawn randomly around each side's xG — the deliberate \"luck\" every real match "

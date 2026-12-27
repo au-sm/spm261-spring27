@@ -43,6 +43,10 @@ JERSEY SALES (units; $85 each): every match, the club sells
   (FW 1.3, MF 1.1, DF 0.9, GK 0.7), boosted for the match's goal scorers
   (+60% per goal) and starters (+15%).
 """
+import os as _os
+import sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import staff  # hired Owner Assistant: small Fan Satisfaction edge after every match
 import random
 
 JERSEY_PRICE = 85
@@ -197,7 +201,7 @@ def compute(config, players, matches, replies=None):
             due = owed.get((tid, lab), [])
             answered = [tone_by_post[(tid, pid)] for pid in due if (tid, pid) in tone_by_post]
             reply_eff = 2.5 * (sum(answered) - (len(due) - len(answered))) / len(due) if due else 0.0
-            sat = max(5.0, min(98.0, sat + reply_eff))
+            sat = max(5.0, min(98.0, sat + reply_eff + staff.fan_edge(tid)))  # hired Owner Assistant edge
             S["sat"] = sat
             emo = {
                 "Joy": (5 if res == "W" else 1 if res == "D" else 0) + gf * 0.6,

@@ -669,7 +669,16 @@ function handleCoachChat_(body, team) {
   var brief = (ctx.teams || {})[String(team.id)];
   if (!brief) return jsonOut_({ ok: false, error: "No coach briefing for this team yet." });
 
-  var coach = brief.coach || null;
+  var pool = ctx.coach_pool || {};
+  if (body.choose_coach !== undefined && body.choose_coach !== null && body.choose_coach !== "") {
+    var cid = String(body.choose_coach);
+    if (!pool[cid]) return jsonOut_({ ok: false, error: "That coach isn't on the list." });
+    var cerr = staffHire_("coach", ctx, team, cid, pool[cid].name);
+    if (cerr) return jsonOut_({ ok: false, error: cerr, taken: staffTakenNames_("coach", ctx), hiring_open: staffHiringOpen_(ctx) });
+    body.hello = true;   // answer like a hello with the new coach
+  }
+  var hiredId = staffByTeam_("coach", ctx)[String(team.id)] || null;
+  var coach = hiredId && pool[hiredId] ? pool[hiredId] : null;
   var forRound = Number(ctx.current_round || 0) + 1;   // the round the owner is preparing
   var mood = coachMoodSummary_(brief.coach_results_mood, coachTalkMood_(team.id));
 
@@ -677,9 +686,11 @@ function handleCoachChat_(body, team) {
   if (body.hello) {
     return jsonOut_({ ok: true, team_id: team.id, team_name: brief.name, position: brief.position,
                       record: brief.record, points: brief.points, cash: brief.cash, next: brief.next,
-                      leverage: brief.leverage, generated_at: ctx.generated_at, coach: coach, mood: mood,
-                      for_round: forRound, met: coachMetForRound_(team.id, forRound) });
+                      leverage: brief.leverage, generated_at: ctx.generated_at, coach: coach, coach_id: hiredId, mood: mood,
+                      for_round: forRound, met: coachMetForRound_(team.id, forRound),
+                      taken: staffTakenNames_("coach", ctx), hiring_open: staffHiringOpen_(ctx) });
   }
+  if (!coach) return jsonOut_({ ok: false, error: "Hire your Head Coach first (choose one above)." });
 
   var message = String(body.message || "").trim();
   if (!message) return jsonOut_({ ok: false, error: "Type a question for your coach." });
@@ -822,6 +833,79 @@ function assistantChoice_(teamId) {
   return pick;
 }
 
+// ---------------------------------------------------------------------------
+// CLUB STAFF HIRING (Head Coach + Owner Assistant). One team per person,
+// first come first served; the newest row per team in "Coach Choice" /
+// "Assistant Choice" wins. Hiring is open until Round 1 is played
+// (coach_context.json current_round 0 and staff not locked); after that the
+// engine's data/staff.json (ctx.staff) also holds the league office's
+// auto-assignments for teams that never hired. Salaries are paid once from
+// the club budget (engine/staff.py); this file only records the hire.
+// ---------------------------------------------------------------------------
+function staffRows_(kind) {
+  var rows = staffSheet_(kind).getDataRange().getValues(), out = [], key = kind === "coach" ? "coach_id" : "assistant_id";
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i][0] === "") continue;
+    var o = { team_id: String(rows[i][0]), chosen_at: rows[i][3] instanceof Date ? rows[i][3].toISOString() : String(rows[i][3]) };
+    o[key] = String(rows[i][1]);
+    out.push(o);
+  }
+  return out;
+}
+function coachChoiceSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName("Coach Choice");
+  if (!sh) {
+    sh = ss.insertSheet("Coach Choice");
+    sh.appendRow(["team_id", "coach_id", "coach_name", "chosen_at"]);
+    sh.getRange(1, 1, 1, 4).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function staffSheet_(kind) { return kind === "coach" ? coachChoiceSheet_() : assistantChoiceSheet_(); }
+
+// {team_id: person_id}: newest Sheet row per team, then the engine's list for teams with no row
+function staffByTeam_(kind, ctx) {
+  var rows = staffSheet_(kind).getDataRange().getValues(), out = {};
+  for (var i = 1; i < rows.length; i++) if (rows[i][0] !== "" && rows[i][1] !== "") out[String(rows[i][0])] = String(rows[i][1]);
+  var eng = ((ctx && ctx.staff) || {}).teams || {}, key = kind === "coach" ? "coach_id" : "assistant_id";
+  Object.keys(eng).forEach(function (tid) {
+    if (ctx.staff.locked && eng[tid][key]) out[tid] = String(eng[tid][key]);   // after the lock the engine is final
+    else if (out[tid] === undefined && eng[tid][key]) out[tid] = String(eng[tid][key]);
+  });
+  return out;
+}
+function staffTaken_(kind, ctx) {
+  var by = staffByTeam_(kind, ctx), taken = {};
+  Object.keys(by).forEach(function (tid) { taken[by[tid]] = tid; });
+  return taken;   // {person_id: team_id}
+}
+function staffHiringOpen_(ctx) { return Number(ctx.current_round || 0) === 0 && !((ctx.staff || {}).locked); }
+
+// hire (or replace) this team's coach/assistant. Returns "" or an error.
+function staffHire_(kind, ctx, team, pid, name) {
+  if (!staffHiringOpen_(ctx)) return "Hiring closed when Round 1 was played. Your " + (kind === "coach" ? "Head Coach" : "Owner Assistant") + " stays for the season.";
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var taken = staffTaken_(kind, ctx);
+    if (taken[pid] !== undefined && String(taken[pid]) !== String(team.id)) {
+      var other = ((ctx.teams || {})[String(taken[pid])] || {}).name || ("Team " + (Number(taken[pid]) + 1));
+      return name + " already works for " + other + ". Choose someone else.";
+    }
+    staffSheet_(kind).appendRow([team.id, pid, name, new Date().toISOString()]);
+    return "";
+  } finally {
+    lock.releaseLock();
+  }
+}
+function staffTakenNames_(kind, ctx) {
+  var taken = staffTaken_(kind, ctx), out = {};
+  Object.keys(taken).forEach(function (pid) { out[pid] = ((ctx.teams || {})[String(taken[pid])] || {}).name || ("Team " + (Number(taken[pid]) + 1)); });
+  return out;  // {person_id: team name}
+}
+
 function assistantCharacterText_(a) {
   if (!a) return "";
   var pron = { she: "she/her", he: "he/him", they: "they/them" }[a.pronoun] || a.pronoun;
@@ -919,14 +1003,18 @@ function handleAssistantChat_(body, team, sheets) {
   if (body.choose_assistant !== undefined && body.choose_assistant !== null && body.choose_assistant !== "") {
     var aid = String(body.choose_assistant);
     if (!chars[aid]) return jsonOut_({ ok: false, error: "That assistant isn't on the list." });
-    assistantChoiceSheet_().appendRow([team.id, aid, chars[aid].name, new Date().toISOString()]);
-    return jsonOut_({ ok: true, team_id: team.id, team_name: brief.name, assistant_id: aid, todo: todo });
+    var herr = staffHire_("assistant", ctx, team, aid, chars[aid].name);
+    if (herr) return jsonOut_({ ok: false, error: herr, taken: staffTakenNames_("assistant", ctx), hiring_open: staffHiringOpen_(ctx) });
+    return jsonOut_({ ok: true, team_id: team.id, team_name: brief.name, assistant_id: aid, todo: todo,
+                      taken: staffTakenNames_("assistant", ctx), hiring_open: staffHiringOpen_(ctx) });
   }
-  var chosen = assistantChoice_(team.id);
+  var chosen = staffByTeam_("assistant", ctx)[String(team.id)] || null;
   if (chosen && !chars[chosen]) chosen = null;
   if (body.hello) {
-    return jsonOut_({ ok: true, team_id: team.id, team_name: brief.name, assistant_id: chosen, todo: todo, generated_at: ctx.generated_at });
+    return jsonOut_({ ok: true, team_id: team.id, team_name: brief.name, assistant_id: chosen, todo: todo, generated_at: ctx.generated_at,
+                      taken: body.picker ? staffTakenNames_("assistant", ctx) : undefined, hiring_open: staffHiringOpen_(ctx) });
   }
+  if (!chosen) return jsonOut_({ ok: false, error: "Hire your Owner Assistant first (choose one above)." });
 
   var message = String(body.message || "").trim();
   if (!message) return jsonOut_({ ok: false, error: "Type a question for your assistant." });
@@ -2074,6 +2162,8 @@ function doGet(e) {
       coach_mood: readCoachMood_(),
       owners_meeting: readOwnersMeeting_(),
       live_draft: { state: draftState_(), picks: readDraftPicks_() },
+      coach_choice: staffRows_("coach"),
+      assistant_choice: staffRows_("assistant"),
     });
   }
 

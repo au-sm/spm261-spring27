@@ -297,7 +297,8 @@ def main():
     # round so the order fixtures are simulated in can't change it
     import coach_mood
     _played = list(matches)
-    coach_mult = {t["team_id"]: coach_mood.multiplier(t["team_id"], _played) for t in config["teams"]}
+    import staff  # hired Head Coach: small match edge from the coach's salary tier
+    coach_mult = {t["team_id"]: coach_mood.multiplier(t["team_id"], _played) * staff.coach_mult(t["team_id"]) for t in config["teams"]}
     # weekly training plan (engine/training.py): small rating edge + injury risk
     import training
     _plans = training.load_plans()

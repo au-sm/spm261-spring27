@@ -162,7 +162,12 @@ def main():
 
     names = {t["team_id"]: t["name"] for t in config["teams"]}
     import coach_mood
-    coaches = load_json("coaches.json", {"coaches": {}})["coaches"]
+    # the Head Coach is the one the owner hired (engine/staff.py, data/staff.json);
+    # backend.gs uses the Sheet's newest "Coach Choice" row first, so a new hire
+    # works at once, before this file is rebuilt
+    pool = load_json("coach_pool.json", {"coaches": {}})["coaches"]
+    hired = load_json("staff.json", {"teams": {}})["teams"]
+    coaches = {tid: pool[h["coach_id"]] for tid, h in hired.items() if h.get("coach_id") in pool}
     team_ids = list(names.keys())
     ranked = render_dashboard.build_standings(matches, team_ids)
     position = {tid: i + 1 for i, (tid, _row) in enumerate(ranked)}
@@ -434,7 +439,9 @@ def main():
         "fixtures": fixtures,
         # Owner Assistant characters (engine/generate_assistants.py); the backend
         # uses the one each team picked for the assistant's name and voice
-        "assistants": {aid: {k: a[k] for k in ("name", "pronoun", "age", "hometown", "background", "career", "specialty", "voice")}
+        "coach_pool": load_json("coach_pool.json", {"coaches": {}})["coaches"],
+        "staff": load_json("staff.json", {"locked": False, "teams": {}}),
+        "assistants": {aid: {k: a[k] for k in ("name", "pronoun", "age", "hometown", "background", "career", "specialty", "voice", "salary", "fan_edge", "tier", "tier_label")}
                        for aid, a in load_json("assistants.json", {"assistants": {}})["assistants"].items()},
         # brand personalities for the AI Sponsor Rep (no prices -- those stay in backend.gs)
         "brand_flavor": {b["name"]: b.get("flavor", "") for c in load_json("deals.json")["sponsorship_categories"]

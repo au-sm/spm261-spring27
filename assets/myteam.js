@@ -226,10 +226,10 @@
 
   /* ---------- home ---------- */
   function load() {
-    return Promise.all(['league_config', 'matches', 'schedule', 'season_calendar', 'team_finances', 'trades'].map(function (n) {
+    return Promise.all(['league_config', 'matches', 'schedule', 'season_calendar', 'team_finances', 'trades', 'staff'].map(function (n) {
       return settle(A.json('data/' + n + '.json'));
     })).then(function (r) {
-      return { config: r[0] || { teams: [] }, matches: r[1] || [], schedule: r[2] || [], calendar: r[3] || {}, finances: r[4] || { teams: {} }, trades: r[5] || {} };
+      return { config: r[0] || { teams: [] }, matches: r[1] || [], schedule: r[2] || [], calendar: r[3] || {}, finances: r[4] || { teams: {} }, trades: r[5] || {}, staff: r[6] || { teams: {} } };
     });
   }
 
@@ -247,7 +247,8 @@
       var fin = (d.finances.teams || {})[me] || {};
       var revenue = ['ticket_revenue', 'sponsorship_revenue', 'local_tv_revenue', 'tv_revenue', 'merch_revenue'].reduce(function (a, k) { return a + (fin[k] || 0); }, 0);
       var tradeCash = ((d.trades.team_cash_net || {})[me]) || 0;
-      var budget = (cfg.starting_budget || P.starting_budget || 0) + revenue + tradeCash;
+      var st = (d.staff.teams || {})[me] || {}, staffCost = (st.coach_salary || 0) + (st.assistant_salary || 0);
+      var budget = (cfg.starting_budget || P.starting_budget || 0) + revenue + tradeCash - staffCost;
       // next fixture
       var next = null;
       (d.schedule || []).filter(function (r) { return r.round > latest; }).some(function (r) {
@@ -303,7 +304,7 @@
           { l: 'Local TV', v: fin.local_tv_revenue || 0, c: '#0b7a43' },
           { l: 'National TV', v: fin.tv_revenue || 0, c: '#6b3fd1' },
           { l: 'Jerseys', v: fin.merch_revenue || 0, c: '#c2410c' }], 'Revenue booked by source') +
-        '<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">Budget = starting budget + revenue booked + trade cash. Medical spending and the full ledger are on the <a href="' + B + 'budget/">Budget page</a>.</p>' +
+        '<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">Budget = starting budget + revenue booked + trade cash &minus; staff salaries (Head Coach + Owner Assistant, paid at hiring). Medical spending and the full ledger are on the <a href="' + B + 'budget/">Budget page</a>.</p>' +
         '<h2 style="margin-top:16px">Home attendance</h2>' + columns(att, 'Home attendance by round', function (v) { return v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(v); }, '#0b7a43') +
         '</section></div>' +
         '<div style="text-align:center;margin:18px 0 4px"><button type="button" class="aul-btn ghost" data-aul-install hidden>Install the app</button></div>';

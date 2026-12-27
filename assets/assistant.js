@@ -13,6 +13,10 @@
   const CHARS = (typeof AS_CHARS !== 'undefined' && AS_CHARS) || [];
   const CHAR = {}; CHARS.forEach(a => { CHAR[a.id] = a; });
   const PRON = { she: 'she/her', he: 'he/him', they: 'they/them' };
+  const pay = n => '$' + (n / 1e6).toFixed(2) + 'M';
+  const edgeTxt = e => e > 0 ? '+' + e + ' Fan Satisfaction per match' : 'no fan edge';
+  let taken = {}, hiringOpen = false, tierShown = 0;
+  CHARS.sort((a, b) => (a.tier - b.tier) || (Number(a.id) - Number(b.id)));
 
   teamSel.innerHTML = '<option value="">Select your team</option>' +
     CO_TEAMS.map(t => `<option value="${t.id}">${esc(t.name)}${t.owner ? ' (' + esc(t.owner) + ')' : ''}</option>`).join('');
@@ -87,11 +91,12 @@
     if (!teamSel.value || (!pinIn.value.trim() && !(window.AUL && AUL.hasToken()))) { signMsg.textContent = 'Choose your team and enter your PIN.'; signMsg.className = 'co-msg err'; return; }
     startBtn.disabled = true; signMsg.textContent = 'Checking…'; signMsg.className = 'co-msg';
     try {
-      const r = await post({ hello: true });
+      const r = await post({ hello: true, picker: true });
       if (!r.ok) { signMsg.textContent = friendly(r.error); signMsg.className = 'co-msg err'; startBtn.disabled = false; return; }
       session = { team_id: teamSel.value, pin: pinIn.value.trim(), team_name: r.team_name };
       $('co-signin').hidden = true;
       todoNow = r.todo;
+      taken = r.taken || {}; hiringOpen = !!r.hiring_open;
       if (r.assistant_id && CHAR[r.assistant_id]) startWith(CHAR[r.assistant_id]);
       else showPicker(null);
     } catch (e) {
@@ -101,23 +106,39 @@
   });
   function showPicker(current) {
     $('co-session').hidden = true; $('as-picker').hidden = false;
-    $('as-picker-note').textContent = current ? 'Current: ' + current.name : '';
-    $('as-grid').innerHTML = CHARS.map(a =>
-      `<button type="button" class="pick" data-id="${esc(a.id)}" aria-pressed="${current && current.id === a.id}">` +
-      `<img src="../${esc(a.portrait)}" alt="" loading="lazy"><span class="pn">${esc(a.name)}</span>` +
-      `<span class="pm">${esc(a.age)} · ${esc(PRON[a.pronoun] || a.pronoun)} · ${esc(a.hometown)}</span>` +
-      `<span class="ps">${esc(a.specialty)}</span><span class="pc">${esc(a.career)}</span></button>`).join('');
-    $('as-grid').querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => choose(b.dataset.id, b)));
+    if (typeof current === 'string') { $('as-picker-note').textContent = current; current = me; }
+    else $('as-picker-note').textContent = current ? 'Current: ' + current.name + ' (' + pay(current.salary) + ')' : 'No assistant hired yet';
+    const tiers = [...new Set(CHARS.map(a => a.tier))].sort();
+    $('as-tiers').innerHTML = '<button type="button" data-t="0" aria-pressed="' + (!tierShown) + '">All</button>' + tiers.map(t => {
+      const a = CHARS.find(x => x.tier === t);
+      return `<button type="button" data-t="${t}" aria-pressed="${tierShown === t}">${esc(a.tier_label)} &middot; ${pay(a.salary)}</button>`;
+    }).join('');
+    $('as-tiers').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { tierShown = Number(b.dataset.t); showPicker(me); }));
+    $('as-grid').innerHTML = CHARS.filter(a => !tierShown || a.tier === tierShown).map(a => {
+      const mine = current && current.id === a.id, by = taken[a.id], off = (by && !mine) || !hiringOpen;
+      return `<button type="button" class="pick" data-id="${esc(a.id)}" aria-pressed="${!!mine}"${off ? ' disabled' : ''}>` +
+        `<img src="../${esc(a.portrait)}" alt="" loading="lazy"><span class="pn">${esc(a.name)}</span>` +
+        `<span class="pm">${esc(a.age)} · ${esc(PRON[a.pronoun] || a.pronoun)} · ${esc(a.hometown)}</span>` +
+        `<span class="pt">${esc(a.tier_label)} · <b>${pay(a.salary)}</b></span><span class="pe">${edgeTxt(a.fan_edge)}</span>` +
+        `<span class="ps">${esc(a.specialty)}</span><span class="pc">${esc(a.career)}</span>` +
+        (mine ? '<span class="tk" style="color:var(--good)">Your assistant</span>' : by ? `<span class="tk">Hired by ${esc(by)}</span>` : '') + '</button>';
+    }).join('');
+    $('as-grid').querySelectorAll('.pick:not(:disabled)').forEach(b => b.addEventListener('click', () => choose(b.dataset.id, b)));
     $('as-picker').scrollIntoView({ block: 'start' });
   }
 
   async function choose(id, btn) {
     if (busy) return;
+    const c = CHAR[id];
+    if (me && me.id === id) { startWith(me); return; }
+    if (!confirm(`Hire ${c.name} for ${pay(c.salary)}? The salary is paid once from your club budget.` + (me ? ` ${me.name} leaves and you no longer pay their salary.` : ''))) return;
     busy = true;
     $('as-grid').querySelectorAll('.pick').forEach(b => { b.disabled = true; });
     btn.querySelector('.ps').textContent = 'Saving…';
     try {
       const r = await post({ choose_assistant: id });
+      if (r.taken) taken = r.taken;
+      if (r.hiring_open !== undefined) hiringOpen = r.hiring_open;
       if (!r.ok) throw new Error(friendly(r.error));
       if (r.todo) todoNow = r.todo;
       const changed = me && me.id !== id;
@@ -125,8 +146,7 @@
       startWith(CHAR[id], changed);
     } catch (e) {
       busy = false;
-      $('as-picker-note').textContent = e.message && !/fetch/i.test(e.message) ? e.message : 'Could not save your choice. Try again.';
-      showPicker(me);
+      showPicker(e.message && !/fetch/i.test(e.message) ? e.message : 'Could not save your hire. Try again.');
     }
   }
 
@@ -135,9 +155,11 @@
       `<div class="role">Owner Assistant · ${esc(session.team_name || '')}</div><h2>${esc(a.name)}</h2>` +
       `<div class="facts">${esc(a.age)} &middot; ${esc(PRON[a.pronoun] || a.pronoun)} &middot; ${esc(a.hometown)}</div>` +
       `<div class="facts"><b>${esc(a.specialty)}</b> &middot; ${esc(a.career)}</div>` +
+      `<div class="pay">${esc(a.tier_label || '')} &middot; salary ${pay(a.salary || 0)} (paid once) &middot; ${edgeTxt(a.fan_edge || 0)}</div>` +
       `<div class="hc-why">${esc(a.background)}</div>` +
-      `<button type="button" class="change" id="as-change">Change assistant</button></div>`;
-    $('as-change').addEventListener('click', () => showPicker(me));
+      (hiringOpen ? `<button type="button" class="change" id="as-change">Change assistant</button>` : '') + '</div>';
+    const ch = $('as-change');
+    if (ch) ch.addEventListener('click', () => showPicker(me));
   }
 
   function startWith(a, changed) {

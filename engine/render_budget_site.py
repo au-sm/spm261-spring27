@@ -29,6 +29,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from site_nav import NAV_CSS, render_nav
 import render_dashboard
 import health
+import staff
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -73,8 +74,9 @@ def render(config, players, finances):
         cap_left = cap - cap_used
         revenue_total = sum(rec.get(field, 0) for field, _ in REVENUE_FIELDS)
         medical = health.team_spend(tid)
+        staff_cost = staff.staff_spend(tid)  # Head Coach + Owner Assistant salaries, paid at hiring
         trade_cash = cash_net.get(str(tid), 0)  # cash sent/received in trades, minus missed-move fines
-        available = starting_budget + revenue_total - medical + trade_cash
+        available = starting_budget + revenue_total - medical - staff_cost + trade_cash
         total_cap_used += cap_used
         total_budget_available += available
 
@@ -93,6 +95,7 @@ def render(config, players, finances):
           <td class="cap-cell"><div class="cap-bar"><div class="cap-bar-fill" style="width:{cap_pct}%"></div></div></td>
           {revenue_cells}
           <td class="num mono">{"&minus;" + money(medical) if medical else money(0)}</td>
+          <td class="num mono">{"&minus;" + money(staff_cost) if staff_cost else money(0)}</td>
           <td class="num mono">{"&minus;" + money(-trade_cash) if trade_cash < 0 else money(trade_cash)}</td>
           <td class="num mono total-cell">{money(available)}</td>
         </tr>''')
@@ -200,7 +203,7 @@ footer{{max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
       <div class="pool-card">
         <b>Budget &mdash; starts at {money(starting_budget)}</b>
         <p>Actual cash: your starting budget plus everything you've earned from ticket sales, jersey sales, sponsorship deals,
-        and TV deals. This is the pool cash considerations in a trade come from &mdash; separate from the salary cap
+        and TV deals, minus medical spend and the salaries of the Head Coach and Owner Assistant you hired (paid once, at hiring). This is the pool cash considerations in a trade come from &mdash; separate from the salary cap
         and never raised by it.</p>
       </div>
     </div>
@@ -233,6 +236,7 @@ footer{{max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
             <th>Cap Room</th>
             {revenue_header_cells}
             <th class="num">Medical Spend</th>
+            <th class="num">Staff Salaries</th>
             <th class="num">Trades &amp; Fines</th>
             <th class="num">Cash Available</th>
           </tr>
@@ -242,7 +246,8 @@ footer{{max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color
     </div>
     <p class="section-note">National and Local TV revenue post together on TV Revenue Day. Both read {money(0)} until then &mdash; that's expected, not a bug.
     Medical Spend is what a team has paid at the Player Health Hub; it comes out of cash on hand but does not
-    reduce the Revenue component of the Season Scorecard.
+    reduce the Revenue component of the Season Scorecard. Staff Salaries is the one-time pay for the Head Coach and
+    Owner Assistant you hired before the season; it also comes out of cash, not out of the Scorecard revenue.
     Trades &amp; Fines is cash paid or received in trades, minus fines: {money(500_000)} for ending a trade session without making the one required move, and {money(100_000)} for missing that session's Owners' Meeting.</p>
   </section>
 </div>

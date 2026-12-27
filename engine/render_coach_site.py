@@ -41,9 +41,9 @@ def load_json(name, default=None):
 
 
 def render(config):
-    coaches = (load_json("coaches.json", {"coaches": {}}) or {"coaches": {}})["coaches"]
-    teams = [{"id": str(t["team_id"]), "name": t["name"], "owner": t.get("owner", ""),
-              "coach": coaches.get(str(t["team_id"]))} for t in config["teams"]]
+    pool = (load_json("coach_pool.json", {"coaches": {}}) or {"coaches": {}})["coaches"]
+    coach_pool = sorted(pool.values(), key=lambda c: (c["tier"], int(c["id"])))
+    teams = [{"id": str(t["team_id"]), "name": t["name"], "owner": t.get("owner", "")} for t in config["teams"]]
     chips = "".join(f'<button type="button" class="co-chip">{escape(q)}</button>' for q in QUICK_ASKS)
     return f'''<!doctype html>
 <html lang="en">
@@ -123,6 +123,28 @@ button:disabled{{opacity:.5;cursor:not-allowed;}}
 .hc-why{{font-size:12.5px;color:var(--muted);margin-top:6px;}}
 @media (max-width:520px){{ .hc{{flex-direction:column;align-items:flex-start;}} .hc img{{width:92px;height:92px;}} }}
 footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:var(--muted);font-size:12px;font-family:"IBM Plex Mono",monospace;}}
+.picker-head{{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px;flex-wrap:wrap;}}
+.picker-head h2{{font-size:24px;}}
+.picker-grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:12px;}}
+.pick{{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:14px 12px;font-weight:400;cursor:pointer;}}
+.pick:hover,.pick:focus-visible{{border-color:var(--coach);box-shadow:var(--shadow);}}
+.pick[aria-pressed="true"]{{border-color:var(--coach);background:var(--bubble);}}
+.pick img{{width:88px;height:88px;border-radius:50%;}}
+.pick .pn{{font-family:"Big Shoulders Display",sans-serif;font-size:19px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;}}
+.pick .pm{{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);}}
+.pick .ps{{font-size:13.5px;font-weight:600;color:var(--coach);}}
+.pick .pc{{font-size:13px;color:var(--muted);line-height:1.35;}}
+.pick .pt{{font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:2px 9px;}}
+.pick .pt b{{font-weight:700;}}
+.pick .pe{{font-size:12.5px;font-weight:600;color:var(--good);}}
+.pick .tk{{font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:700;color:var(--bad);}}
+.pick:disabled{{cursor:not-allowed;opacity:.55;}}
+.pick:disabled:hover{{border-color:var(--line);box-shadow:none;}}
+.hc .change{{background:transparent;color:var(--coach);border:1.5px solid var(--coach);padding:5px 12px;font-size:13px;margin-top:8px;}}
+.hc .pay{{font-family:"IBM Plex Mono",monospace;font-size:12.5px;margin-top:6px;}}
+.tier-filter{{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}}
+.tier-filter button{{background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:5px 11px;font-size:12.5px;font-weight:600;border-radius:999px;min-height:36px;}}
+.tier-filter button[aria-pressed="true"]{{background:var(--coach);color:#fff;border-color:var(--coach);}}
 {NAV_CSS}
 </style>
 </head>
@@ -140,6 +162,15 @@ footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
       <button id="co-start" type="button">Start session</button>
     </div>
     <div class="co-msg" id="co-signin-msg"></div>
+  </div>
+
+  <div class="card" id="co-picker" hidden>
+    <div class="picker-head"><h2>Hire your Head Coach</h2><span class="pm" id="co-picker-note"></span></div>
+    <p class="co-note" style="margin:4px 0 0">Thirty head coaches are on the market. Each one can work for only one club, so the first owner to hire a coach gets them. Every coaching style comes at every price.
+    The salary is paid <b>once, from your club budget</b>, when you hire. A pricier coach gives a small edge in every match (+0% up to +4% Attack and Defense).
+    You can change your coach until Round 1 is played; you only pay for the coach you end up with. A club with no coach by then gets the cheapest one still free.</p>
+    <div class="tier-filter" id="co-tiers" role="group" aria-label="Filter by salary tier"></div>
+    <div class="picker-grid" id="co-grid"></div>
   </div>
 
   <div id="co-session" hidden>
@@ -167,7 +198,7 @@ footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
   </div>
 </div>
 <footer>{escape(config["league_name"])} &middot; Head Coach &mdash; team data from data/coach_context.json, refreshed every auto-resolve cycle</footer>
-<script>const CO_TEAMS = {json.dumps(teams)};</script>
+<script>const CO_TEAMS = {json.dumps(teams)}; const CO_POOL = {json.dumps(coach_pool)};</script>
 <script src="../assets/config.js"></script>
 <script src="../assets/coach.js"></script>
 </body>

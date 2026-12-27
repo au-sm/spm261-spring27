@@ -42,7 +42,7 @@ def load_json(name, default=None):
 
 def render(config):
     teams = [{"id": str(t["team_id"]), "name": t["name"], "owner": t.get("owner", "")} for t in config["teams"]]
-    assistants = [{k: a[k] for k in ("id", "name", "pronoun", "age", "hometown", "background", "career", "specialty", "portrait")}
+    assistants = [{k: a[k] for k in ("id", "name", "pronoun", "age", "hometown", "background", "career", "specialty", "portrait", "tier", "tier_label", "salary", "fan_edge")}
                   for a in (load_json("assistants.json", {"assistants": {}})["assistants"]).values()]
     chips = "".join(f'<button type="button" class="co-chip">{escape(q)}</button>' for q in QUICK_ASKS)
     return f'''<!doctype html>
@@ -136,7 +136,7 @@ footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
 .todo-head{{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px;}}
 .todo-head h2{{font-size:22px;}}
 .todo-head span{{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);}}
-.picker-head{{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px;}}
+.picker-head{{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px;flex-wrap:wrap;}}
 .picker-head h2{{font-size:24px;}}
 .picker-grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:12px;}}
 .pick{{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:14px 12px;font-weight:400;cursor:pointer;}}
@@ -147,7 +147,17 @@ footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
 .pick .pm{{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);}}
 .pick .ps{{font-size:13.5px;font-weight:600;color:var(--coach);}}
 .pick .pc{{font-size:13px;color:var(--muted);line-height:1.35;}}
+.pick .pt{{font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:2px 9px;}}
+.pick .pt b{{font-weight:700;}}
+.pick .pe{{font-size:12.5px;font-weight:600;color:var(--good);}}
+.pick .tk{{font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:700;color:var(--bad);}}
+.pick:disabled{{cursor:not-allowed;opacity:.55;}}
+.pick:disabled:hover{{border-color:var(--line);box-shadow:none;}}
 .hc .change{{background:transparent;color:var(--coach);border:1.5px solid var(--coach);padding:5px 12px;font-size:13px;margin-top:8px;}}
+.hc .pay{{font-family:"IBM Plex Mono",monospace;font-size:12.5px;margin-top:6px;}}
+.tier-filter{{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}}
+.tier-filter button{{background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:5px 11px;font-size:12.5px;font-weight:600;border-radius:999px;min-height:36px;}}
+.tier-filter button[aria-pressed="true"]{{background:var(--coach);color:#fff;border-color:var(--coach);}}
 {NAV_CSS}
 </style>
 </head>
@@ -169,7 +179,10 @@ footer{{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 50px;color:
 
   <div class="card" id="as-picker" hidden>
     <div class="picker-head"><h2>Choose your Owner Assistant</h2><span class="pm" id="as-picker-note"></span></div>
-    <p class="co-note" style="margin:4px 0 0">Twenty front-office assistants with different backgrounds and careers. Everyone knows the same rules and deadlines; they just talk differently. You can change your assistant any time.</p>
+    <p class="co-note" style="margin:4px 0 0">Thirty front-office assistants with different backgrounds and careers. Everyone knows the same rules and deadlines; they just talk differently.
+    Each assistant can work for only one club, first come first served. The salary is paid <b>once, from your club budget</b>, when you hire. A more experienced (pricier) assistant adds a little Fan Satisfaction after every match (+0 up to +1.0 point).
+    You can change your assistant until Round 1 is played; you only pay for the one you end up with. A club with no assistant by then gets the cheapest one still free.</p>
+    <div class="tier-filter" id="as-tiers" role="group" aria-label="Filter by salary tier"></div>
     <div class="picker-grid" id="as-grid"></div>
   </div>
 

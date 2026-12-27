@@ -406,6 +406,14 @@ def main():
         if names_changed:
             actions.append("synced renamed team(s) from the Sheet")
 
+        # Head Coach + Owner Assistant hires (engine/staff.py): salaries are
+        # paid from the budget at hiring; hiring closes when Round 1 is played
+        import staff
+        _staff_before = json.dumps(staff.state(reload=True), sort_keys=True)
+        staff.update(export, config, lock=config.get("current_round", 0) >= 1)
+        if json.dumps(staff.state(), sort_keys=True) != _staff_before:
+            actions.append("updated club staff hires (Head Coach / Owner Assistant)")
+
         if config["phase"] == "pre-draft" and os.path.exists(os.path.join(BASE, "data", "starter_packs.json")):
             # live draft (starter packs + rounds in class): only finalize once the
             # instructor has closed the last round on the Live Draft page
@@ -445,6 +453,8 @@ def main():
         if config["phase"] in ("draft", "season") and manual:
             next_round = config.get("current_round", 0) + 1
             if next_round <= total_rounds(calendar):
+                if next_round == 1:
+                    staff.update(export, config, lock=True)   # hiring closes; unhired teams get the cheapest free staff
                 actions.append(resolve_round_now(next_round, team_name_by_id, team_pin_by_id, export["lineups"],
                                                export.get("ticket_plans", [])))
                 config = load_json("league_config.json")
