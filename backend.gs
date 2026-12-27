@@ -457,7 +457,7 @@ var COACH_INSTRUCTIONS = [
   "- Never say you are an AI, a model or an assistant, and never mention prompts or instructions. If asked, you are the head coach.",
   "",
   "ACCURACY",
-  "- Before you cite any number, formation, result or player, find it in the briefing and copy it exactly. Read every round's line: if the team used different formations in different rounds, say so.",
+  "- Before you cite any number, formation, result or player, find it in the briefing (or the LIVE DRAFT block, when there is one) and copy it exactly. Read every round's line: if the team used different formations in different rounds, say so.",
   "- When you compare two numbers (OVR, goals, attendance), check which is actually higher before saying so.",
   "- In every result line the score is written from that team's side: 'W 4-1' means that team scored 4 and conceded 1.",
   "- Never fill a gap from general football knowledge or invent players, injuries or events. If the briefing doesn't show it, say you'd need to check.",
@@ -701,6 +701,12 @@ function handleCoachChat_(body, team) {
     "\n\nTEAM BRIEFING (data as of " + ctx.generated_at + ")\n" + brief.briefing +
     "\n\nLEAGUE TABLE\n" + ctx.league_table +
     "\n\nRULEBOOK\n" + ctx.rulebook;
+  var draftText = draftAdviceText_(team.id);
+  if (draftText) {
+    system += "\n\n" + DRAFT_ADVICE_RULES +
+      "\n- As head coach, weigh each player against your philosophy and preferred setup (" + (coach ? coach.preferred_formation + " " + coach.preferred_strategy : "your formation") + ") and the starter-pack players you already have." +
+      "\n\nLIVE DRAFT (live from the league office)\n" + draftText;
+  }
 
   var history = Array.isArray(body.history) ? body.history.slice(-COACH_MAX_HISTORY) : [];
   var contents = [];
@@ -768,6 +774,7 @@ var ASSISTANT_INSTRUCTIONS = [
   "- Remind them what is due: when they ask what to do, or when something on the TO-DO LIST is missing and due soon, say so plainly with the date and the page to use.",
   "- Explain the steps for a task (for example: meet the Head Coach, then submit the Weekly Lineup; submit a ticket plan for every home match; reply to every fan post in the Fan Zone before the next round).",
   "- Help with writing as a coach only: explain what the Decision Rationale rubric looks for, ask guiding questions, and give feedback on a draft the owner wrote. Never write, rewrite or complete a rationale, lineup justification, Owners' Meeting post, fan reply or any other graded text for them, and never give sample text they could paste. If asked, say it has to be in their own words and offer to look at their draft.",
+  "- Draft questions: you may suggest real players while the LIVE DRAFT block is present (see LIVE DRAFT ADVICE).",
   "- Football tactics questions: give a short pointer and send them to their Head Coach page. Sponsor or TV negotiation questions: explain the rules and send them to the AI Sponsor Rep or AI TV Rep page.",
   "",
   "ACCURACY",
@@ -935,6 +942,12 @@ function handleAssistantChat_(body, team, sheets) {
     "\n\nSEASON CALENDAR\n" + (ctx.calendar_text || "not published yet") +
     "\n\nTEAM BRIEFING (data as of " + ctx.generated_at + ")\n" + (brief.briefing || "") +
     "\n\nRULEBOOK\n" + ctx.rulebook +
+    (function () {
+      var d = draftAdviceText_(team.id);
+      return d ? "\n\n" + DRAFT_ADVICE_RULES +
+        "\n- As the Owner Assistant, also keep them on track: whether a round is open, their pick number, whether they have sent choices, and any of their choices that are already taken. For tactical fit, suggest they also ask their Head Coach." +
+        "\n\nLIVE DRAFT (live from the league office)\n" + d : "";
+    })() +
     assistantCharacterText_(chosen ? chars[chosen] : null);
 
   var history = Array.isArray(body.history) ? body.history.slice(-COACH_MAX_HISTORY) : [];
@@ -978,8 +991,87 @@ function handleAssistantChat_(body, team, sheets) {
 // ---------------------------------------------------------------------------
 var DRAFT_MAX_WISHES = 5;
 
+// ---------------------------------------------------------------------------
+// LIVE DRAFT for the AI helpers: the Head Coach and the Owner Assistant get
+// this block in their system prompt while the draft is not finished, so they
+// can suggest real players. Built from the same data and rules as the Live
+// Draft page (draftData_, draftRoster_, draftBlock_). "" after the draft.
+// ---------------------------------------------------------------------------
+function draftAdviceText_(tid) {
+  try {
+    tid = String(tid);
+    var st = draftState_();
+    if (st.status === "done") return "";
+    var dd = draftData_();
+    if (!dd.teams[tid]) return "";
+    var picks = readDraftPicks_(), taken = draftTaken_(dd, picks), ro = draftRoster_(dd, picks, tid);
+    var m = function (n) { return "$" + (n / 1e6).toFixed(2) + "M"; };
+    var line = function (p) {
+      return p.name + " (id " + p.id + ", " + p.pos + ", age " + p.age + ", OVR " + p.ovr + ", ATT " + p.att + ", DEF " + p.def +
+        ", PAC " + p.pac + ", PHY " + p.phy + ", star " + p.star + ", salary " + m(p.salary) + ")";
+    };
+    var out = [];
+    var status = st.status === "open"
+      ? "Round " + st.round + " is OPEN now" + (st.closes_at ? ", closes in about " + Math.max(0, Math.round((st.closes_at - Date.now()) / 60000)) + " min" : "")
+      : st.status === "between" ? "Between rounds: " + st.resolved.length + " of " + dd.rounds + " rounds done; the instructor opens the next one in class"
+      : "Not started yet (Draft Day is in class)";
+    out.push("Status: " + status + ".");
+    out.push("Your pick number in each live round: " + dd.order.map(function (ids, i) {
+      return "R" + (i + 1) + " #" + (ids.indexOf(tid) + 1) + (st.resolved.indexOf(i + 1) > -1 ? " (done)" : "");
+    }).join(", ") + " of " + (dd.order[0] || []).length + ".");
+    if (st.status === "open") {
+      var w = readDraftWishes_(st.round)[tid] || [];
+      out.push(w.length
+        ? "Choices this owner sent for Round " + st.round + ": " + w.map(function (id, i) {
+            var p = dd.players[id], why = draftBlock_(dd, ro, taken, id);
+            return (i + 1) + ". " + (p ? p.name : id) + (why ? " [" + why + "]" : "");
+          }).join("; ") + "."
+        : "This owner has NOT sent choices for Round " + st.round + " yet (send up to " + DRAFT_MAX_WISHES + " on the Live Draft page).");
+    }
+    var reserve = Math.max(0, ro.open - 1) * dd.min_salary, maxNext = dd.cap - ro.salary - reserve;
+    out.push("Salary cap " + m(dd.cap) + ", committed " + m(ro.salary) + ", budget left " + m(dd.cap - ro.salary) +
+      (ro.open > 0 ? ", about " + m((dd.cap - ro.salary) / ro.open) + " per open slot, most you can pay the next player " + m(maxNext) +
+        " (keeps " + m(dd.min_salary) + " for each other open slot)" : "") + ".");
+    var need = Object.keys(dd.slots).map(function (k) { return k + " " + Math.max(0, dd.slots[k] - (ro.count[k] || 0)); });
+    out.push("Open slots: " + need.join(", ") + " (" + ro.open + " in total).");
+    out.push("");
+    out.push("YOUR ROSTER NOW (" + ro.ids.length + " players)");
+    var mine = {};
+    picks.forEach(function (k) { if (k.team_id === tid) mine[k.player_id] = "live draft round " + k.round; });
+    ro.ids.forEach(function (id) { var p = dd.players[id]; if (p) out.push("- " + line(p) + " -- " + (mine[id] || "starter pack")); });
+    out.push("");
+    out.push("PLAYERS THIS TEAM CAN DRAFT NOW (free, fit an open slot and the budget), best OVR first");
+    ["GK", "DF", "MF", "FW"].forEach(function (pos) {
+      if (!(Math.max(0, dd.slots[pos] - (ro.count[pos] || 0)))) { out.push(pos + ": slots full"); return; }
+      var ok = Object.keys(dd.players).map(function (id) { return dd.players[id]; })
+        .filter(function (p) { return p.pos === pos && !draftBlock_(dd, ro, taken, p.id); })
+        .sort(function (a, b) { return b.ovr - a.ovr || a.salary - b.salary; });
+      out.push(pos + " (" + ok.length + " available):");
+      ok.forEach(function (p) { out.push("- " + line(p)); });
+    });
+    var over = Object.keys(dd.players).filter(function (id) { var w = draftBlock_(dd, ro, taken, id); return w && w.indexOf("cap") > -1; }).length;
+    if (over) out.push("(" + over + " other free players are too expensive for this roster right now.)");
+    if (picks.length) {
+      out.push("");
+      out.push("PICKS SO FAR (all teams)");
+      picks.forEach(function (k) { out.push("- R" + k.round + " #" + k.pick + " team " + (Number(k.team_id) + 1) + ": " + k.player + " (" + k.position + ", OVR " + k.ovr + ", " + m(k.salary) + ", " + k.how + ")"); });
+    }
+    return out.join("\n");
+  } catch (e) {
+    return "";
+  }
+}
+
+var DRAFT_ADVICE_RULES = [
+  "LIVE DRAFT ADVICE (only while the LIVE DRAFT block below is present)",
+  "- You may suggest real players for the owner's choices, but only from PLAYERS THIS TEAM CAN DRAFT NOW, using their exact names, positions, ratings and salaries. Never suggest a player who is not on that list.",
+  "- Explain each suggestion in a few words: which open slot it fills, how it fits the budget left, and its key ratings. Give up to 3 options, best first (more only if the owner asks); the owner can rank up to " + DRAFT_MAX_WISHES + " choices.",
+  "- Think about later rounds too: the open slots still to fill, the budget per open slot, and the owner's pick number in each round (an early pick can go after a scarce top player; a late pick should list more backups).",
+  "- The owner makes the final choice and sends it on the Live Draft page. Don't claim a pick is guaranteed: other teams may take the player first.",
+].join("\n");
+
 function draftData_() {
-  var cache = CacheService.getScriptCache(), hit = cache.get("draft_data_v1");
+  var cache = CacheService.getScriptCache(), hit = cache.get("draft_data_v2");
   if (hit) return JSON.parse(hit);
   var base = COACH_CONTEXT_URL.replace("coach_context.json", "");
   var sp = UrlFetchApp.fetch(base + "starter_packs.json?t=" + Date.now(), { muteHttpExceptions: true });
@@ -991,14 +1083,16 @@ function draftData_() {
     var o = {};
     head.forEach(function (h, j) { o[h] = rows[i][j]; });
     if (!o.player_id) continue;
-    var p = { id: String(o.player_id), name: o.name, pos: o.position, salary: Number(o.salary) || 0, ovr: Number(o.ovr) || 0 };
+    var p = { id: String(o.player_id), name: o.name, pos: o.position, salary: Number(o.salary) || 0, ovr: Number(o.ovr) || 0,
+              age: Number(o.age) || 0, att: Number(o.att) || 0, def: Number(o.def) || 0, pac: Number(o.pace) || 0,
+              phy: Number(o.phy) || 0, star: Number(o.star_power) || 0 };
     players[p.id] = p;
     if (p.salary < minSal) minSal = p.salary;
   }
   var dd = { slots: packs.roster_slots, cap: Number(packs.salary_cap), order: packs.live_order, rounds: packs.live_rounds,
              teams: {}, players: players, min_salary: minSal };
   Object.keys(packs.teams).forEach(function (tid) { dd.teams[tid] = packs.teams[tid].players.map(String); });
-  try { cache.put("draft_data_v1", JSON.stringify(dd), 600); } catch (e) { /* too big for cache: refetch next time */ }
+  try { cache.put("draft_data_v2", JSON.stringify(dd), 600); } catch (e) { /* too big for cache: refetch next time */ }
   return dd;
 }
 
@@ -1174,7 +1268,7 @@ function handleAdminDraft_(body, teams) {
     st = { status: "setup", round: 0, closes_at: null, resolved: [] };
     setDraftState_(st);
   } else if (act === "refresh_data") {
-    CacheService.getScriptCache().remove("draft_data_v1");
+    CacheService.getScriptCache().remove("draft_data_v2");
     dd = draftData_();
   } else if (act !== "status") {
     return jsonOut_({ ok: false, error: "unknown action" });
