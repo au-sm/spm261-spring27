@@ -36,6 +36,21 @@ from player_condition import (
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+
+def _order_c_text(n):
+    t = 3 * (n + 1) // 2
+    if n % 2:
+        return f"each team’s pick number is {t} minus its picks in A and B."
+    return f"each team’s pick number is {t} or {t + 1} minus its picks in A and B (half the teams each)."
+
+
+def _order_sum_text(n, total):
+    t = 3 * (n + 1) // 2
+    if n % 2:
+        return f"So in every block of 3 rounds each team’s pick numbers add up to {t}, and over all 9 rounds to {total}. No team gets more early picks than another."
+    return (f"So in every block of 3 rounds each team’s pick numbers add up to {t} or {t + 1}, and over all 9 rounds to {total}. "
+            "With an even number of teams an exact tie is impossible, so this is the closest split: no team’s total is more than 1 away from any other’s.")
+
 def load_json(name):
     with open(os.path.join(BASE, "data", name)) as f:
         return json.load(f)
@@ -337,7 +352,7 @@ def build(config, deals, calendar=None, ltv_deals=None):
         "The pick order settles ties. When the round closes, the league office goes down that round's pick order. "
         "Each team gets its highest choice that is still free, fits an open position slot and keeps the payroll "
         "under the cap, with room left for the other open slots.",
-        f"How the order is set. A computer lottery drawn from the season seed puts the teams in slots 1 to {_n}, and anyone can re-check it. Three pick orders repeat in a fixed cycle. Order A is the lottery order: slot 1 picks first. Order B is the same list started halfway down: slot {(_n + 3) // 2} picks first and slot {(_n + 1) // 2} picks last. Order C balances the other two: each team’s pick number is {3 * (_n + 1) // 2} minus its picks in A and B. Rounds 1 to 3 use A, B, C; rounds 4 to 6 use B, C, A; rounds 7 to 9 use C, A, B. Each new block also moves the lottery list up {_n // 5} slots (slot {_n // 5 + 1} becomes slot 1), so 9 different teams pick first. So in every block of 3 rounds each team’s pick numbers add up to {3 * (_n + 1) // 2}, and over all 9 rounds to {_total}. No team gets more early picks than another. Your pick in every round is on your Draft Board before Draft Day.",
+        f"How the order is set. A computer lottery drawn from the season seed puts the teams in slots 1 to {_n}, and anyone can re-check it. Three pick orders repeat in a fixed cycle. Order A is the lottery order: slot 1 picks first. Order B is the same list started halfway down: slot {(_n + 3) // 2} picks first and slot {(_n + 1) // 2} picks last. Order C balances the other two: {_order_c_text(_n)} Rounds 1 to 3 use A, B, C; rounds 4 to 6 use B, C, A; rounds 7 to 9 use C, A, B. Each new block also moves the lottery list up {_n // 5} slots (slot {_n // 5 + 1} becomes slot 1), so 9 different teams pick first. {_order_sum_text(_n, _total)} Your pick in every round is on your Draft Board before Draft Day.",
         "Missed a round? The office uses your pre-draft Draft Board list, then an auto-pick of a mid-rated player "
         "at a position you need, never the best one left. Sending your own choices is always better.",
     ], numbered=True)

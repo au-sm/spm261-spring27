@@ -62,4 +62,4 @@ if __name__ == "__main__":
         print(f"  BYE (instructor fills in as trade partner): {', '.join(trade_day['bye'])}")
     print(f"\nEvery team submits ONE completed Trade Proposal form from this pairing "
           f"before end of class -- on top of, not instead of, the ordinary voluntary "
-          f"trade window that continues through the Round 15 deadline.")
+          f"trade window that continues through the final trade session deadline.")

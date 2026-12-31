@@ -130,13 +130,6 @@
       "market_tier": "Micro Market",
       "base_revenue": 550000,
       "base_clause": "loose"
-    },
-    {
-      "team_id": 14,
-      "team_name": "Team 15",
-      "market_tier": "Micro Market",
-      "base_revenue": 550000,
-      "base_clause": "loose"
     }
   ]
 }

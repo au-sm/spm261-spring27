@@ -139,16 +139,6 @@
       "merch_revenue": 0,
       "jersey_units": 0,
       "fan_satisfaction": 61.0
-    },
-    "14": {
-      "ticket_revenue": 0,
-      "sponsorship_revenue": 0,
-      "tv_revenue": 0,
-      "sponsors_owned": [],
-      "local_tv_revenue": 0,
-      "merch_revenue": 0,
-      "jersey_units": 0,
-      "fan_satisfaction": 61.0
     }
   }
 }

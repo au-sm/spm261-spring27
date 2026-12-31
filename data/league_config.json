@@ -4,7 +4,7 @@
   "phase": "pre-draft",
   "current_round": 0,
   "season_seed": 20270101,
-  "n_teams": 15,
+  "n_teams": 14,
   "fan_rank_step": 0.75,
   "roster_size": 18,
   "starting_budget": 15000000,
@@ -82,11 +82,6 @@
       "team_id": 13,
       "name": "Team 14",
       "owner": "Owner 14"
-    },
-    {
-      "team_id": 14,
-      "name": "Team 15",
-      "owner": "Owner 15"
     }
   ],
   "_notes": "Section 1 of 2 -- 18 students (real roster loaded 2026-09-20, correcting the earlier 20-student placeholder). Each student is CEO/GM of their team (owner field) and will pick their own team name before Draft Day -- 'name' stays a placeholder ('Team 1', etc.) until then, not a real club name. Section 2 (21 students) gets its own independent copy of this whole project folder once Section 1 is finalized (per instructor's 2026-09-06 direction: 'copy later when finalizing everything'). PINs deliberately NOT stored here -- this repo is public. Pins live only in the Google Sheet Teams tab and are injected at runtime by engine/auto_resolve.py, never committed."

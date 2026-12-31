@@ -201,7 +201,7 @@
         return '<div' + (need ? '' : ' class="ok"') + '><b>' + need + '</b><span>' + pos + '</span></div>';
       }).join('') + '<div class="all"><b>' + ro.open + '</b><span>Total</span></div></div>' +
       (order.length ? '<h3 class="db-sub">Your pick in each live round</h3><ol class="db-order">' + picks + '</ol>' +
-        '<p class="db-note">Every team\'s nine pick numbers add up to the same total (' + esc(dd.sp.pick_number_total || '') + '), so no team gets more early picks than another. <a href="' + BASE + 'draft/#how">How the order is set</a></p>' : '') +
+        '<p class="db-note">' + (String(dd.sp.pick_number_total || '').indexOf(' or ') >= 0 ? 'Every team\'s nine pick numbers add up to ' + esc(String(dd.sp.pick_number_total)) + ', the closest possible split with an even number of teams.' : 'Every team\'s nine pick numbers add up to the same total (' + esc(String(dd.sp.pick_number_total || '')) + '), so no team gets more early picks than another.') + ' <a href="' + BASE + 'draft/#how">How the order is set</a></p>' : '') +
       (opts.noSlots ? '' : groups) +
       (opts.noSlots ? '' : '<p class="db-note">Your first ' + ((dd.sp.teams[String(me)] || {}).players || []).length + ' players are an equal starter pack from the league office: every pack has the same total rating and nearly the same salary. The empty slots are filled one per round in the live draft.</p>');
   };

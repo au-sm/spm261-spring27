@@ -104,6 +104,57 @@ def build(config, players):
     return teams, packs
 
 
+def _balanced_order_even(base, rounds):
+    """Even team count: an exact tie is impossible (each block of 3 rounds
+    would have to add up to 3(n + 1)/2, which is not a whole number), so each
+    block adds up to lo = 3(n + 1)//2 for half the teams and lo + 1 for the
+    other half. A: slot s picks s. B: slot s picks ((s - 1 + m) mod n) + 1,
+    m = n/2. Slots s and s + m then share the same A + B, and C gives one of
+    them lo - (A + B) and the other lo + 1 - (A + B), so C is a full order.
+    Which slot of each pair gets the higher sum is chosen per block so every
+    team gets it once or twice in 3 blocks: over 9 rounds every team's pick
+    numbers add up to 3*lo + 1 or 3*lo + 2 (67 or 68 with 14 teams)."""
+    import itertools
+    n = len(base)
+    m, lo = n // 2, 3 * (n + 1) // 2
+    step = max(1, n // 5)
+    blocks = rounds // 3
+    pb = lambda s: ((s - 1 + m) % n) + 1
+    choices = list(itertools.product([0, 1], repeat=m))   # 0: slot a high, 1: slot a + m high
+
+    def hi_slots(ch):
+        return {(a + 1) + m * c for a, c in enumerate(ch)}
+
+    def act(s, blk):
+        return ((s - 1 - step * blk) % n) + 1
+
+    best = None
+    for combo in itertools.product(choices, repeat=blocks):
+        his = [hi_slots(ch) for ch in combo]
+        cnt = [sum(act(s, b) in his[b] for b in range(blocks)) for s in range(1, n + 1)]
+        if max(cnt) - min(cnt) <= 1:
+            best = his
+            break
+    assert best is not None
+    order = []
+    for r in range(rounds):
+        blk, k = divmod(r, 3)
+        f = (k + blk) % 3
+        rnd = [None] * n
+        for s in range(1, n + 1):
+            a = act(s, blk)
+            if f == 0:
+                pick = a
+            elif f == 1:
+                pick = pb(a)
+            else:
+                pick = lo + (1 if a in best[blk] else 0) - a - pb(a)
+            rnd[pick - 1] = str(base[s - 1])
+        assert None not in rnd
+        order.append(rnd)
+    return order
+
+
 def balanced_order(base, rounds):
     """Pick order per round. base = lottery slots (slot 1 first).
     Three orders repeat in a fixed cycle (n odd, rounds a multiple of 3):
@@ -115,8 +166,10 @@ def balanced_order(base, rounds):
     slot 1), so 9 different teams pick first and 9 different teams pick last.
     Every block of three rounds adds up to 3(n + 1)/2 for every team."""
     n = len(base)
-    if n % 2 == 0 or rounds % 3:
+    if rounds % 3:
         return [[str(t) for t in (base if r % 2 == 0 else base[::-1])] for r in range(rounds)]
+    if n % 2 == 0:
+        return _balanced_order_even(base, rounds)
     m, target = (n - 1) // 2, 3 * (n + 1) // 2
     pa = lambda s: s
     pb = lambda s: ((s - 1 + m) % n) + 1
@@ -160,8 +213,9 @@ def main():
     for rnd in out["live_order"]:
         for k, t in enumerate(rnd, 1):
             sums[t] = sums.get(t, 0) + k
-    assert len(set(sums.values())) == 1, sums
-    out["pick_number_total"] = next(iter(sums.values()))
+    vals = sorted(set(sums.values()))
+    assert vals[-1] - vals[0] <= (0 if len(base) % 2 else 1), sums
+    out["pick_number_total"] = vals[0] if len(vals) == 1 else f"{vals[0]} or {vals[-1]}"
     with open(os.path.join(BASE, "data", "starter_packs.json"), "w") as f:
         json.dump(out, f, indent=1)
     ovr = [t["total_ovr"] for t in teams.values()]

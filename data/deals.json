@@ -2,13 +2,13 @@
   "_purpose": "Sponsorship and TV/broadcast deals are the business-management layer of the sim, separate from match results. Teams choose which sponsorship tier to pursue; the league office (instructor) allocates TV revenue by a fixed formula. Money flows into each team's budget and can be spent on trades/free agents, but never raises the salary cap itself.",
   "sponsorship_system": "draft-and-negotiate, mandatory -- see engine/negotiation.py. Sponsors are organized into sponsorship_categories (Kit/Apparel, Beverage, Financial Services, Airline, Automotive, Technology), mirroring how a real club has exactly one jersey sponsor, one kit manufacturer, one official airline, etc. EVERY team must sign exactly one brand per category by the end of the Sponsorship Draft (sponsorship_categories_required in league_config.json) -- this is not optional. Multiple teams may hold the same brand (Nike sponsors many real clubs at once; qty is a league-wide cap on how many teams total, not an exclusivity lock). SPONSORS PAY TEAMS: there is no cost to sign -- season_revenue flows into the team, full stop, matching how real sponsorship deals work. In turn order (same shape as the player draft, cycling through all 6 categories), a team targets an available brand in whichever category they're filling and makes ONE ask (base / more_revenue / looser_clause, at Modest/Bold/Very Bold intensity), resolved instantly against the team's Negotiating Leverage. An unsuccessful bold ask means the sponsor walks -- the team simply tries a different brand in that same category, or accepts base terms elsewhere; a category can never go unfilled.",
   "clause_enforcement": {
-    "description": "The performance clause is not flavor text -- it is a real revenue-at-risk condition, checked ONCE at the end of the season (the final round). Each clause level sets its OWN rank threshold the team must hit to keep the money -- a strict clause demands a genuinely strict standard (top 5), a loose clause only asks for an easy one (top 15). Miss your specific deal's threshold and that deal claws back a flat 20% of its revenue, regardless of which clause it was -- the clause you negotiated determines how HARD the bar is to clear, not how much you lose if you miss it. This is evaluated PER DEAL -- each sponsor AND a team's Local TV Deal alike, same table, same mechanic: a team holding a strict-clause sponsor, a loose-clause sponsor, and a standard-clause Local TV deal could clear two of those three bars while missing the third, and only lose money on the one it missed.",
-    "checkpoint_round": 15,
+    "description": "The performance clause is not flavor text -- it is a real revenue-at-risk condition, checked ONCE at the end of the season (the final round). Each clause level sets its OWN rank threshold the team must hit to keep the money -- a strict clause demands a genuinely strict standard (top 5), a loose clause only asks for an easy one (top 13). Miss your specific deal's threshold and that deal claws back a flat 20% of its revenue, regardless of which clause it was -- the clause you negotiated determines how HARD the bar is to clear, not how much you lose if you miss it. This is evaluated PER DEAL -- each sponsor AND a team's Local TV Deal alike, same table, same mechanic: a team holding a strict-clause sponsor, a loose-clause sponsor, and a standard-clause Local TV deal could clear two of those three bars while missing the third, and only lose money on the one it missed.",
+    "checkpoint_round": 13,
     "penalty_pct": 0.2,
     "rank_threshold_by_clause": {
       "strict": 5,
-      "standard": 9,
-      "loose": 14,
+      "standard": 8,
+      "loose": 13,
       "none": null
     },
     "notes": "Thresholds (top 5 / top 9 / top 14) are set for the current 18-team league -- roughly top 25% / 50% / 75% of the table -- rescale proportionally if team count changes. 'None' has no threshold and is never penalized, full stop. The penalty is a ONE-TIME 20% deduction from that specific sponsor's already-booked revenue, applied once at season end -- never applied twice to the same deal, and never applied at all to a deal that clears its threshold."
@@ -263,7 +263,7 @@
     "bonus_notes": "Paid once, at season's end, to every team that finishes inside the qualification line -- not stacked or tiered by seed. 1st place and 6th place both earn this bonus equally; regular-season standings already reward finishing 1st over 6th through the Ranking component of the Season Scorecard."
   },
   "trade_rules": {
-    "deadline": "There are three trade sessions this season, back to back. Trade Session 1 is open from the start of the season; each later session opens as soon as the one before it closes. Trade Session 1: Owners' Meeting in class Tue Feb 9, closes when Round 5 is simulated; Trade Session 2: Owners' Meeting in class Tue Mar 2, closes when Round 8 is simulated; Trade Session 3: Owners' Meeting in class Tue Mar 30, closes when Round 11 is simulated. A trade must be accepted by both teams before its session closes. Outside an open session, no trade can take effect -- this prevents last-minute roster stacking, the same reason real leagues carry a trade deadline.",
+    "deadline": "There are three trade sessions this season, back to back. Trade Session 1 is open from the start of the season; each later session opens as soon as the one before it closes. Trade Session 1: Owners' Meeting in class Tue Feb 9, closes when Round 4 is simulated; Trade Session 2: Owners' Meeting in class Tue Mar 2, closes when Round 7 is simulated; Trade Session 3: Owners' Meeting in class Tue Mar 30, closes when Round 10 is simulated. A trade must be accepted by both teams before its session closes. Outside an open session, no trade can take effect -- this prevents last-minute roster stacking, the same reason real leagues carry a trade deadline.",
     "player_limits": "Each trade session, every team makes exactly ONE move: 1 player out and 1 player in, so rosters always stay at 18. There are two ways to make it. (1) A 1-for-1 trade with another team, which only happens when BOTH teams agree. (2) A free-agent swap: release 1 of your players to the free-agent pool and sign 1 free agent (the undrafted players on the Draft Board). A 1-for-1 trade counts as the one move for BOTH teams, so once a team has traded, it can't trade or sign again that session.",
     "voluntary": "One move is mandatory. By the end of each trade session every team must have made its one move. A team that has not made its move when the session closes is fined $500,000 in cash (this lowers cash on hand on the Budget Dashboard, not the Revenue part of the Season Scorecard). Nobody has to accept a particular trade offer -- if a deal isn't fair value, decline it, look for another partner, or make a free-agent swap instead. If two teams claim the same free agent, the lower-ranked team gets him (see Free-agent priority).",
     "salary_cap": "A trade is only valid if BOTH teams remain at or under salary_cap (see league_config.json) after the trade completes.",
@@ -273,17 +273,17 @@
     "sessions": [
       {
         "name": "Trade Session 1",
-        "closes_before_round": 5,
+        "closes_before_round": 4,
         "owners_meeting": "2027-02-09"
       },
       {
         "name": "Trade Session 2",
-        "closes_before_round": 8,
+        "closes_before_round": 7,
         "owners_meeting": "2027-03-02"
       },
       {
         "name": "Trade Session 3",
-        "closes_before_round": 11,
+        "closes_before_round": 10,
         "owners_meeting": "2027-03-30"
       }
     ],

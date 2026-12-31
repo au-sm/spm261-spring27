@@ -237,23 +237,6 @@
       "personality": "Fiery",
       "voice": "passionate and blunt; short punchy sentences; gets heated after losses; uses football slang like 'the lads', 'the gaffer', 'the dressing room'; demands standards",
       "portrait": "assets/coaches/coach_13.svg"
-    },
-    "14": {
-      "team_id": 14,
-      "name": "Elias Sorensen",
-      "pronoun": "he",
-      "age": 43,
-      "nationality": "Netherlands",
-      "years_coaching": 4,
-      "playing_career": "a midfielder who captained a top-flight club",
-      "philosophy": "Defense-first",
-      "philosophy_key": "fortress",
-      "belief": "builds from a clean sheet; a point away from home is never a bad result",
-      "preferred_formation": "5-3-2",
-      "preferred_strategy": "Defensive",
-      "personality": "Demanding",
-      "voice": "high standards, no excuses; direct and businesslike; expects the owner to back the football department",
-      "portrait": "assets/coaches/coach_14.svg"
     }
   }
 }
